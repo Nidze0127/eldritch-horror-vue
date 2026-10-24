@@ -8,7 +8,7 @@ export function validateItemRewards(state: GameState, nodes: readonly LocationEn
     if (node.kind === "effects") return node.effects.every((effect, index) => {
       if (effect.kind !== "asset") return true;
       found = true;
-      return effect.trait === "item" && (effect.source === "deck" || effect.source === "reserve") && !later && index === node.effects.length - 1;
+      return (effect.trait === "item" || effect.trait === "weapon") && (effect.source === "deck" || effect.trait === "item" && effect.source === "reserve") && !later && index === node.effects.length - 1;
     });
     if (node.kind === "sequence") return node.steps.every((step, index) => visit(step, later || index < node.steps.length - 1));
     if (node.kind === "choice") return node.options.every(option => visit(option, later));
@@ -24,7 +24,7 @@ export function validateItemRewards(state: GameState, nodes: readonly LocationEn
   const physical = [...(deck ?? []), ...state.reserveAssetIds, ...state.assetDiscardIds, ...state.players.flatMap(player => player.assetIds), ...(state.defeatedInvestigators ?? []).flatMap(sheet => sheet.assetIds)];
   if (!deck || new Set(catalog).size !== catalog.length || physical.length !== catalog.length
     || new Set(physical).size !== physical.length || physical.some(id => !catalog.includes(id))
-    || content.assets.some(card => !card.traits?.length || card.traits.includes("item") && card.engineEffects.some(effect => effect.type === "on_gain_recover_all_and_discard"))) return "Item reward catalog or physical supply is inconsistent.";
+    || content.assets.some(card => !card.traits?.length || (card.traits.includes("item") || card.traits.includes("weapon")) && card.engineEffects.some(effect => effect.type === "on_gain_recover_all_and_discard"))) return "Item reward catalog or physical supply is inconsistent.";
   return undefined;
 }
 
@@ -51,8 +51,8 @@ export function recycleEncounterAssets(state: GameState, context: EngineContext)
   try { recycle(state, context); return true; } catch { return false; }
 }
 
-export function gainEncounterItem(state: GameState, playerId: string, source: "reserve" | "deck", content: GameContent, context: EngineContext, selectedId?: string): CommandResult {
-  const invalid = validateItemRewards(state, [{ kind: "effects", effects: [{ kind: "asset", trait: "item", source }] }], content);
+export function gainEncounterItem(state: GameState, playerId: string, source: "reserve" | "deck", content: GameContent, context: EngineContext, selectedId?: string, trait: "item" | "weapon" = "item"): CommandResult {
+  const invalid = validateItemRewards(state, [{ kind: "effects", effects: [{ kind: "asset", trait, source }] }], content);
   if (invalid) return { ok: false, error: { code: "ASSET_CONTENT_MISSING", message: invalid } };
   const player = state.players.find(player => player.id === playerId && !player.defeated && !player.eliminated);
   if (!player) return { ok: false, error: { code: "INVESTIGATOR_DEFEATED", message: "The reward recipient is unavailable." } };
@@ -67,8 +67,8 @@ export function gainEncounterItem(state: GameState, playerId: string, source: "r
       const deck = next.privateState.deckOrderById.assets!;
       // Search p10: bottom to top; the engine's top card is index0.
       let index = deck.length - 1;
-      while (index >= 0 && !content.assets.find(card => card.id === deck[index])!.traits!.includes("item")) index--;
-      const discarded = next.assetDiscardIds.findIndex(id => content.assets.find(card => card.id === id)!.traits!.includes("item"));
+      while (index >= 0 && !content.assets.find(card => card.id === deck[index])!.traits!.includes(trait)) index--;
+      const discarded = next.assetDiscardIds.findIndex(id => content.assets.find(card => card.id === id)!.traits!.includes(trait));
       assetId = index >= 0 ? deck.splice(index, 1)[0] : discarded >= 0 ? next.assetDiscardIds.splice(discarded, 1)[0] : undefined;
       next.privateState.deckOrderById.assets = shuffled(deck, context);
     }

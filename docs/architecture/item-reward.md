@@ -9,3 +9,5 @@ The pure `encounter-item-rewards.ts` validates exact physical Asset conservation
 Evidence: author viewed `apps/web/public/cards/encounters/general/03.webp`; [official FFG Reference Guide](https://images-cdn.fantasyflightgames.com/ffg_content/eldritch-horror/EH01%20Reference%20Guide.pdf) Gaining Possessionsp6, Search/Reservep10 and Component Limitationsp3. No new packages, commands, Schema fields, ability implementations, Other World, awakening or broad possession coverage. ASSET_GAINED has additive `source:encounter`.
 
 Checks and review are recorded in `docs/superpowers/plans/2026-10-24-item-reward.md`. Prior dirty index.ts/GameRoom.test.ts foundations remain prerequisites outside the commit. Only exact own already-applied zero-context patches are saved; NEVER apply twice. Full checks validate the combined workspace, not a clean checkout without those prerequisites.
+
+Subsequent scoped extension: terminal random Weapon Asset rewards reuse this same physical search/lifecycle; see [weapon-reward.md](weapon-reward.md). Item reserve/deck rules above remain unchanged.

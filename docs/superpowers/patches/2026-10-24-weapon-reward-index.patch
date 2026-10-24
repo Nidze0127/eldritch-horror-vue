@@ -1,0 +1,6 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -2513 +2513 @@ function continueLocationEncounter(state: GameState, content: GameContent, conte
+-      const gained = gainEncounterItem(next, player.id, "deck", content, context);
++      const gained = gainEncounterItem(next, player.id, "deck", content, context, undefined, firstEffect.trait);
