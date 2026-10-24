@@ -1,0 +1,9 @@
+# Torn Asunder: printed Bandages prevention
+
+Torn Asunder's matching-Gate Health loss now pauses before each affected investigator for a living same-space holder of unique physical Bandages. Existing owner-only mythos_damage_prevention offers up-to-two, one point or decline. Whiskey is excluded. The actual mythos_green_08, Bandages and Whiskey crops were visually checked. Zero matching Gates still advances Omen without a loss reaction.
+
+privateState.tornAsunderLoss uses MythosLossCheckpoint; pendingMythosDamage retains the original Gate-derived amount and remaining seat order. The current recipient is removed from that order before the choice. Each resume validates original card/lifecycle, living recipient, Health range0..original, zero Sanity/Clue loss and exact offered physical source even on decline. The explicit private clone and JSON/socket restoration retain this state. After reactions, damage applies once and the private checkpoint clears before defeat or next seat. A new seat gets its own source-decline list; declining help for one investigator does not decline for another. No Clue discard or healing is added.
+
+The existing conservative group awakening preflight remains: a non-Azathoth group loss predicted to reach zero Doom rejects before reactions, even when potential Bandages might rescue someone. This iteration does not broaden that unsupported boundary. Other damage callers, payments, combat, Statue and Cthulhu3 Sea remain separate work. Cthulhu stays23/24.
+
+Shared index.ts and GameRoom.test.ts began dirty. Only exact own already-applied patches are committed, depending on those prior foundations; never apply twice. Checks validate the combined workspace, not a clean checkout lacking prior patches. Baselines and logs: .superpowers/torn-prevention. Spec and plan with matching2026-10-24-torn-prevention names hold the verification ledger.

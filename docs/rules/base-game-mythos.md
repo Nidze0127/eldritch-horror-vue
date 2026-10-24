@@ -52,3 +52,7 @@ An authenticated Lead Investigator may send `ADVANCE_MYTHOS` in Mythos. The serv
 The web panel now displays the currently revealed public Mythos front, title, and resolved-icon count to all players. The Lead's next-step button is disabled while an owner choice is pending; the Omen choice itself appears in a reconnect-safe dialog. Private remaining deck order is never sent to the browser.
 
 A Mythos-only Omen transition reads the public active Gates, moves one space clockwise, and reduces Doom for matching symbols. Azathoth's Eldritch tokens on green also advance Doom, with its immediate loss at zero. Awakening for the other three Ancient Ones remains explicitly unsupported, so their Doom cannot silently cross zero. The transition resolves as the first icon of a green or yellow revealed Mythos card.
+
+## Torn Asunder prevention (24 October 2026)
+
+The ordinary matching-Gate Health loss supports same-space living holders' physical Bandages, with private full/up-to-two, one-point or decline choices before damage. JSON/reconnect resumes the current investigator once before remaining seats; Whiskey is not applicable. The zero-matching-Gate Omen branch and conservative group awakening preflight remain unchanged. See `docs/architecture/torn-prevention.md` for the implementation boundary. This does not enable combat prevention or Grotesque Statue.
