@@ -1,0 +1,25 @@
+import { test, expect } from '@playwright/test'
+for (const decline of [false, true]) test(`Sanctuary ${decline ? 'decline' : 'discard'} survives owner reload`, async ({ browser }) => {
+  const a = await browser.newContext(), b = await browser.newContext()
+  try {
+    const host = await a.newPage(), guest = await b.newPage()
+    await host.goto('/'); await host.waitForLoadState('networkidle')
+    await host.getByLabel('Display name').fill('Sanctuary owner'); await host.getByRole('button', { name: 'Create game' }).click()
+    await expect(host.getByText('Investigator roster')).toBeVisible()
+    await guest.goto(host.url()); await expect(guest.getByText('Investigator roster')).toBeVisible()
+    await host.getByRole('button', { name: /Mark Harrigan/i }).click()
+    await guest.getByRole('button', { name: /Jim Culver/i }).click()
+    await expect(host.locator('.roster article').filter({ hasText: 'Jim Culver' })).toBeVisible()
+    await host.getByRole('button', { name: /Azathoth.*Doom 15/i }).click(); await host.getByRole('button', { name: 'Start game' }).click()
+    await expect(host.getByText('You may discard one Condition. Then discard Sanctuary.')).toBeVisible()
+    await expect(guest.getByRole('button', { name: 'Keep Conditions', exact: true })).toHaveCount(0)
+    await host.reload()
+    await expect(host.getByRole('button', { name: 'Keep Conditions', exact: true })).toBeVisible()
+    const dialog = host.locator('.encounter-choice')
+    await dialog.getByRole('button', { name: decline ? 'Keep Conditions' : 'debt', exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(host.getByText('Your action · 1 remaining', { exact: true })).toBeVisible()
+    await host.reload(); await expect(host.getByText('Your action · 1 remaining', { exact: true })).toBeVisible()
+    await expect(host.getByRole('button', { name: 'Keep Conditions', exact: true })).toHaveCount(0)
+  } finally { await a.close(); await b.close() }
+})

@@ -1,0 +1,34 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -0,0 +1 @@
++import { sanctuaryId, purchaseSupplyValid, sanctuaryResumeValid, advanceSanctuaryPurchase, finishSanctuaryChoice, type PurchaseGainCheckpoint } from "./sanctuary-gain.js";
+@@ -160,0 +162 @@
++  purchaseGain?: PurchaseGainCheckpoint;
+@@ -300,0 +303 @@
++  | { type: "on_gain_discard_condition_and_discard" }
+@@ -3422,0 +3426 @@
++      ...(state.privateState.purchaseGain ? { purchaseGain: structuredClone(state.privateState.purchaseGain) } : {}),
+@@ -3443,0 +3448 @@
++  if (state.privateState.purchaseGain && (command.type !== "RESOLVE_DECISION" || state.pendingDecision?.continuation !== "sanctuary_condition")) return failure("DECISION_PENDING", "Finish the paid Sanctuary purchase first.");
+@@ -4255,0 +4261,10 @@
++    if (decision.continuation === "sanctuary_condition") {
++      if (!sanctuaryResumeValid(next, content)) return failure("ASSET_CONTENT_MISSING", "Sanctuary is no longer bound to its paid purchase and Conditions.");
++      const events: GameEvent[] = [{ type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [...selections] }];
++      finishSanctuaryChoice(next, content, selections[0], events);
++      if (!next.privateState.deckOrderById.assets!.length && (!context || !recycleEncounterAssets(next, context))) return failure("RANDOM_INPUT_REQUIRED", "Sanctuary recycling requires valid shuffle input.");
++      const error = advanceSanctuaryPurchase(next, content, context, events);
++      if (error) return failure("ASSET_CONTENT_MISSING", error);
++      if (!next.privateState.purchaseGain) completeAction(next, actorIndex, "acquire_assets", events);
++      return success(next, events);
++    }
+@@ -4258,0 +4274,2 @@
++      const gainsSanctuary = assetSelections.includes(sanctuaryId);
++      if (gainsSanctuary && (next.phase !== "action" || next.activePlayerId !== actorPlayerId || next.actionsRemaining < 1 || next.privateState.purchaseGain || assetSelections.some(id => !next.reserveAssetIds.includes(id)) || !purchaseSupplyValid(next, content, []))) return failure("ASSET_CONTENT_MISSING", "Sanctuary purchase supply is inconsistent.");
+@@ -4299,0 +4317,7 @@
++      if (gainsSanctuary) {
++        next.privateState.purchaseGain = { playerId: actorPlayerId, turnNumber: next.turnNumber, actionsRemaining: next.actionsRemaining, remainingAssetIds: [...assetSelections] };
++        const error = advanceSanctuaryPurchase(next, content, context, events);
++        if (error) return failure("ASSET_CONTENT_MISSING", error);
++        if (!next.privateState.purchaseGain) completeAction(next, actorIndex, "acquire_assets", events);
++        return success(next, events);
++      }

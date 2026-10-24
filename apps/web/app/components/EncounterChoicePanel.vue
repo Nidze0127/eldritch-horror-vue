@@ -25,8 +25,8 @@ function trapTab(event: KeyboardEvent) {
   else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
 }
 const waitingForSpell = computed(() => game.pendingDecision.value?.kind.startsWith('spell_') && game.pendingDecision.value.playerId !== game.playerId.value)
-function choose(id: string) {
-  if (decision.value) game.send({ type: 'RESOLVE_DECISION', decisionId: decision.value.id, selectedOptionIds: [id] })
+function choose(id?: string) {
+  if (decision.value) game.send({ type: 'RESOLVE_DECISION', decisionId: decision.value.id, selectedOptionIds: id ? [id] : [] })
 }
 </script>
 
@@ -34,6 +34,7 @@ function choose(id: string) {
   <section v-if="decision" ref="panel" @keydown="trapTab" class="encounter-choice" role="dialog" aria-modal="true" aria-labelledby="encounter-choice-title">
     <h2 id="encounter-choice-title">{{ decision.kind.startsWith('spell_') ? 'Spell action' : decision.kind === 'rest_asset_choice' ? 'Rest bonus' : decision.kind === 'artifact_target' || decision.kind === 'artifact_payment' ? 'Artifact action' : 'Encounter choice' }}</h2>
     <p>{{ decision.prompt }}</p>
+    <button v-if="decision.continuation === 'sanctuary_condition'" @click="choose()">Keep Conditions</button>
     <button v-for="id in decision.optionIds" :key="id" @click="choose(id)">{{ decision.optionLabels?.[id] ?? id }}</button>
   </section>
   <p v-else-if="waitingForSpell" class="spell-wait" role="status">Waiting for another investigator’s Spell choice.</p>
