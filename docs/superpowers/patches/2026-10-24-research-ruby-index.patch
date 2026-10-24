@@ -1,0 +1,18 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index 1173ab3..8a7d3c0 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -2035,4 +2035,13 @@ function validateInjurySupply(state: GameState, content: GameContent): CommandRe
+ function validateEncounterDynamicInstructions(state: GameState, nodes: readonly LocationEncounterInstruction[], content: GameContent): CommandResult | undefined {
+   for (const node of nodes) {
++    if (node.kind === "effects") {
++      for (const effect of node.effects) {
++        if (effect.kind !== "artifact") continue;
++        const ownerId = state.pendingLocationEncounter?.playerId ?? state.activePlayerId;
++        if (!ownerId) return failure("PLAYER_NOT_FOUND", "The encounter investigator is missing.");
++        const invalid = validateNamedArtifactGain(state, ownerId, effect.id, content);
++        if (invalid) return invalid;
++      }
++    }
+     if (node.kind === "effects" && node.effects.some(effect => effect.kind === "spell")) {
+       if (!content.spells?.some(spell => spell.kind === "mists_of_releh")) return failure("SPELL_CONTENT_MISSING", "The named Spell catalog is unavailable.");

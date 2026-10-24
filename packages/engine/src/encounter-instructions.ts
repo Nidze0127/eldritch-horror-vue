@@ -8,7 +8,7 @@ export type LocationEncounterEffect =
   | { kind: "doom_retreat"; amount: 1 }
   | { kind: "doom_advance"; amount: 1 }
   | { kind: "discard_item_assets"; amount: 1 | 2 }
-  | { kind: "artifact"; id: "artifact_ttka_halot" }
+  | { kind: "artifact"; id: "artifact_ttka_halot" | "artifact_ruby_of_rlyeh" }
   | { kind: "spell"; id: "spell_mists_of_releh" }
   | { kind: "return_solved_mystery"; selection: "random"; shuffle: true }
   | { kind: "omen_move"; destination: "chosen"; advanceDoom: false; position?: number }
@@ -54,7 +54,7 @@ export function parseLocationEncounterInstruction(value: unknown, depth = 0): Lo
       if (raw.kind === "doom_advance" && "amount" in raw && raw.amount === 1) { effects.push({ kind: raw.kind, amount: 1 }); continue; }
       if (raw.kind === "discard_item_assets" && "amount" in raw && (raw.amount === 1 || raw.amount === 2)) { effects.push({ kind: raw.kind, amount: raw.amount }); continue; }
       if (raw.kind === "artifact") {
-        if (!("id" in raw) || raw.id !== "artifact_ttka_halot") return undefined;
+        if (!("id" in raw) || (raw.id !== "artifact_ttka_halot" && raw.id !== "artifact_ruby_of_rlyeh")) return undefined;
         effects.push({ kind: "artifact", id: raw.id });
         continue;
       }
@@ -127,7 +127,7 @@ export function encounterInstructionLabel(instruction: LocationEncounterInstruct
     if (effect.kind === "doom_retreat") return "Retreat Doom by 1";
     if (effect.kind === "doom_advance") return "Advance Doom by 1";
     if (effect.kind === "discard_item_assets") return `Discard ${effect.amount} Item Assets`;
-    if (effect.kind === "artifact") return "Gain T'tka Halot";
+    if (effect.kind === "artifact") return effect.id === "artifact_ruby_of_rlyeh" ? "Gain Ruby of R'lyeh" : "Gain T'tka Halot";
     if (effect.kind === "spell") return "Gain Mists of Releh";
     if (effect.kind === "return_solved_mystery") return "Shuffle a random solved Mystery back into its deck";
     if (effect.kind === "omen_move") return "Move Omen without advancing Doom";
