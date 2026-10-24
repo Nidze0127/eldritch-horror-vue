@@ -2,7 +2,7 @@
 
 FIGHT_MONSTER now resolves standard Horror before rolling Strength. Each ordinary loss can suspend in private `boardCombat` with owner-only `combat_damage_prevention` using existing RESOLVE_DECISION. The printed Bandages/Whiskey fronts were visually checked: discard to prevent up to two Health/Sanity loss for an investigator on the holder's space. One-point and decline options remain available. Prevention reduces full raw damage before actual resource loss is capped.
 
-The combatant may carry only exact implemented Whiskey/Bandages discard descriptors; other carried Assets retain the prior rejection. Eligible living same-space colleagues can react. Existing special Monster, Spell, awakening and Artifact support boundaries remain unchanged; this is not possession-aware combat or board combat rerolls.
+The combatant may carry only exact implemented Whiskey/Bandages discard descriptors; other carried Assets retain the prior rejection. Eligible living same-space colleagues can react. Existing special Monster, Spell and awakening boundaries remain unchanged; held Artifacts now use the exact Ruby-only validation documented in board-artifacts.md; this is not possession-aware combat or board combat rerolls.
 
 Horror defeat stops before Strength RNG. Health reaction retains calculated Strength dice and Monster damage until the remaining Health loss and Monster damage resolve simultaneously. Exact physical normal Monster returns once; set-aside and epic Monsters do not enter the normal cup. Encounter progression and encountered IDs change only on completion, retaining the existing defeated-investigator continuation. The exported direct helper retains its non-advancing semantics.
 

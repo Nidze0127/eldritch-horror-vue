@@ -3,12 +3,12 @@ import type { ColyseusTestServer } from "@colyseus/testing";
 import type config from "../src/app.config.js";
 import { GameRoom } from "../src/rooms/GameRoom.js";
 import { createSpellInventory, createDeterministicEngineContext, type GameState, type EngineContext } from "@eldritch/engine";
-import { baseGameSpells } from "@eldritch/content";
+import { baseGameArtifacts, baseGameSpells } from "@eldritch/content";
 import { commandErrorMessageType, commandMessageType, pendingDecisionMessageType, type GameCommand, type PendingDecision } from "@eldritch/protocol";
 
 export function registerBoardPreventionTests(getServer: () => ColyseusTestServer<typeof config>): void {
   describe("Board combat prevention room", () => {
-    for (const option of ["asset_whiskey", "skip"]) it(`privately restores colleague prevention and resolves once (${option})`, async () => {
+    for (const option of ["asset_whiskey", "skip", "tamper"]) it(`privately restores colleague prevention and resolves once (${option})`, async () => {
       const server = getServer(), room = await server.createRoom<GameRoom>("game", {});
       const host = await server.connectTo(room, { displayName: "Host" }), guest = await server.connectTo(room, { displayName: "Guest" });
       const internal = room as unknown as { toEngineState(): GameState; applyEngineState(state: GameState): void; createEngineContext(command: GameCommand): EngineContext };
@@ -16,6 +16,8 @@ export function registerBoardPreventionTests(getServer: () => ColyseusTestServer
       state.privateState.spells = createSpellInventory(baseGameSpells, state.players.map(player => player.id), createDeterministicEngineContext({ shuffleIndexes: Array<number>(19).fill(0) }));
       state.phase = "encounter"; state.leadInvestigatorId = state.activePlayerId = hostId; state.ancientOneId = "azathoth"; state.doom = 8;
       state.monsters = [{id:"night1",monsterId:"monster_nightgaunt",locationId:"arkham",damage:0}]; state.monsterLocationIds=["arkham"]; state.privateState.tokenPoolById.monsters=[];
+      state.players[0]!.artifactIds = ["artifact_ruby_of_rlyeh"];
+      state.privateState.deckOrderById.artifacts = baseGameArtifacts.filter(card => card.id !== "artifact_ruby_of_rlyeh").map(card => card.id);
       state.currentMythosCardId = undefined; state.currentMythosIconIndex = undefined;
       state.players[0] = { ...state.players[0]!, investigatorId: "jim_culver", locationId: "arkham", health: 5, sanity: 4, clues: 2, assetIds: [], conditionIds: [] };
       state.players[1] = { ...state.players[1]!, investigatorId: "trish_scarborough", locationId: "arkham", health: 4, sanity: 4, clues: 0, assetIds: ["asset_whiskey", "asset_bandages"], conditionIds: [] };
@@ -54,6 +56,17 @@ export function registerBoardPreventionTests(getServer: () => ColyseusTestServer
       restored.onMessage("seat-token", () => undefined);
       const reoffered = restored.waitForMessage(pendingDecisionMessageType); restored.send("request-seat-token");
       assert.deepEqual((await reoffered as PendingDecision).optionIds, choice.optionIds);
+      if (option === "tamper") {
+        const changed: GameState = JSON.parse(JSON.stringify(internal.toEngineState()));
+        changed.players[0]!.artifactIds = ["artifact_grotesque_statue"];
+        const offeredAgain = restored.waitForMessage(pendingDecisionMessageType);
+        internal.applyEngineState(changed); await offeredAgain;
+        const before = internal.toEngineState(), rejected = restored.waitForMessage(commandErrorMessageType);
+        await send(restored, { type: "RESOLVE_DECISION", decisionId: choice.id, selectedOptionIds: ["skip"] });
+        assert.equal((await rejected as { code: string }).code, "INVALID_COMBAT");
+        assert.deepEqual(internal.toEngineState(), before); assert.equal(rolls, 3);
+        return;
+      }
       const healthChoice = restored.waitForMessage(pendingDecisionMessageType);
       await send(restored, { type: "RESOLVE_DECISION", decisionId: choice.id, selectedOptionIds: [option] });
       const bandages = await healthChoice as PendingDecision;
@@ -66,6 +79,7 @@ export function registerBoardPreventionTests(getServer: () => ColyseusTestServer
       assert.equal((await refreshHealth as PendingDecision).id, bandages.id);
       await send(restored, { type: "RESOLVE_DECISION", decisionId: bandages.id, selectedOptionIds: ["asset_bandages"] });
       const done = internal.toEngineState();
+      assert.deepEqual(done.players[0]!.artifactIds, ["artifact_ruby_of_rlyeh"]);
       assert.equal(rolls, 4); assert.equal(done.players[0]!.health, 5); assert.equal(done.players[0]!.sanity, option === "skip" ? 2 : 4);
       assert.equal(done.players[0]!.clues, 2); assert.equal(done.activePlayerId, guestId);
       assert.deepEqual(done.privateState.tokenPoolById.monsters, []); assert.equal(done.monsters!.length, 1);

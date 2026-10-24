@@ -1,0 +1,5 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -1177 +1177 @@
+-  return player.assetIds.every(id => {
++  return supportsEncounterArtifacts(state, player, content, []) && player.assetIds.every(id => {
