@@ -1,0 +1,9 @@
+--- a/apps/server/test/GameRoom.test.ts
++++ b/apps/server/test/GameRoom.test.ts
+@@ -1,1 +1,2 @@
++import { registerTidePreventionTests } from "./TidePrevention.test.js";
+ import { registerMythosPreventionTests } from "./MythosPrevention.test.js";
+@@ -82,2 +83,3 @@
+   registerMythosPreventionTests(() => colyseus);
++  registerTidePreventionTests(() => colyseus);
+   registerRubyAbilityTests(() => colyseus);

@@ -20,7 +20,7 @@ export function mythosPreventionSources(state: GameState, loss: MythosLossCheckp
     !loss.declinedAssetIds.includes(source.assetId) && (source.resource === "health" ? loss.healthLoss : loss.sanityLoss) > 0) : [];
 }
 
-export function offerMythosPrevention(loss: MythosLossCheckpoint, source: PreventionSource, content: GameContent, context: EngineContext): PendingDecision {
+export function offerMythosPrevention(loss: MythosLossCheckpoint, source: PreventionSource, content: GameContent, context: EngineContext, title = "From Bad to Worse"): PendingDecision {
   const id = context.createId();
   loss.offered = { ...source, decisionId: id };
   const name = content.assets.find(asset => asset.id === source.assetId)?.name ?? source.assetId;
@@ -30,7 +30,7 @@ export function offerMythosPrevention(loss: MythosLossCheckpoint, source: Preven
   if (amount > 1) options.push([`${source.assetId}:prevent-1`, `Discard ${name}: prevent 1 ${resource} loss`]);
   options.push(["skip", "Decline prevention"]);
   return { id, kind: "encounter_choice", playerId: source.playerId, visibility: "owner",
-    prompt: `From Bad to Worse: ${loss.playerId} would lose ${loss.healthLoss} Health and ${loss.sanityLoss} Sanity. You may discard ${name} to prevent up to ${source.amount} ${resource} loss.`,
+    prompt: `${title}: ${loss.playerId} would lose ${loss.healthLoss} Health and ${loss.sanityLoss} Sanity. You may discard ${name} to prevent up to ${source.amount} ${resource} loss.`,
     optionIds: options.map(([key]) => key), optionLabels: Object.fromEntries(options), minSelections: 1, maxSelections: 1,
     continuation: "mythos_damage_prevention" };
 }

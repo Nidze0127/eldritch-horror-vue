@@ -1,0 +1,84 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -157,2 +157,3 @@
+   fromBadToWorseLoss?: MythosLossCheckpoint;
++  tideOfDespairLoss?: MythosLossCheckpoint;
+   expeditionDraw?: { cardId: string; playerId: string; locationId: import("@eldritch/protocol").ExpeditionLocationId };
+@@ -1409,3 +1410,31 @@
+   }
+-  const next = structuredClone(state);
++  let next = structuredClone(state);
++  const events: GameEvent[] = [];
++  const loss = next.privateState.tideOfDespairLoss;
++  if (loss) {
++    const player = next.players.find(candidate => candidate.id === loss.playerId);
++    if (loss.cardId !== pending.cardId || !player || player.defeated || player.eliminated || loss.offered
++      || loss.clueLoss !== 0 || ![loss.healthLoss, loss.sanityLoss].every(value => Number.isInteger(value) && value >= 0 && value <= 2)
++      || pending.remainingPlayerIds.includes(loss.playerId)) {
++      return failure("MYTHOS_CONTENT_MISSING", "The pending loss no longer matches Tide of Despair.");
++    }
++    const sources = mythosPreventionSources(next, loss, content);
++    if (sources.some(source => !physicalAssetIsUnique(next, source.assetId))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
++    if (sources[0]) {
++      if (!context) return failure("RANDOM_INPUT_REQUIRED", "Damage prevention requires a server decision identity.");
++      next.pendingDecision = offerMythosPrevention(loss, sources[0], content, context, "Tide of Despair");
++      next.stateVersion = state.stateVersion;
++      return success(next, events);
++    }
++    if (next.ancientOneId !== "azathoth" && (player.health! <= loss.healthLoss || player.sanity! <= loss.sanityLoss) && (next.doom ?? 0) <= 1) {
++      return failure("AWAKENING_UNSUPPORTED", "Ancient One awakening is not implemented yet.");
++    }
++    const damaged = damageInvestigator(next, player.id, loss.healthLoss, loss.sanityLoss, content);
++    if (!damaged.ok) return damaged;
++    next = damaged.state;
++    next.stateVersion = state.stateVersion;
++    events.push(...damaged.events);
++    next.privateState.tideOfDespairLoss = undefined;
++    if (next.pendingDefeat || next.gameResult) return success(next, events);
++  }
+   const following = next.pendingTideOfDespair!.remainingPlayerIds.shift();
+@@ -1414,6 +1443,6 @@
+     next.pendingDecision = tideOfDespairDecision(next, following, content, context);
+-    return success(next, []);
++    return success(next, events);
+   }
+   next.pendingTideOfDespair = undefined;
+-  return finishMythosEvent(state, next, [], content);
++  return finishMythosEvent(state, next, events, content);
+ }
+@@ -3130,2 +3159,3 @@
+     privateState: {
++      ...(state.privateState.tideOfDespairLoss ? { tideOfDespairLoss: structuredClone(state.privateState.tideOfDespairLoss) } : {}),
+       ...(state.privateState.fromBadToWorseLoss ? { fromBadToWorseLoss: structuredClone(state.privateState.fromBadToWorseLoss) } : {}),
+@@ -3532,6 +3562,6 @@
+       } else if (choice === "lose_health_and_sanity") {
+-        if ((actor.health ?? 0) <= 2 || (actor.sanity ?? 0) <= 2) {
+-          if ((state.doom ?? 0) <= 1 && state.ancientOneId !== "azathoth") return failure("AWAKENING_UNSUPPORTED", "Ancient One awakening is not implemented yet.");
+-        }
+-        resolved = damageInvestigator(next, actorPlayerId, 2, 2, content);
++        if (next.privateState.tideOfDespairLoss) return failure("MYTHOS_CONTENT_MISSING", "A Tide loss is already pending.");
++        next.privateState.tideOfDespairLoss = { cardId: state.currentMythosCardId!, playerId: actorPlayerId,
++          healthLoss: 2, sanityLoss: 2, clueLoss: 0, declinedAssetIds: [] };
++        resolved = success(next, []);
+       } else return failure("INVALID_DECISION_SELECTION", "That Tide of Despair choice is invalid.");
+@@ -3642,8 +3672,10 @@
+     if (decision.continuation === "mythos_damage_prevention") {
+-      const loss = next.privateState.fromBadToWorseLoss;
+       const card = content.mythosCards?.find(candidate => candidate.id === next.currentMythosCardId);
+-      if (!loss || next.phase !== "mythos" || next.pendingDefeat || !next.pendingFromBadToWorse
+-        || loss.cardId !== next.currentMythosCardId || loss.cardId !== next.pendingFromBadToWorse.cardId
+-        || card?.effect?.type !== "each_investigator_from_bad_to_worse" || next.currentMythosIconIndex !== card.icons?.length) {
+-        return failure("MYTHOS_CONTENT_MISSING", "The prevention no longer matches From Bad to Worse.");
++      const tide = card?.effect?.type === "each_investigator_tide_of_despair";
++      const loss = tide ? next.privateState.tideOfDespairLoss : next.privateState.fromBadToWorseLoss;
++      const lifecycle = tide ? next.pendingTideOfDespair : next.pendingFromBadToWorse;
++      if (!loss || next.phase !== "mythos" || next.pendingDefeat || !lifecycle
++        || loss.cardId !== next.currentMythosCardId || loss.cardId !== lifecycle.cardId
++        || (!tide && card?.effect?.type !== "each_investigator_from_bad_to_worse") || next.currentMythosIconIndex !== card?.icons?.length) {
++        return failure("MYTHOS_CONTENT_MISSING", "The prevention no longer matches its Mythos loss.");
+       }
+@@ -3664,3 +3696,3 @@
+       next.pendingDecision = undefined;
+-      const continued = continueFromBadToWorse(next, content, context);
++      const continued = tide ? continueTideOfDespair(next, content, context) : continueFromBadToWorse(next, content, context);
+       if (!continued.ok) return continued;
