@@ -1,0 +1,218 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -0,0 +1 @@
++import type { BoardCombatCheckpoint } from "./board-combat.js";
+@@ -156,0 +158 @@
++  boardCombat?: BoardCombatCheckpoint;
+@@ -1128 +1130 @@
+-export function resolveCombatEncounter(state: GameState, playerId: string, monsterInstanceId: string, content: GameContent, context: EngineContext): CommandResult {
++export function resolveCombatEncounter(state: GameState, playerId: string, monsterInstanceId: string, content: GameContent, context: EngineContext, advanceEncounter = false): CommandResult {
+@@ -1131 +1133 @@
+-  if (state.phase !== "encounter" || state.activePlayerId !== playerId || state.pendingDecision || state.pendingDefeat || state.activeTest) {
++  if (state.phase !== "encounter" || state.activePlayerId !== playerId || state.pendingDecision || state.pendingDefeat || state.activeTest || state.privateState.boardCombat) {
+@@ -1149 +1151 @@
+-  if (player.assetIds.length) return failure("MONSTER_EFFECT_UNSUPPORTED", "Combat effects on possessions are not executable yet.");
++  if (!boardCombatAssetsSupported(state, player, content)) return failure("MONSTER_EFFECT_UNSUPPORTED", "Combat effects on possessions are not executable yet.");
+@@ -1153,5 +1155,3 @@
+-  const combat = resolveStandardCombat({
+-    will: investigator.skills.will,
+-    strength: investigator.skills.strength,
+-    willImprovement: player.skillImprovements.will,
+-    strengthImprovement: player.skillImprovements.strength,
++  const input = {
++    will: investigator.skills.will, strength: investigator.skills.strength,
++    willImprovement: player.skillImprovements.will, strengthImprovement: player.skillImprovements.strength,
+@@ -1159,7 +1159,7 @@
+-    currentHealth: player.health ?? 0,
+-    currentSanity: player.sanity ?? 0,
+-    monsterDamage: instance.damage,
+-    monsterToughness: toughness,
+-    horrorCheck: monster.horrorCheck,
+-    damageCheck: monster.damageCheck,
+-  }, context.rollDie);
++    currentHealth: player.health ?? 0, currentSanity: player.sanity ?? 0,
++    monsterDamage: instance.damage, monsterToughness: toughness,
++    horrorCheck: monster.horrorCheck, damageCheck: monster.damageCheck,
++  };
++  const result = resolveStandardCombat({ ...input, damageCheck: null }, context.rollDie);
++  // Prevention reduces the full effect, before resources cap the actual loss.
++  result.sanityLost = input.horrorCheck ? Math.max(0, input.horrorCheck.damage - result.horrorTest!.successes) : 0;
+@@ -1167,17 +1167,80 @@
+-  const target = next.monsters!.find(candidate => candidate.id === monsterInstanceId)!;
+-  target.damage += combat.monsterHealthLost;
+-  const events: GameEvent[] = [{
+-    type: "COMBAT_RESOLVED", playerId, monsterInstanceId,
+-    horrorDice: combat.horrorTest?.dice ?? [], strengthDice: combat.strengthTest?.dice ?? [],
+-    sanityLost: combat.sanityLost, healthLost: combat.healthLost, monsterHealthLost: combat.monsterHealthLost,
+-  }];
+-  if (combat.monsterDefeated) {
+-    next.monsters = next.monsters!.filter(candidate => candidate.id !== monsterInstanceId);
+-    next.monsterLocationIds = [...new Set(next.monsters.map(candidate => candidate.locationId))];
+-    if (monster.type === "normal" && !instance.setAside) {
+-      next.privateState.tokenPoolById.monsters = [...(next.privateState.tokenPoolById.monsters ?? []), instance.monsterId];
+-    }
+-    events.push({ type: "MONSTER_DEFEATED", monsterInstanceId, monsterId: monster.id });
+-  }
+-  if (combat.healthLost || combat.sanityLost) {
+-    const damaged = damageInvestigator(next, playerId, combat.healthLost, combat.sanityLost, content);
++  next.privateState.boardCombat = {
++    playerId, instance: structuredClone(instance), input, result, stage: "horror", sanityLost: 0, advanceEncounter,
++    binding: boardCombatBinding(state, playerId, content),
++    loss: { cardId: instance.id, playerId, healthLoss: 0, sanityLoss: result.sanityLost, clueLoss: 0, declinedAssetIds: [] },
++  };
++  return continueBoardCombat(next, content, context);
++}
++
++/** Only exact implemented discard-prevention Items may cross the existing Asset boundary. */
++function boardCombatAssetsSupported(state: GameState, player: EnginePlayer, content: GameContent): boolean {
++  return player.assetIds.every(id => {
++    const asset = content.assets.find(candidate => candidate.id === id);
++    const resource = id === "asset_whiskey" ? "sanity" : id === "asset_bandages" ? "health" : undefined;
++    return resource && physicalAssetIsUnique(state, id) && asset?.nonCombatEncounterSupport === `${resource}_prevention`
++      && asset.engineEffects.length === 1 && asset.engineEffects.every(effect =>
++        (effect.type === "discard_prevent_health_loss" || effect.type === "discard_prevent_sanity_loss")
++        && effect.type === `discard_prevent_${resource}_loss` && effect.amount === 2);
++  });
++}
++
++function boardCombatBinding(state: GameState, playerId: string, content: GameContent): string {
++  const player = state.players.find(player => player.id === playerId);
++  return JSON.stringify({ phase: state.phase, activePlayerId: state.activePlayerId, turn: state.turnNumber,
++    player: player && { id: player.id, investigatorId: player.investigatorId, locationId: player.locationId,
++      health: player.health, sanity: player.sanity, defeated: player.defeated, eliminated: player.eliminated,
++      improvements: player.skillImprovements, conditions: player.conditionIds },
++    investigator: player?.investigatorId && content.investigators[player.investigatorId],
++    living: state.players.filter(player => !player.defeated && !player.eliminated).map(player => player.id),
++    monsters: content.monsters,
++  });
++}
++
++function validBoardCombat(state: GameState, content: GameContent): boolean {
++  const pending = state.privateState.boardCombat;
++  if (!pending || state.phase !== "encounter" || state.activePlayerId !== pending.playerId || state.pendingDefeat || state.activeTest
++    || state.gameResult || pending.binding !== boardCombatBinding(state, pending.playerId, content)) return false;
++  const instances = state.monsters?.filter(monster => monster.id === pending.instance.id) ?? [];
++  const player = state.players.find(player => player.id === pending.playerId);
++  return instances.length === 1 && JSON.stringify(instances[0]) === JSON.stringify(pending.instance)
++    && !!player && boardCombatAssetsSupported(state, player, content)
++    && !spellEffectIsUnsupported(state, pending.playerId, "combat", content)
++    && pending.loss.playerId === pending.playerId && pending.loss.cardId === pending.instance.id
++    && pending.loss.clueLoss === 0 && Number.isInteger(pending.loss.healthLoss) && Number.isInteger(pending.loss.sanityLoss)
++    && pending.loss.healthLoss >= 0 && pending.loss.sanityLoss >= 0
++    && (pending.stage === "horror" ? pending.loss.healthLoss === 0 && pending.loss.sanityLoss <= pending.result.sanityLost
++      : pending.stage === "strength" && pending.loss.sanityLoss === 0 && pending.loss.healthLoss <= pending.result.healthLost);
++}
++
++function completeBoardCombat(state: GameState, events: GameEvent[], pending: BoardCombatCheckpoint): CommandResult {
++  state.privateState.boardCombat = undefined;
++  if (!pending.advanceEncounter) return success(state, events);
++  state.encounteredMonsterInstanceIds = [...(state.encounteredMonsterInstanceIds ?? []), pending.instance.id];
++  if (state.pendingDefeat || state.gameResult) return success(state, events);
++  const player = state.players.find(player => player.id === pending.playerId);
++  const remaining = state.monsters?.filter(monster => monster.locationId === player?.locationId) ?? [];
++  if (remaining.length && remaining.every(monster => state.encounteredMonsterInstanceIds?.includes(monster.id))) {
++    const advanced = advanceEncounterInvestigator(state, pending.playerId);
++    if (!advanced.ok) return advanced;
++    advanced.state.stateVersion = state.stateVersion;
++    return success(advanced.state, [...events, ...advanced.events]);
++  }
++  return success(state, events);
++}
++
++function continueBoardCombat(state: GameState, content: GameContent, context: EngineContext): CommandResult {
++  if (!validBoardCombat(state, content)) return failure("INVALID_COMBAT", "The pending combat no longer matches its original state.");
++  const next = structuredClone(state);
++  const pending = next.privateState.boardCombat!;
++  const sources = mythosPreventionSources(next, pending.loss, content);
++  if (sources.some(source => !physicalAssetIsUnique(next, source.assetId))) return failure("INVALID_COMBAT", "A prevention Asset is not unique.");
++  if (sources[0]) {
++    next.pendingDecision = { ...offerMythosPrevention(pending.loss, sources[0], content, context, "Combat"), continuation: "combat_damage_prevention" };
++    return success(next, []);
++  }
++  const events: GameEvent[] = [];
++  if (pending.stage === "horror") {
++    const loss = pending.loss.sanityLoss;
++    // Clear before defeat handling; a defeat can never resume or roll Strength.
++    next.privateState.boardCombat = undefined;
++    const damaged = loss ? damageInvestigator(next, pending.playerId, 0, loss, content) : { ok: true as const, state: next, events: [] as GameEvent[] };
+@@ -1185,3 +1248,35 @@
+-    return success(damaged.state, [...events, ...damaged.events]);
+-  }
+-  return success(next, events);
++    pending.sanityLost = Math.min(pending.input.currentSanity, loss);
++    if (damaged.state.pendingDefeat || damaged.state.gameResult) {
++      events.push({ type: "COMBAT_RESOLVED", playerId: pending.playerId, monsterInstanceId: pending.instance.id,
++        horrorDice: pending.result.horrorTest?.dice ?? [], strengthDice: [], sanityLost: pending.sanityLost, healthLost: 0, monsterHealthLost: 0 });
++      return completeBoardCombat(damaged.state, [...events, ...damaged.events], pending);
++    }
++    const horrorTest = pending.result.horrorTest;
++    pending.input.currentSanity = damaged.state.players.find(player => player.id === pending.playerId)!.sanity!;
++    pending.result = resolveStandardCombat({ ...pending.input, horrorCheck: null }, context.rollDie);
++    pending.result.healthLost = pending.input.damageCheck ? Math.max(0, pending.input.damageCheck.damage - pending.result.strengthTest!.successes) : 0;
++    pending.result.horrorTest = horrorTest;
++    pending.stage = "strength";
++    pending.loss = { cardId: pending.instance.id, playerId: pending.playerId, healthLoss: pending.result.healthLost, sanityLoss: 0, clueLoss: 0, declinedAssetIds: [] };
++    damaged.state.privateState.boardCombat = pending;
++    pending.binding = boardCombatBinding(damaged.state, pending.playerId, content);
++    const continued = continueBoardCombat(damaged.state, content, context);
++    return continued.ok ? { ...continued, events: [...damaged.events, ...continued.events] } : continued;
++  }
++  const result = pending.result;
++  const target = next.monsters!.find(monster => monster.id === pending.instance.id)!;
++  target.damage += result.monsterHealthLost;
++  events.push({ type: "COMBAT_RESOLVED", playerId: pending.playerId, monsterInstanceId: pending.instance.id,
++    horrorDice: result.horrorTest?.dice ?? [], strengthDice: result.strengthTest?.dice ?? [],
++    sanityLost: pending.sanityLost, healthLost: Math.min(pending.input.currentHealth, pending.loss.healthLoss), monsterHealthLost: result.monsterHealthLost });
++  if (result.monsterDefeated) {
++    next.monsters = next.monsters!.filter(monster => monster.id !== target.id);
++    next.monsterLocationIds = [...new Set(next.monsters.map(monster => monster.locationId))];
++    const definition = content.monsters!.find(monster => monster.id === target.monsterId)!;
++    if (definition.type === "normal" && !target.setAside) next.privateState.tokenPoolById.monsters = [...(next.privateState.tokenPoolById.monsters ?? []), target.monsterId];
++    events.push({ type: "MONSTER_DEFEATED", monsterInstanceId: target.id, monsterId: target.monsterId });
++  }
++  next.privateState.boardCombat = undefined;
++  const damaged = pending.loss.healthLoss ? damageInvestigator(next, pending.playerId, pending.loss.healthLoss, 0, content) : { ok: true as const, state: next, events: [] as GameEvent[] };
++  if (!damaged.ok) return damaged;
++  return completeBoardCombat(damaged.state, [...events, ...damaged.events], pending);
+@@ -3195,14 +3290,2 @@
+-    const fought = resolveCombatEncounter(state, actorPlayerId, command.monsterInstanceId, content, context);
+-    if (!fought.ok) return fought;
+-    const nextCombat = fought.state;
+-    nextCombat.stateVersion = state.stateVersion + 1;
+-    nextCombat.encounteredMonsterInstanceIds = [...(state.encounteredMonsterInstanceIds ?? []), command.monsterInstanceId];
+-    if (nextCombat.pendingDefeat || nextCombat.gameResult) return fought;
+-    const player = nextCombat.players.find(candidate => candidate.id === actorPlayerId);
+-    const remaining = nextCombat.monsters?.filter(monster => monster.locationId === player?.locationId) ?? [];
+-    if (remaining.length && remaining.every(monster => nextCombat.encounteredMonsterInstanceIds?.includes(monster.id))) {
+-      const advanced = advanceEncounterInvestigator(nextCombat, actorPlayerId);
+-      if (!advanced.ok) return advanced;
+-      advanced.state.stateVersion = state.stateVersion;
+-      return success(advanced.state, [...fought.events, ...advanced.events]);
+-    }
++    const fought = resolveCombatEncounter(state, actorPlayerId, command.monsterInstanceId, content, context, true);
++    if (fought.ok) fought.state.stateVersion = state.stateVersion + 1;
+@@ -3288,0 +3372 @@
++      ...(state.privateState.boardCombat ? { boardCombat: structuredClone(state.privateState.boardCombat) } : {}),
+@@ -3795,0 +3880,22 @@
++    }
++    if (decision.continuation === "combat_damage_prevention") {
++      if (!context) return failure("RANDOM_INPUT_REQUIRED", "Combat continuation requires server dice.");
++      if (!validBoardCombat(next, content)) return failure("INVALID_COMBAT", "The combat binding is no longer valid.");
++      const loss = next.privateState.boardCombat!.loss;
++      const source = boundMythosPrevention(next, loss, decision, content);
++      if (!source) return failure("INVALID_DECISION_SELECTION", "The original prevention Item is no longer available.");
++      const selected = selections[0]!;
++      const events: GameEvent[] = [{ type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [...selections] }];
++      if (selected === "skip") loss.declinedAssetIds.push(source.assetId);
++      else {
++        const key = source.resource === "health" ? "healthLoss" : "sanityLoss";
++        if (selected !== source.assetId && (selected !== `${source.assetId}:prevent-1` || loss[key] <= 1)) return failure("INVALID_DECISION_SELECTION", "Choose the offered prevention amount.");
++        actor.assetIds.splice(actor.assetIds.indexOf(source.assetId), 1);
++        next.assetDiscardIds.push(source.assetId);
++        loss[key] = Math.max(0, loss[key] - (selected.endsWith(":prevent-1") ? 1 : source.amount));
++        events.push({ type: "ASSET_DISCARDED", playerId: actorPlayerId, assetId: source.assetId, reason: "encounter" });
++      }
++      loss.offered = undefined;
++      next.pendingDecision = undefined;
++      const continued = continueBoardCombat(next, content, context);
++      return continued.ok ? { ...continued, events: [...events, ...continued.events] } : continued;

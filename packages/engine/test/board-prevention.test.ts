@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+import { createDeterministicEngineContext, executeCommand, projectStateForPlayer, type GameContent, type GameState, type CommandResult } from "../src/index.js";
+
+function fixture() {
+  const rules: GameContent = {
+    map: { adjacentLocationIds: {}, routes: [], locationTypes: { arkham: "city", london: "city" } },
+    investigators: { jim_culver: { startingLocationId: "arkham", health: 5, sanity: 4, skills: { lore: 3, influence: 3, observation: 2, strength: 2, will: 3 }, startingAssetIds: [], startingClues: 0 } },
+    assets: [
+      { id: "asset_whiskey", name: "Whiskey", cost: 1, nonCombatEncounterSupport: "sanity_prevention", engineEffects: [{ type: "discard_prevent_sanity_loss", amount: 2 }] },
+      { id: "asset_bandages", name: "Bandages", cost: 1, nonCombatEncounterSupport: "health_prevention", engineEffects: [{ type: "discard_prevent_health_loss", amount: 2 }] },
+    ], monsters: [{ id: "monster_test", type: "normal", horrorCheck: {modifier:0,damage:2}, damageCheck: {modifier:0,damage:2}, toughness: {base:1,perInvestigator:0} }], mysteryIdsByAncientOne: {}, mysteryTargetsById: {},
+  };
+  const state: GameState = { stateVersion:4, phase:"encounter", ancientOneId:"azathoth", doom:8, omen:0, activeGateIds:[], leadInvestigatorId:"host", activePlayerId:"host",
+    players:[{id:"host",investigatorId:"jim_culver",locationId:"arkham",health:5,sanity:4,assetIds:[],clues:0,conditionIds:[],skillImprovements:{}},
+      {id:"guest",investigatorId:"jim_culver",locationId:"arkham",health:5,sanity:4,assetIds:["asset_whiskey","asset_bandages"],clues:0,conditionIds:[],skillImprovements:{}}],
+    turnNumber:1,actionsRemaining:0,performedActions:[],monsters:[{id:"m1",monsterId:"monster_test",locationId:"arkham",damage:0}],monsterLocationIds:["arkham"],reserveAssetIds:[],assetDiscardIds:[],mysteryProgress:0,mysteryTarget:0,completedMysteryIds:[],privateState:{deckOrderById:{assets:[]},tokenPoolById:{monsters:[]}} };
+  return {state,rules};
+}
+const ctx=(dice:number[]=[])=>createDeterministicEngineContext({dice,ids:["d1","d2","d3"]});
+const restore=(state:GameState):GameState=>JSON.parse(JSON.stringify(state));
+function unwrap(result:CommandResult):GameState { if(!result.ok)throw new Error(result.error.code+": "+result.error.message);return result.state; }
+function start(state:GameState,rules:GameContent,dice=[1,1,1]) { return unwrap(executeCommand(state,"host",{type:"FIGHT_MONSTER",monsterInstanceId:"m1"},rules,ctx(dice))); }
+function choose(state:GameState,rules:GameContent,option:string,dice:number[]=[],owner="guest") { return executeCommand(state,owner,{type:"RESOLVE_DECISION",decisionId:state.pendingDecision!.id,selectedOptionIds:[option]},rules,ctx(dice)); }
+
+describe("standard board combat prevention",()=>{
+  it.each([["asset_whiskey",4],["asset_whiskey:prevent-1",3],["skip",2]] as const)("pauses Horror before Strength and resumes %s once",(option,sanity)=>{
+    const {state,rules}=fixture();const before=restore(state);const first=start(state,rules);
+    expect(first.pendingDecision).toMatchObject({playerId:"guest",continuation:"combat_damage_prevention"});
+    expect(first.players[0]!.sanity).toBe(4);expect(first.monsters![0]!.damage).toBe(0);expect(first.encounteredMonsterInstanceIds??[]).toEqual([]);
+    expect(projectStateForPlayer(first,"host").pendingDecision).not.toHaveProperty("optionIds");expect(projectStateForPlayer(first,"host")).not.toHaveProperty("privateState");
+    expect(choose(first,rules,option,[],"host")).toMatchObject({ok:false,error:{code:"NOT_DECISION_OWNER"}});
+    const health=unwrap(choose(restore(first),rules,option,[5,1]));
+    expect(health.players[0]!.sanity).toBe(sanity);expect(health.players[0]!.health).toBe(5);expect(health.monsters![0]!.damage).toBe(0);
+    expect(health.pendingDecision?.optionIds).toContain("asset_bandages");
+    const done=unwrap(choose(restore(health),rules,"asset_bandages"));
+    expect(done.players[0]).toMatchObject({health:5,sanity});expect(done.monsters).toEqual([]);expect(done.privateState.tokenPoolById.monsters).toEqual(["monster_test"]);
+    expect(done.pendingDecision).toBeUndefined();expect(done.activePlayerId).toBe("host");expect(done.encounteredMonsterInstanceIds).toEqual(["m1"]);
+    expect(state).toEqual(before);
+    expect(executeCommand(done,"guest",{type:"RESOLVE_DECISION",decisionId:health.pendingDecision!.id,selectedOptionIds:["skip"]},rules,ctx()).ok).toBe(false);
+  });
+  it("allows the combatant's exact prevention-only Items",()=>{
+    const {state,rules}=fixture();state.players[0]!.assetIds=state.players[1]!.assetIds;state.players[1]!.assetIds=[];
+    expect(start(state,rules).pendingDecision?.playerId).toBe("host");
+  });
+  it("declined lethal Horror never rolls Strength",()=>{
+    const {state,rules}=fixture();state.players[0]!.sanity=1;
+    const dead=unwrap(choose(restore(start(state,rules)),rules,"skip"));
+    expect(dead.pendingDefeat?.causes).toEqual(["sanity"]);expect(dead.monsters![0]!.damage).toBe(0);
+    expect(dead.pendingDecision).toBeUndefined();
+  });
+  it("rescues lethal Horror then applies simultaneous Monster kill and Health defeat",()=>{
+    const {state,rules}=fixture();state.players[0]!.sanity=1;state.players[0]!.health=1;
+    const health=unwrap(choose(start(state,rules),rules,"asset_whiskey",[5,1]));
+    const dead=unwrap(choose(restore(health),rules,"skip"));
+    expect(dead.pendingDefeat?.causes).toEqual(["health"]);expect(dead.monsters).toEqual([]);expect(dead.privateState.tokenPoolById.monsters).toEqual(["monster_test"]);
+  });
+  it("prevents the raw Horror amount before capping actual Sanity loss",()=>{
+    const {state,rules}=fixture();state.players[0]!.sanity=1;
+    rules.monsters=[{...rules.monsters![0]!,horrorCheck:{modifier:0,damage:3}}];
+    const dead=unwrap(choose(start(state,rules),rules,"asset_whiskey"));
+    expect(dead.pendingDefeat?.causes).toEqual(["sanity"]);
+  });
+  it("prevents raw Strength damage before capping actual Health loss",()=>{
+    const {state,rules}=fixture();state.players[0]!.health=1;
+    rules.monsters=[{...rules.monsters![0]!,horrorCheck:null,damageCheck:{modifier:0,damage:4}}];
+    const first=start(state,rules,[5,1]);
+    const dead=unwrap(choose(first,rules,"asset_bandages"));
+    expect(dead.pendingDefeat?.causes).toEqual(["health"]);expect(dead.monsters).toEqual([]);
+  });
+  it.each(["moved","damage","definition","skill","turn","source","duplicate","remote"])("rejects restored %s before RNG even on decline",mode=>{
+    const {state,rules}=fixture();const paused=restore(start(state,rules));
+    if(mode==="moved")paused.monsters![0]!.locationId="london";
+    if(mode==="damage")paused.monsters![0]!.damage=1;
+    if(mode==="definition")rules.monsters=[{...rules.monsters![0]!,damageCheck:{modifier:0,damage:9}}];
+    if(mode==="skill")paused.players[0]!.skillImprovements.strength=1;
+    if(mode==="turn")paused.turnNumber++;
+    if(mode==="source")paused.players[1]!.assetIds=[];
+    if(mode==="duplicate")paused.assetDiscardIds.push("asset_whiskey");
+    if(mode==="remote")paused.players[1]!.locationId="london";
+    const before=restore(paused);expect(choose(paused,rules,"skip").ok).toBe(false);expect(paused).toEqual(before);
+  });
+  it.each(["remote","defeated","eliminated"])("does not offer %s colleague's Item",mode=>{
+    const {state,rules}=fixture();if(mode==="remote")state.players[1]!.locationId="london";else state.players[1]![mode]=true;
+    const done=start(state,rules,[1,1,1,1,1]);expect(done.pendingDecision).toBeUndefined();expect(done.players[0]).toMatchObject({health:3,sanity:2});expect(done.monsters).toHaveLength(1);
+  });
+  it("does not return set-aside Monsters to the normal cup",()=>{
+    const {state,rules}=fixture();state.monsters![0]!.setAside=true;state.players[1]!.assetIds=[];
+    const done=start(state,rules,[6,6,6,6,6]);expect(done.monsters).toEqual([]);expect(done.privateState.tokenPoolById.monsters).toEqual([]);
+  });
+  it("does not advance a surviving Monster until the Health reaction completes",()=>{
+    const {state,rules}=fixture();const first=start(state,rules);const health=unwrap(choose(first,rules,"skip",[1,1]));
+    expect(health.activePlayerId).toBe("host");expect(health.encounteredMonsterInstanceIds??[]).toEqual([]);
+    const done=unwrap(choose(restore(health),rules,"skip"));expect(done.activePlayerId).toBe("guest");expect(done.players[0]!.health).toBe(3);expect(done.monsters![0]!.damage).toBe(0);
+  });
+});
