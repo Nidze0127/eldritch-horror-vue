@@ -57,7 +57,7 @@ describe("printed Item possession discard with Asset-only holdings", () => {
     expect(after.players[0]!.sanity).toBe(5); expect(after.privateState.tokenPoolById.clue_discard).toEqual([baseGameClues[0]!.id]);
     expect(after.assetDiscardIds).toEqual([item]);
   });
-  it.each(["artifact_ruby_of_rlyeh", "artifact_grotesque_statue"])("rejects held %s before recovery or RNG", id => {
+  it.each(["artifact_sword_of_saint_jerome", "artifact_flute_of_the_outer_gods"])("rejects held %s before recovery or RNG", id => {
     const { s, c } = fixture(true); s.players[0]!.artifactIds = [id];
     s.privateState.deckOrderById.artifacts = baseGameArtifacts.filter(card => card.id !== id).map(card => card.id);
     const before = structuredClone(s); let rolls = 0;

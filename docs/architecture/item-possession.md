@@ -1,5 +1,7 @@
 # Item possession discard: Asset-only domain
 
+Historical scope below describes the original Asset-only iteration. Superseded on2026-10-24 by the [live Artifact lifecycle](artifact-lifecycle-contract.md): General08 City/12 Sea now include supported held Item Artifacts, send them to public faceup discard and integrate acquisition/recycling. Item Asset instructions remain Asset-only; unsupported holdings and Other World remain guarded.
+
 General08 City and General12 Sea now execute their actual printed Item-possession discard for investigators carrying no Artifacts and only already supported Assets. Author viewed both imported scans before implementation. General08 recovers two Sanity (capped), then tests Observation; General12 tests Strength. Failure offers one owner-private mandatory selection from conserved held Item Assets. Allies cannot be selected. If none exist, nothing is discarded. Success keeps all possessions. Existing physical Asset discard, encounter lifecycle, rerolls, JSON and reconnect are reused.
 
 Canonical `discard target:item` is parsed into a distinct internal `discard_item_possession`, never an Item Asset payment. Held Artifacts reject the entire section before any recovery, RNG or encounter removal, including recursively nested branches and restored choices. This domain restriction is necessary: an Item Artifact is an eligible possession, and ignoring it would change the player's choice. Existing `discard_item_assets` instructions retain their broader supported Artifact applicability; see [Item Asset distinction](artifact-item.md).

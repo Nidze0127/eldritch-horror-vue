@@ -101,6 +101,7 @@ export const GameRoomState = schema({
   resolvedMythosClueCardId: t.string().default(""),
   reserveAssetIds: t.string().default(""),
   assetDiscardIds: t.string().default(""),
+  artifactDiscardIds: t.string().default(""),
   pendingDecision: t.ref(PendingDecisionState).optional(),
   activeTest: t.ref(ActiveTestState).optional(),
   players: t.map(PlayerState),

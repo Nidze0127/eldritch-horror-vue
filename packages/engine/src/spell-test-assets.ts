@@ -1,3 +1,4 @@
+import { artifactPhysicalIds } from "./artifact-lifecycle.js";
 import type { CommandResult, GameContent, GameState } from "./index.js";
 import { physicalAssetIsUnique, encounterDamagePreventions } from "./encounter-assets.js";
 import { spellEffectIsUnsupported } from "./spells.js";
@@ -28,7 +29,7 @@ export function validateSpellTestApplicability(state: GameState, playerId: strin
   // Pallid Mask only replaces Encounter selection; it cannot affect this Action test.
   // Other Artifact Spell modifiers/reactions remain guarded.
   if (player.artifactIds?.length) {
-    const physical = [...(state.privateState.deckOrderById.artifacts ?? []), ...state.players.flatMap(holder => holder.artifactIds ?? []), ...(state.defeatedInvestigators ?? []).flatMap(holder => holder.artifactIds ?? [])];
+    const physical = artifactPhysicalIds(state);
     if (player.artifactIds.some(id => id !== "artifact_pallid_mask" || !content.artifacts?.some(card => card.id === id) || physical.filter(copy => copy === id).length !== 1)) return reject();
   }
   if (player.clues > 0) {

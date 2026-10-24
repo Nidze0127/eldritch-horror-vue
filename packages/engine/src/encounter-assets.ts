@@ -1,3 +1,4 @@
+import { artifactPhysicalIds, artifactSupplyIsValid } from "./artifact-lifecycle.js";
 import { artifactCluesAreValid, canUseStatue, hasStatueDefinition, uniqueStatue, statueId } from "./statue.js";
 import type { GameContent, GameState, EnginePlayer } from "./index.js";
 import type { LocationEncounterInstruction } from "./encounter-instructions.js";
@@ -52,24 +53,27 @@ export function encounterItemAssetIds(player: EnginePlayer, content: GameContent
   return player.assetIds.filter(id => content.assets.find(asset => asset.id === id)?.traits?.includes("item"));
 }
 
+export function encounterItemPossessionIds(player: EnginePlayer, content: GameContent): string[] {
+  return [...encounterItemAssetIds(player, content), ...(player.artifactIds ?? []).filter(id => content.artifacts?.find(card => card.id === id)?.traits?.includes("item"))];
+}
+
 /** Each selectable physical card must exist only in this holding, not a second pile/seat. */
 export function encounterItemsAreConserved(state: GameState, player: EnginePlayer, content: GameContent): boolean {
   const physicalIds = [
-    ...state.players.flatMap(holder => holder.assetIds), ...state.reserveAssetIds, ...state.assetDiscardIds,
+    ...artifactPhysicalIds(state), ...state.players.flatMap(holder => holder.assetIds), ...state.reserveAssetIds, ...state.assetDiscardIds,
     ...(state.privateState.deckOrderById.assets ?? []), ...(state.defeatedInvestigators ?? []).flatMap(sheet => sheet.assetIds),
   ];
-  return encounterItemAssetIds(player, content).every(id => physicalIds.filter(candidate => candidate === id).length === 1);
+  return encounterItemPossessionIds(player, content).every(id => physicalIds.filter(candidate => candidate === id).length === 1);
 }
 
 /** Acquisition support does not prove encounter applicability (Artifacts may be Items). */
 export function supportsEncounterArtifacts(state: GameState, player: EnginePlayer, content: GameContent, instructions: readonly LocationEncounterInstruction[]): boolean {
   const held = player.artifactIds ?? [];
   if (!held.length) return true;
-  // A trait-wide discard also includes Item Artifacts. Their physical discard
-  // pile/search/recycle lifecycle is not implemented; reject the whole section.
-  if (instructions.flatMap(nodes).some(node => node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_possession"))) return false;
-  const physical = [...(state.privateState.deckOrderById.artifacts ?? []), ...state.players.flatMap(holder => holder.artifactIds ?? []),
-    ...(state.defeatedInvestigators ?? []).flatMap(sheet => sheet.artifactIds ?? [])];
+  // Trait-wide Item selection needs a complete physical Artifact inventory.
+  if (instructions.flatMap(nodes).some(node => node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_possession"))
+    && (!artifactSupplyIsValid(state, content) || held.some(id => !content.artifacts?.find(card => card.id === id)?.traits?.includes("item")))) return false;
+  const physical = artifactPhysicalIds(state);
   if (held.some(id => {
     const definitions = content.artifacts?.filter(card => card.id === id) ?? [];
     const effects = definitions[0]?.engineEffects;

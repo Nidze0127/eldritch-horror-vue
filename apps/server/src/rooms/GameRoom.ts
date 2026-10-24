@@ -59,7 +59,7 @@ const baseGameContent: GameContent = {
   expeditionEncounters: baseGameExpeditionSetup,
   privateSpellCastingRules: privateFeedTheMindRules,
   spells: baseGameSpells.map(({ id, kind, trait, timing }) => ({ id, kind, trait, timing })),
-  artifacts: baseGameArtifacts.map(({ id, engineEffects }) => ({ id, engineEffects })),
+  artifacts: baseGameArtifacts.map(({ id, traits, engineEffects }) => ({ id, traits, engineEffects })),
   researchEncounters: baseGameResearchEncounterRules,
   researchEncounterSetup: baseGameScannedTokenEncounters.flatMap(card => {
     const deck = card.deck;
@@ -280,6 +280,7 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
       boardClues: JSON.parse(this.state.boardClues) as GameState["boardClues"],
       reserveAssetIds: this.state.reserveAssetIds ? this.state.reserveAssetIds.split(",") : [],
       assetDiscardIds: this.state.assetDiscardIds ? this.state.assetDiscardIds.split(",") : [],
+      artifactDiscardIds: this.state.artifactDiscardIds ? this.state.artifactDiscardIds.split(",") : [],
       pendingDecision: structuredClone(this.pendingDecision),
       pendingLocationEncounter: structuredClone(this.pendingLocationEncounter),
       pendingRest: structuredClone(this.pendingRest),
@@ -408,6 +409,7 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
     this.state.boardClues = JSON.stringify(engineState.boardClues ?? []);
     this.state.reserveAssetIds = engineState.reserveAssetIds.join(",");
     this.state.assetDiscardIds = engineState.assetDiscardIds.join(",");
+    this.state.artifactDiscardIds = (engineState.artifactDiscardIds ?? []).join(",");
     for (const enginePlayer of engineState.players) {
       const player = this.state.players.get(enginePlayer.id);
       if (!player) continue;

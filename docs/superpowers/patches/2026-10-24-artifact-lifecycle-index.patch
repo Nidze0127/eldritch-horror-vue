@@ -1,0 +1,85 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index 73fc125..460cad9 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -0,0 +1 @@
++import { artifactPhysicalIds, artifactSupplyIsValid, recycleArtifacts } from "./artifact-lifecycle.js";
+@@ -50 +51 @@ import { bindResearchInstruction } from "./research-instructions.js";
+-import { encounterItemAssetIds, encounterItemsAreConserved, encounterDamagePreventions, preventionId, preventionSourceIsValid, physicalAssetIsUnique, nonCombatEncounterAuraBonus, supportsEncounterAssets, supportsEncounterArtifacts } from "./encounter-assets.js";
++import { encounterItemAssetIds, encounterItemPossessionIds, encounterItemsAreConserved, encounterDamagePreventions, preventionId, preventionSourceIsValid, physicalAssetIsUnique, nonCombatEncounterAuraBonus, supportsEncounterAssets, supportsEncounterArtifacts } from "./encounter-assets.js";
+@@ -202,0 +204 @@ export interface GameState {
++  artifactDiscardIds?: string[];
+@@ -312 +314 @@ export interface GameContent {
+-  artifacts?: readonly { id: string; engineEffects?: readonly ({ type: "action_lore_spend_sanity_gain_clues"; amount: 2 } | { type: "action_lore_spend_sanity_improve_skill" } | { type: "action_phase_spend_sanity_extra_action"; sanityCost: 1; amount: 1 } | { type: "on_gain_from_deck_clues"; amount: 5 } | { type: "once_round_spend_clue_prevent_sanity"; clueCost: 1 })[] }[];
++  artifacts?: readonly { id: string; traits?: readonly string[]; engineEffects?: readonly ({ type: "action_lore_spend_sanity_gain_clues"; amount: 2 } | { type: "action_lore_spend_sanity_improve_skill" } | { type: "action_phase_spend_sanity_extra_action"; sanityCost: 1; amount: 1 } | { type: "on_gain_from_deck_clues"; amount: 5 } | { type: "once_round_spend_clue_prevent_sanity"; clueCost: 1 })[] }[];
+@@ -404,0 +407 @@ export function createLobby(playerIds: string[]): GameState {
++    artifactDiscardIds: [],
+@@ -464,0 +468 @@ export function projectStateForPlayer(state: GameState, viewerPlayerId?: string)
++    artifactDiscardIds: [...(publicState.artifactDiscardIds ?? [])],
+@@ -666 +670 @@ function validateNamedArtifactGain(state: GameState, playerId: string, artifactI
+-  const physical = [...(deck ?? []), ...state.players.flatMap(player => player.artifactIds ?? []), ...(state.defeatedInvestigators ?? []).flatMap(player => player.artifactIds ?? [])];
++  const physical = artifactPhysicalIds(state);
+@@ -668 +672 @@ function validateNamedArtifactGain(state: GameState, playerId: string, artifactI
+-  if (artifactId === statueId && deck.includes(artifactId)) return validateArtifactClues(state, content, playerId);
++  if (artifactId === statueId && (deck.includes(artifactId) || !deck.length && state.artifactDiscardIds?.includes(artifactId))) return validateArtifactClues(state, content, playerId);
+@@ -676,0 +681 @@ export function gainNamedArtifact(state: GameState, playerId: string, artifactId
++  if (!recycleArtifacts(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Artifact recycling requires valid shuffle input.");
+@@ -678 +683,2 @@ export function gainNamedArtifact(state: GameState, playerId: string, artifactId
+-  const found = deck.includes(artifactId);
++  const fromDeck = deck.includes(artifactId);
++  const found = fromDeck || !!next.artifactDiscardIds?.includes(artifactId);
+@@ -687,0 +694,2 @@ export function gainNamedArtifact(state: GameState, playerId: string, artifactId
++  if (found && !fromDeck) next.artifactDiscardIds = next.artifactDiscardIds!.filter(id => id !== artifactId);
++  if (!recycleArtifacts(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Artifact recycling requires valid shuffle input.");
+@@ -692 +700 @@ export function gainNamedArtifact(state: GameState, playerId: string, artifactId
+-  if (artifactId === statueId) {
++  if (artifactId === statueId && fromDeck) {
+@@ -2133 +2141 @@ function applyLocationEncounterEffects(
+-      if (encounterItemAssetIds(player, content).length) return failure("ENCOUNTER_CONTENT_MISSING", "Choose the Item Asset to discard first.");
++      if ((effect.kind === "discard_item_possession" ? encounterItemPossessionIds(player, content) : encounterItemAssetIds(player, content)).length) return failure("ENCOUNTER_CONTENT_MISSING", "Choose the Item Asset to discard first.");
+@@ -2494 +2502 @@ function continueLocationEncounter(state: GameState, content: GameContent, conte
+-      const targets = encounterItemAssetIds(player, content);
++      const targets = firstEffect.kind === "discard_item_possession" ? encounterItemPossessionIds(player, content) : encounterItemAssetIds(player, content);
+@@ -2496 +2504 @@ function continueLocationEncounter(state: GameState, content: GameContent, conte
+-      createEncounterChoice(next, context, firstEffect.kind === "discard_item_possession" ? "Choose 1 Item possession to discard." : `Choose an Item Asset to discard (${firstEffect.amount} remaining).`, targets.map(id => [id, `Discard ${id.slice("asset_".length).replaceAll("_", " ")}`]));
++      createEncounterChoice(next, context, firstEffect.kind === "discard_item_possession" ? "Choose 1 Item possession to discard." : `Choose an Item Asset to discard (${firstEffect.amount} remaining).`, targets.map(id => [id, `Discard ${id.replace(/^(asset|artifact)_/, "").replaceAll("_", " ")}`]));
+@@ -2851 +2859 @@ function validatePuzzleBoxTest(state: GameState, actor: EnginePlayer, source: st
+-  const physical = [...(deck ?? []), ...state.players.flatMap(player => player.artifactIds ?? []), ...(state.defeatedInvestigators ?? []).flatMap(player => player.artifactIds ?? [])];
++  const physical = artifactPhysicalIds(state);
+@@ -2855,2 +2863,2 @@ function validatePuzzleBoxTest(state: GameState, actor: EnginePlayer, source: st
+-  if (deck.length && !supportedArtifact(deck[0]!, content)) return failure("ARTIFACT_EFFECT_UNSUPPORTED", "The next Artifact's gain/effects are not implemented; skip Puzzle Box to finish Rest.");
+-  if (deck[0] === statueId) return validateArtifactClues(state, content, actor.id);
++  if ((deck.length ? [deck[0]!] : state.artifactDiscardIds ?? []).some(id => !supportedArtifact(id, content))) return failure("ARTIFACT_EFFECT_UNSUPPORTED", "The next Artifact's gain/effects are not implemented; skip Puzzle Box to finish Rest.");
++  if (deck[0] === statueId || !deck.length && state.artifactDiscardIds?.includes(statueId)) return validateArtifactClues(state, content, actor.id);
+@@ -3048 +3056 @@ function validateTomeAction(state: GameState, player: EnginePlayer, content: Gam
+-  const physical = [...(state.privateState.deckOrderById.artifacts ?? []), ...state.players.flatMap(holder => holder.artifactIds ?? []), ...(state.defeatedInvestigators ?? []).flatMap(holder => holder.artifactIds ?? [])];
++  const physical = artifactPhysicalIds(state);
+@@ -3101,0 +3110 @@ function finishRestTest(state: GameState, test: ActiveTest, content: GameContent
++    if (!recycleArtifacts(state, context)) return failure("RANDOM_INPUT_REQUIRED", "Artifact recycling requires valid shuffle input.");
+@@ -3105,0 +3115 @@ function finishRestTest(state: GameState, test: ActiveTest, content: GameContent
++      if (!recycleArtifacts(state, context)) return failure("RANDOM_INPUT_REQUIRED", "Artifact recycling requires valid shuffle input.");
+@@ -3386,0 +3397 @@ function executeCommandImpl(
++    artifactDiscardIds: [...(state.artifactDiscardIds ?? [])],
+@@ -4006,3 +4017,12 @@ function executeCommandImpl(
+-        if (!encounterItemAssetIds(actor, content).includes(selected) || !encounterItemsAreConserved(next, actor, content)) return failure("INVALID_DECISION_SELECTION", "That physical Item Asset cannot satisfy this discard.");
+-        actor.assetIds.splice(actor.assetIds.indexOf(selected), 1);
+-        next.assetDiscardIds.push(selected);
++        const targets = node.effects[0].kind === "discard_item_possession" ? encounterItemPossessionIds(actor, content) : encounterItemAssetIds(actor, content);
++        if (!targets.includes(selected) || !encounterItemsAreConserved(next, actor, content)) return failure("INVALID_DECISION_SELECTION", "That physical Item cannot satisfy this discard.");
++        if (actor.artifactIds?.includes(selected)) {
++          if (!artifactSupplyIsValid(next, content)) return failure("ARTIFACT_CONTENT_MISSING", "The physical Artifact supply is inconsistent.");
++          actor.artifactIds.splice(actor.artifactIds.indexOf(selected), 1);
++          next.artifactDiscardIds = [...(next.artifactDiscardIds ?? []), selected];
++          if (!recycleArtifacts(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Artifact recycling requires valid shuffle input.");
++        } else {
++          actor.assetIds.splice(actor.assetIds.indexOf(selected), 1);
++          next.assetDiscardIds.push(selected);
++          events.push({ type: "ASSET_DISCARDED", playerId: actorPlayerId, assetId: selected, reason: "encounter" });
++        }
+@@ -4011 +4030,0 @@ function executeCommandImpl(
+-        events.push({ type: "ASSET_DISCARDED", playerId: actorPlayerId, assetId: selected, reason: "encounter" });
+@@ -4378,0 +4398 @@ function executeCommandImpl(
++    next.artifactDiscardIds = [];
+@@ -4566 +4586 @@ function executeCommandImpl(
+-    const physical = [...(next.privateState.deckOrderById.artifacts ?? []), ...next.players.flatMap(holder => holder.artifactIds ?? []), ...(next.defeatedInvestigators ?? []).flatMap(holder => holder.artifactIds ?? [])];
++    const physical = artifactPhysicalIds(next);

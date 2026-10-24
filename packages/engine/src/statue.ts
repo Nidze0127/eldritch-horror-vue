@@ -1,3 +1,4 @@
+import { artifactPhysicalIds } from "./artifact-lifecycle.js";
 import type { EnginePlayer, GameContent, GameState } from "./index.js";
 
 export const statueId = "artifact_grotesque_statue";
@@ -9,8 +10,7 @@ export function hasStatueDefinition(content: GameContent): boolean {
     && effects[1]?.type === "once_round_spend_clue_prevent_sanity" && effects[1].clueCost === 1;
 }
 export function uniqueStatue(state: GameState, player: EnginePlayer, content: GameContent): boolean {
-  const physical = [...(state.privateState.deckOrderById.artifacts ?? []), ...state.players.flatMap(holder => holder.artifactIds ?? []),
-    ...(state.defeatedInvestigators ?? []).flatMap(sheet => sheet.artifactIds ?? [])];
+  const physical = artifactPhysicalIds(state);
   return hasStatueDefinition(content) && !!player.artifactIds?.includes(statueId) && physical.filter(id => id === statueId).length === 1;
 }
 /** Strict physical conservation shared by acquisition and printed payment. */
