@@ -1,0 +1,11 @@
+# From Bad to Worse: printed prevention Items
+
+Whiskey and Bandages now interrupt this specific Mythos ordinary loss before simultaneous Health/Sanity damage or defeat. Actual local Item and Mythos scans were visually checked. Each living holder on the recipient's space receives an owner-only generic choice to discard their unique physical Item to prevent up to two appropriate loss, prevent one, or decline. Decline is per physical card and effect. The existing generic UI and RESOLVE_DECISION intent are reused; protocol adds only a server continuation tag.
+
+The private fromBadToWorseLoss checkpoint stores original card, recipient, remaining losses, original post-loss Clue count, declined cards and exact offered source/decision. Public pendingFromBadToWorse retains remaining seat order. Commands explicitly clone the private checkpoint, and the room persists it in server-private state. JSON restoration/reconnection retains private colleague ownership. Stale/foreign/substituted/duplicate/remote/nonliving sources reject without mutation, including declines.
+
+After all reactions, remaining Health/Sanity apply simultaneously, then original physical Clue discard, then defeat handling or next investigator. Checkpoint clears before any defeat continuation; completed damage and Clue discard never repeat. Asset discard uses the existing mythos reason. No Reserve refill occurs. Unsupported awakening checks remain conservative and unchanged in scope.
+
+Only this Mythos caller is integrated. Encounter prevention retains its existing path. Tide of Despair, combat and other damage callers are future work; Sanity/Health payments stay separate. Grotesque Statue remains unsupported and Cthulhu remains23/24. Next candidate is Tide of Despair's simultaneous ordinary-loss branch with its own caller continuation, before combat timing and Statue acquisition are addressed.
+
+Implementation depends on the pre-existing dirty index.ts/GameRoom.test.ts foundations. This iteration commits exact own already-applied patches for those files only; do not apply twice. Full checks exercise the combined workspace, not a clean checkout missing those prerequisites. See docs/superpowers/plans/2026-10-24-mythos-prevention.md for verification ledger.

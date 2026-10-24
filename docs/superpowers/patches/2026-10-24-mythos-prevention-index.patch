@@ -1,0 +1,128 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -1,1 +1,2 @@
++import { mythosPreventionSources, offerMythosPrevention, boundMythosPrevention, type MythosLossCheckpoint } from "./mythos-prevention.js";
+ import { namedAmbushStats } from "./named-ambush.js";
+@@ -155,2 +156,3 @@
+ export interface PrivateGameState {
++  fromBadToWorseLoss?: MythosLossCheckpoint;
+   expeditionDraw?: { cardId: string; playerId: string; locationId: import("@eldritch/protocol").ExpeditionLocationId };
+@@ -1364,3 +1366,3 @@
+     }
+-    if (card.effect.type === "each_investigator_from_bad_to_worse") return resolveFromBadToWorse(state, content);
++    if (card.effect.type === "each_investigator_from_bad_to_worse") return resolveFromBadToWorse(state, content, context);
+     const resolved = card.effect.type === "lead_gain_condition"
+@@ -1525,2 +1527,2 @@
+-function resolveFromBadToWorse(state: GameState, content: GameContent): CommandResult {
++function resolveFromBadToWorse(state: GameState, content: GameContent, context: EngineContext): CommandResult {
+   if (state.doom === undefined || !state.ancientOneId) return failure("OMEN_CONTENT_MISSING", "Doom or Ancient One setup is missing.");
+@@ -1540,8 +1542,13 @@
+   }
++  for (const [index, player] of affected.entries()) {
++    const loss = losses[index]!;
++    const sources = mythosPreventionSources(state, { cardId: state.currentMythosCardId!, playerId: player.id, healthLoss: loss.health, sanityLoss: loss.sanity, clueLoss: loss.clues, declinedAssetIds: [] }, content);
++    if (sources.some(source => !physicalAssetIsUnique(state, source.assetId))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
++  }
+   const next = structuredClone(state);
+   next.pendingFromBadToWorse = { cardId: state.currentMythosCardId!, remainingPlayerIds: ordered };
+-  return continueFromBadToWorse(next, content);
+-}
+-
+-function continueFromBadToWorse(state: GameState, content: GameContent): CommandResult {
++  return continueFromBadToWorse(next, content, context);
++}
++
++function continueFromBadToWorse(state: GameState, content: GameContent, context?: EngineContext): CommandResult {
+   const pending = state.pendingFromBadToWorse;
+@@ -1554,12 +1561,29 @@
+   const events: GameEvent[] = [];
+-  while (next.pendingFromBadToWorse?.remainingPlayerIds.length) {
+-    const playerId = next.pendingFromBadToWorse.remainingPlayerIds.shift()!;
+-    const player = next.players.find(candidate => candidate.id === playerId);
+-    if (!player || player.defeated || player.eliminated) continue;
+-    const losses = fromBadToWorseLosses(player, content);
+-    if (!losses) return failure("CONDITION_CONTENT_MISSING", "A held Condition lacks a verified trait.");
+-    if (next.ancientOneId !== "azathoth" && (player.health! <= losses.health || player.sanity! <= losses.sanity) && (next.doom ?? 0) <= 1) {
++  while (next.privateState.fromBadToWorseLoss || next.pendingFromBadToWorse?.remainingPlayerIds.length) {
++    let loss = next.privateState.fromBadToWorseLoss;
++    if (!loss) {
++      const playerId = next.pendingFromBadToWorse!.remainingPlayerIds.shift()!;
++      const player = next.players.find(candidate => candidate.id === playerId);
++      if (!player || player.defeated || player.eliminated) continue;
++      const losses = fromBadToWorseLosses(player, content);
++      if (!losses) return failure("CONDITION_CONTENT_MISSING", "A held Condition lacks a verified trait.");
++      loss = next.privateState.fromBadToWorseLoss = { cardId: pending.cardId, playerId, healthLoss: losses.health, sanityLoss: losses.sanity, clueLoss: losses.clues, declinedAssetIds: [] };
++    }
++    const player = next.players.find(candidate => candidate.id === loss.playerId);
++    if (loss.cardId !== pending.cardId || !player || player.defeated || player.eliminated || loss.offered
++      || ![loss.healthLoss, loss.sanityLoss, loss.clueLoss].every(value => Number.isInteger(value) && value >= 0)) {
++      return failure("MYTHOS_CONTENT_MISSING", "The pending loss no longer matches its Mythos investigator.");
++    }
++    const sources = mythosPreventionSources(next, loss, content);
++    if (sources.some(source => !physicalAssetIsUnique(next, source.assetId))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
++    if (sources[0]) {
++      if (!context) return failure("RANDOM_INPUT_REQUIRED", "Damage prevention requires a server decision identity.");
++      next.pendingDecision = offerMythosPrevention(loss, sources[0], content, context);
++      next.stateVersion = state.stateVersion;
++      return success(next, events);
++    }
++    if (next.ancientOneId !== "azathoth" && (player.health! <= loss.healthLoss || player.sanity! <= loss.sanityLoss) && (next.doom ?? 0) <= 1) {
+       return failure("AWAKENING_UNSUPPORTED", "Ancient One awakening is not implemented yet.");
+     }
+-    const damaged = damageInvestigator(next, playerId, losses.health, losses.sanity, content);
++    const damaged = damageInvestigator(next, player.id, loss.healthLoss, loss.sanityLoss, content);
+     if (!damaged.ok) return damaged;
+@@ -1568,8 +1592,9 @@
+     events.push(...damaged.events);
+-    const discarded = Math.min(player.clues, losses.clues);
++    const discarded = Math.min(player.clues, loss.clueLoss);
+     if (discarded) {
+-      if (!discardHeldClues(next, playerId, discarded)) return failure("CLUE_CONTENT_MISSING", "The physical Clues to discard are unavailable.");
+-      next.players.find(candidate => candidate.id === playerId)!.clues -= discarded;
+-      events.push({ type: "CLUES_DISCARDED", playerId, amount: discarded });
+-    }
++      if (!discardHeldClues(next, player.id, discarded)) return failure("CLUE_CONTENT_MISSING", "The physical Clues to discard are unavailable.");
++      next.players.find(candidate => candidate.id === player.id)!.clues -= discarded;
++      events.push({ type: "CLUES_DISCARDED", playerId: player.id, amount: discarded });
++    }
++    next.privateState.fromBadToWorseLoss = undefined;
+     if (next.pendingDefeat || next.gameResult) return success(next, events);
+@@ -3105,2 +3130,3 @@
+     privateState: {
++      ...(state.privateState.fromBadToWorseLoss ? { fromBadToWorseLoss: structuredClone(state.privateState.fromBadToWorseLoss) } : {}),
+       ...(state.privateState.investigatorAbilityUsageVersion === 1 ? { investigatorAbilityUsageVersion: 1 as const } : {}),
+@@ -3166,3 +3192,3 @@
+       next.stateVersion = state.stateVersion;
+-      const continued = continueFromBadToWorse(next, content);
++      const continued = continueFromBadToWorse(next, content, context);
+       if (!continued.ok) return continued;
+@@ -3614,2 +3640,29 @@
+       return success(next, events);
++    }
++    if (decision.continuation === "mythos_damage_prevention") {
++      const loss = next.privateState.fromBadToWorseLoss;
++      const card = content.mythosCards?.find(candidate => candidate.id === next.currentMythosCardId);
++      if (!loss || next.phase !== "mythos" || next.pendingDefeat || !next.pendingFromBadToWorse
++        || loss.cardId !== next.currentMythosCardId || loss.cardId !== next.pendingFromBadToWorse.cardId
++        || card?.effect?.type !== "each_investigator_from_bad_to_worse" || next.currentMythosIconIndex !== card.icons?.length) {
++        return failure("MYTHOS_CONTENT_MISSING", "The prevention no longer matches From Bad to Worse.");
++      }
++      const source = boundMythosPrevention(next, loss, decision, content);
++      if (!source) return failure("INVALID_DECISION_SELECTION", "The offered physical prevention Asset is no longer available.");
++      const selected = selections[0]!;
++      const events: GameEvent[] = [{ type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [...selections] }];
++      if (selected === "skip") loss.declinedAssetIds.push(source.assetId);
++      else {
++        const key = source.resource === "health" ? "healthLoss" : "sanityLoss";
++        if (selected !== source.assetId && (selected !== `${source.assetId}:prevent-1` || loss[key] <= 1)) return failure("INVALID_DECISION_SELECTION", "Choose the offered prevention amount.");
++        actor.assetIds.splice(actor.assetIds.indexOf(source.assetId), 1);
++        next.assetDiscardIds.push(source.assetId);
++        loss[key] = Math.max(0, loss[key] - (selected.endsWith(":prevent-1") ? 1 : source.amount));
++        events.push({ type: "ASSET_DISCARDED", playerId: actorPlayerId, assetId: source.assetId, reason: "mythos" });
++      }
++      loss.offered = undefined;
++      next.pendingDecision = undefined;
++      const continued = continueFromBadToWorse(next, content, context);
++      if (!continued.ok) return continued;
++      return { ...continued, events: [...events, ...continued.events] };
+     }
