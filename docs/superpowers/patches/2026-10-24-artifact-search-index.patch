@@ -3,7 +3,7 @@
 @@ -642,8 +642,8 @@
    return target ? mysteryTargetValue(target, investigatorCount) : undefined;
  }
-
+ 
 -/** Internal named transfer only. No public grant command or printed Artifact effects. */
 -export function gainNamedArtifact(state: GameState, playerId: string, artifactId: string, content: GameContent): CommandResult {
 +/** Pure preflight: offering an optional reward must not search or consume RNG. */
