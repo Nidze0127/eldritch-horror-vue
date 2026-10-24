@@ -1,0 +1,86 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -158,2 +158,3 @@
+   tideOfDespairLoss?: MythosLossCheckpoint;
++  heatWaveLoss?: MythosLossCheckpoint;
+   expeditionDraw?: { cardId: string; playerId: string; locationId: import("@eldritch/protocol").ExpeditionLocationId };
+@@ -1488,3 +1489,31 @@
+   }
+-  const next = structuredClone(state);
++  let next = structuredClone(state);
++  const events: GameEvent[] = [];
++  const loss = next.privateState.heatWaveLoss;
++  if (loss) {
++    const player = next.players.find(candidate => candidate.id === loss.playerId);
++    if (loss.cardId !== pending.cardId || !player || player.defeated || player.eliminated || loss.offered
++      || loss.clueLoss !== 0 || loss.sanityLoss !== 0 || !Number.isInteger(loss.healthLoss) || loss.healthLoss < 0 || loss.healthLoss > 3
++      || pending.remainingPlayerIds.includes(loss.playerId)) {
++      return failure("MYTHOS_CONTENT_MISSING", "The pending loss no longer matches Heat Wave.");
++    }
++    const sources = mythosPreventionSources(next, loss, content);
++    if (sources.some(source => !physicalAssetIsUnique(next, source.assetId))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
++    if (sources[0]) {
++      if (!context) return failure("RANDOM_INPUT_REQUIRED", "Damage prevention requires a server decision identity.");
++      next.pendingDecision = offerMythosPrevention(loss, sources[0], content, context, "Heat Wave");
++      next.stateVersion = state.stateVersion;
++      return success(next, events);
++    }
++    if (next.ancientOneId !== "azathoth" && (player.health! <= loss.healthLoss || player.sanity! <= loss.sanityLoss) && (next.doom ?? 0) <= 1) {
++      return failure("AWAKENING_UNSUPPORTED", "Ancient One awakening is not implemented yet.");
++    }
++    const damaged = damageInvestigator(next, player.id, loss.healthLoss, loss.sanityLoss, content);
++    if (!damaged.ok) return damaged;
++    next = damaged.state;
++    next.stateVersion = state.stateVersion;
++    events.push(...damaged.events);
++    next.privateState.heatWaveLoss = undefined;
++    if (next.pendingDefeat || next.gameResult) return success(next, events);
++  }
+   const following = next.pendingHeatWave!.remainingPlayerIds.shift();
+@@ -1493,6 +1522,6 @@
+     next.pendingDecision = heatWaveDecision(next, following, context);
+-    return success(next, []);
++    return success(next, events);
+   }
+   next.pendingHeatWave = undefined;
+-  return finishMythosEvent(state, next, [], content);
++  return finishMythosEvent(state, next, events, content);
+ }
+@@ -3159,2 +3188,3 @@
+     privateState: {
++      ...(state.privateState.heatWaveLoss ? { heatWaveLoss: structuredClone(state.privateState.heatWaveLoss) } : {}),
+       ...(state.privateState.tideOfDespairLoss ? { tideOfDespairLoss: structuredClone(state.privateState.tideOfDespairLoss) } : {}),
+@@ -3531,8 +3561,10 @@
+       if (choice === "lose_health" && !actor.investigatorId) return failure("INVESTIGATOR_CONTENT_MISSING", "The investigator's Health setup is missing.");
+-      if (choice === "lose_health" && (actor.health ?? 0) <= 3 && (state.doom ?? 0) <= 1 && state.ancientOneId !== "azathoth") {
+-        return failure("AWAKENING_UNSUPPORTED", "Ancient One awakening is not implemented yet.");
+-      }
+-      const resolved = choice === "become_delayed" ? delayInvestigator(next, actorPlayerId)
+-        : choice === "lose_health" ? damageInvestigator(next, actorPlayerId, 3, 0, content)
+-          : failure("INVALID_DECISION_SELECTION", "That Heat Wave choice is invalid.");
++      let resolved: CommandResult;
++      if (choice === "become_delayed") resolved = delayInvestigator(next, actorPlayerId);
++      else if (choice === "lose_health") {
++        if (next.privateState.heatWaveLoss) return failure("MYTHOS_CONTENT_MISSING", "A Heat Wave loss is already pending.");
++        next.privateState.heatWaveLoss = { cardId: state.currentMythosCardId!, playerId: actorPlayerId,
++          healthLoss: 3, sanityLoss: 0, clueLoss: 0, declinedAssetIds: [] };
++        resolved = success(next, []);
++      } else return failure("INVALID_DECISION_SELECTION", "That Heat Wave choice is invalid.");
+       if (!resolved.ok) return resolved;
+@@ -3674,7 +3706,8 @@
+       const tide = card?.effect?.type === "each_investigator_tide_of_despair";
+-      const loss = tide ? next.privateState.tideOfDespairLoss : next.privateState.fromBadToWorseLoss;
+-      const lifecycle = tide ? next.pendingTideOfDespair : next.pendingFromBadToWorse;
++      const heat = card?.effect?.type === "each_investigator_choose_heat_wave";
++      const loss = heat ? next.privateState.heatWaveLoss : tide ? next.privateState.tideOfDespairLoss : next.privateState.fromBadToWorseLoss;
++      const lifecycle = heat ? next.pendingHeatWave : tide ? next.pendingTideOfDespair : next.pendingFromBadToWorse;
+       if (!loss || next.phase !== "mythos" || next.pendingDefeat || !lifecycle
+         || loss.cardId !== next.currentMythosCardId || loss.cardId !== lifecycle.cardId
+-        || (!tide && card?.effect?.type !== "each_investigator_from_bad_to_worse") || next.currentMythosIconIndex !== card?.icons?.length) {
++        || (!heat && !tide && card?.effect?.type !== "each_investigator_from_bad_to_worse") || next.currentMythosIconIndex !== card?.icons?.length) {
+         return failure("MYTHOS_CONTENT_MISSING", "The prevention no longer matches its Mythos loss.");
+@@ -3696,3 +3729,3 @@
+       next.pendingDecision = undefined;
+-      const continued = tide ? continueTideOfDespair(next, content, context) : continueFromBadToWorse(next, content, context);
++      const continued = heat ? continueHeatWave(next, content, context) : tide ? continueTideOfDespair(next, content, context) : continueFromBadToWorse(next, content, context);
+       if (!continued.ok) return continued;
