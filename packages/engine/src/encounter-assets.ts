@@ -74,9 +74,12 @@ export function supportsEncounterArtifacts(state: GameState, player: EnginePlaye
     return id !== "artifact_ruby_of_rlyeh" || definitions.length !== 1 || physical.filter(candidate => candidate === id).length !== 1
       || effects?.length !== 1 || effects[0]?.type !== "action_phase_spend_sanity_extra_action" || effects[0].sanityCost !== 1 || effects[0].amount !== 1;
   })) return false;
-  // Supported Artifacts retain their Item identity; neither can be omitted
-  // from a discard selection. Named ambush Sanity loss uses the ordinary reaction queue.
-  return !instructions.flatMap(nodes).some(node => node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_assets"));
+  // These nodes explicitly discard Item Assets, not Item possessions. An
+  // Artifact's Item trait does not change its card type or make it a payment.
+  // Keep the separate nested ambush applicability boundary closed.
+  const all = instructions.flatMap(nodes);
+  return !all.some(node => node.kind === "ambush" || node.kind === "ambush_result")
+    || !all.some(node => node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_assets"));
 }
 /** Preflight every branch before prefix effects, dice, choices or component changes. */
 export function supportsEncounterAssets(state: GameState, player: EnginePlayer, content: GameContent, instruction: LocationEncounterInstruction): boolean {

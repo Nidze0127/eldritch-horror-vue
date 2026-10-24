@@ -41,11 +41,11 @@ describe("held Ruby encounter applicability", () => {
     if (mode === "extra-effect") rules.artifacts!.find(c => c.id === ruby)!.engineEffects.push({ type: "action_phase_spend_sanity_extra_action", sanityCost: 1, amount: 1 });
     const r = resolveLocationEncounter(s, "host", "general", rules, { ...spellContext, rollDie: () => { throw new Error("unexpected RNG"); } }); expect(r.ok).toBe(false);
   });
-  it.each(["discard", "cost"])("keeps nested %s branches closed for Ruby", mode => {
+  it.each(["discard", "cost"])("admits ordinary Item Asset %s branches while retaining Ruby", mode => {
     const s = state(); const branch: LocationEncounterInstruction = mode === "ambush" ? { kind: "ambush", monsterId: "monster_deep_one", defeated: empty, notDefeated: empty }
       : mode === "discard" ? { kind: "effects", effects: [{ kind: "discard_item_assets", amount: 1 }] }
       : { kind: "optional", cost: [{ kind: "discard_item_assets", amount: 1 }], reward: empty };
-    expect(supportsEncounterAssets(s, s.players[0]!, content, { kind: "test", skill: "will", modifier: 0, pass: empty, fail: { kind: "choice", options: [empty, branch] } })).toBe(false);
+    expect(supportsEncounterAssets(s, s.players[0]!, content, { kind: "test", skill: "will", modifier: 0, pass: empty, fail: { kind: "choice", options: [empty, branch] } })).toBe(true);
   });
   it.each([[], ["die-0"]])("revalidates held Artifact on JSON restored decision %j", selection => {
     const s: GameState = JSON.parse(JSON.stringify(paused())); s.players[0]!.artifactIds = [statue];
