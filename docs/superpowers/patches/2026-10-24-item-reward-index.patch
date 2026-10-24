@@ -1,0 +1,41 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -1,0 +2 @@
++import { validateItemRewards, reserveItemRewardIds, gainEncounterItem, recycleEncounterAssets } from "./encounter-item-rewards.js";
+@@ -2124,0 +2126 @@
++    if (effect.kind === "asset") return failure("ENCOUNTER_CONTENT_MISSING", "Item rewards require the terminal encounter queue.");
+@@ -2331 +2333,3 @@
+-function validateEncounterDynamicInstructions(state: GameState, nodes: readonly LocationEncounterInstruction[], content: GameContent): CommandResult | undefined {
++function validateEncounterDynamicInstructions(state: GameState, nodes: readonly LocationEncounterInstruction[], content: GameContent, checkItems = true): CommandResult | undefined {
++  const invalidItems = checkItems ? validateItemRewards(state, nodes, content) : undefined;
++  if (invalidItems) return failure("ASSET_CONTENT_MISSING", invalidItems);
+@@ -2374 +2378 @@
+-    const invalid = validateEncounterDynamicInstructions(state, children, content);
++    const invalid = validateEncounterDynamicInstructions(state, children, content, false);
+@@ -2499,0 +2504,14 @@
++    if (firstEffect.kind === "asset") {
++      if (firstEffect.source === "reserve") {
++        const targets = reserveItemRewardIds(next, content);
++        if (!targets.length) { node.effects.shift(); continue; }
++        createEncounterChoice(next, context, "Choose 1 Item Asset from the reserve.", targets.map(id => [id, content.assets.find(card => card.id === id)?.name ?? id]));
++        next.stateVersion = state.stateVersion;
++        return success(next, events);
++      }
++      node.effects.shift();
++      const gained = gainEncounterItem(next, player.id, "deck", content, context);
++      if (!gained.ok) return gained;
++      next = gained.state; events.push(...gained.events);
++      continue;
++    }
+@@ -3992,0 +4011 @@
++          if (!recycleEncounterAssets(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Asset recycling requires valid shuffle input.");
+@@ -4006,0 +4026 @@
++          if (!recycleEncounterAssets(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Asset recycling requires valid shuffle input.");
+@@ -4015,0 +4036,5 @@
++      } else if (node.kind === "effects" && node.effects[0]?.kind === "asset" && node.effects[0].source === "reserve") {
++        const gained = gainEncounterItem(next, actorPlayerId, "reserve", content, context, selected);
++        if (!gained.ok) return gained;
++        gained.state.pendingLocationEncounter!.queue[0] = { ...node, effects: node.effects.slice(1) };
++        return continueLocationEncounter(gained.state, content, context, [...events, ...gained.events]);
+@@ -4027,0 +4053 @@
++          if (!recycleEncounterAssets(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Asset recycling requires valid shuffle input.");

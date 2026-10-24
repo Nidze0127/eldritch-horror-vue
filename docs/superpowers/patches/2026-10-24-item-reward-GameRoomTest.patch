@@ -1,0 +1,6 @@
+--- a/apps/server/test/GameRoom.test.ts
++++ b/apps/server/test/GameRoom.test.ts
+@@ -1,0 +2 @@
++import { registerItemRewardTests } from "./ItemReward.test.js";
+@@ -99,0 +101 @@
++  registerItemRewardTests(() => colyseus);
