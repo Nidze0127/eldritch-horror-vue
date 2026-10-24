@@ -1,5 +1,7 @@
 # Grotesque Statue: current live continuation boundary
 
+Historical boundary below; the completed Statue ability and current applicability are documented in [statue-ability.md](statue-ability.md). Cthulhu3 Sea still remains separate.
+
 This is the current source inventory after board Artifact applicability commit a9c29a6. The earlier statue-dependencies.md is a historical audit: its monolithic board combat and missing Mythos Item checkpoint descriptions are superseded by board-prevention.md and the completed Mythos prevention documents. Cthulhu remains23/24; Statue is unsupported.
 
 The actual apps/web/public/cards/artifacts/grotesque_statue.webp says: gaining this card **from the deck** gains five Clues; once per round its holder may spend one Clue to prevent all Sanity loss from one effect. The author viewed this scan in this run. It does not give a colleague a prevention aura. Same-space Whiskey/Bandages ownership remains a separate reaction source; a colleague merely holding an Artifact is not grounds for a new blanket rejection guard.

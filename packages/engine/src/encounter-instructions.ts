@@ -27,7 +27,7 @@ export type LocationEncounterInstruction =
   | { kind: "damage_reaction"; healthLoss: number; sanityLoss: number; declinedPlayerIds: string[]; declinedAssetIds?: string[] }
   | { kind: "ambush"; monsterId: "monster_deep_one" | "monster_star_spawn" | "monster_cultist"; defeated: LocationEncounterInstruction; notDefeated: LocationEncounterInstruction }
   | { kind: "ambush_result"; monsterId: "monster_deep_one" | "monster_star_spawn" | "monster_cultist"; damage: number; toughness: number; defeated: LocationEncounterInstruction; notDefeated: LocationEncounterInstruction }
-  | { kind: "effects"; effects: LocationEncounterEffect[] }
+  | { kind: "effects"; effects: LocationEncounterEffect[]; paidCost?: true }
   | { kind: "sequence"; steps: LocationEncounterInstruction[] }
   | { kind: "choice"; options: LocationEncounterInstruction[] }
   | { kind: "optional"; cost: LocationEncounterEffect[]; reward: LocationEncounterInstruction; decline?: LocationEncounterInstruction }

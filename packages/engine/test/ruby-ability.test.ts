@@ -84,7 +84,7 @@ describe("Ruby of R'lyeh ability", () => {
     const gained = ok(gainNamedArtifact(s, "host", ruby, content, context));
     expect(gained.players[0]!.artifactIds).toEqual([ruby]); expect(gained.privateState.deckOrderById.artifacts).not.toContain(ruby);
     expect(gainNamedArtifact(gained, "guest", ruby, content, context)).toMatchObject({ ok: true, events: [] });
-    expect(gainNamedArtifact(s, "host", "artifact_grotesque_statue", content)).toMatchObject({ ok: false, error: { code: "ARTIFACT_EFFECT_UNSUPPORTED" } });
+    expect(gainNamedArtifact(s, "host", "artifact_lightning_gun", content)).toMatchObject({ ok: false, error: { code: "ARTIFACT_EFFECT_UNSUPPORTED" } });
   });
   it("blocks unresolved tests, choices, trades and defeat after restoration", () => {
     for (const kind of ["test", "decision", "trade", "defeat"] as const) {

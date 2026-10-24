@@ -1,0 +1,27 @@
+import type { EnginePlayer, GameContent, GameState } from "./index.js";
+
+export const statueId = "artifact_grotesque_statue";
+export function hasStatueDefinition(content: GameContent): boolean {
+  const definitions = content.artifacts?.filter(card => card.id === statueId) ?? [];
+  const effects = definitions[0]?.engineEffects;
+  return definitions.length === 1 && effects?.length === 2
+    && effects[0]?.type === "on_gain_from_deck_clues" && effects[0].amount === 5
+    && effects[1]?.type === "once_round_spend_clue_prevent_sanity" && effects[1].clueCost === 1;
+}
+export function uniqueStatue(state: GameState, player: EnginePlayer, content: GameContent): boolean {
+  const physical = [...(state.privateState.deckOrderById.artifacts ?? []), ...state.players.flatMap(holder => holder.artifactIds ?? []),
+    ...(state.defeatedInvestigators ?? []).flatMap(sheet => sheet.artifactIds ?? [])];
+  return hasStatueDefinition(content) && !!player.artifactIds?.includes(statueId) && physical.filter(id => id === statueId).length === 1;
+}
+/** Strict physical conservation shared by acquisition and printed payment. */
+export function artifactCluesAreValid(state: GameState, content: GameContent): boolean {
+  const pools = state.privateState.tokenPoolById;
+  const physical = Object.entries(pools).filter(([key]) => key === "clues" || key === "clue_discard" || key.startsWith("held_clues:") || key.startsWith("board_clue:") || key.startsWith("defeated_clues:")).flatMap(([, ids]) => ids);
+  return !!pools.clues && !!content.clues && new Set(content.clues.map(card => card.id)).size === content.clues.length && physical.length === content.clues.length
+    && new Set(physical).size === physical.length && physical.every(id => content.clues!.some(card => card.id === id))
+    && state.players.every(player => Number.isSafeInteger(player.clues) && player.clues >= 0 && (pools[`held_clues:${player.id}`]?.length ?? 0) === player.clues);
+}
+export function canUseStatue(state: GameState, player: EnginePlayer, content: GameContent): boolean {
+  return !player.defeated && !player.eliminated && uniqueStatue(state, player, content) && artifactCluesAreValid(state, content)
+    && player.clues > 0 && !state.privateState.usedStatueIds?.includes(statueId);
+}

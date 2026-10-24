@@ -1,3 +1,4 @@
+import { artifactCluesAreValid, canUseStatue, hasStatueDefinition, uniqueStatue, statueId } from "./statue.js";
 import type { GameContent, GameState, EnginePlayer } from "./index.js";
 import type { LocationEncounterInstruction } from "./encounter-instructions.js";
 
@@ -28,14 +29,23 @@ export function physicalAssetIsUnique(state: GameState, id: string): boolean {
     .filter(candidate => candidate === id).length === 1;
 }
 
-export function encounterDamagePreventions(state: GameState, recipient: EnginePlayer, content: GameContent): { playerId: string; assetId: string; amount: number; resource: "health" | "sanity" }[] {
-  return state.players.filter(holder => !holder.defeated && !holder.eliminated && recipient.locationId && holder.locationId === recipient.locationId)
+export type PreventionSource = { kind?: "asset"; playerId: string; assetId: string; amount: number; resource: "health" | "sanity" }
+  | { kind: "statue"; playerId: string; artifactId: string; amount: number; resource: "sanity" };
+export const preventionId = (source: PreventionSource): string => source.kind === "statue" ? source.artifactId : source.assetId;
+export function preventionSourceIsValid(state: GameState, source: PreventionSource, content: GameContent): boolean {
+  const owner = state.players.find(player => player.id === source.playerId);
+  return source.kind === "statue" ? !!owner && canUseStatue(state, owner, content) : physicalAssetIsUnique(state, source.assetId);
+}
+export function encounterDamagePreventions(state: GameState, recipient: EnginePlayer, content: GameContent): PreventionSource[] {
+  const assets: PreventionSource[] = state.players.filter(holder => !holder.defeated && !holder.eliminated && recipient.locationId && holder.locationId === recipient.locationId)
     .flatMap(holder => holder.assetIds.flatMap(assetId => {
       const asset = content.assets.find(card => card.id === assetId);
       if (asset?.nonCombatEncounterSupport !== "health_prevention" && asset?.nonCombatEncounterSupport !== "sanity_prevention") return [];
       return asset.engineEffects.flatMap(effect => effect.type === "discard_prevent_health_loss" || effect.type === "discard_prevent_sanity_loss"
-        ? [{ playerId: holder.id, assetId, amount: effect.amount, resource: effect.type === "discard_prevent_health_loss" ? "health" as const : "sanity" as const }] : []);
+        ? [{ kind: "asset" as const, playerId: holder.id, assetId, amount: effect.amount, resource: effect.type === "discard_prevent_health_loss" ? "health" as const : "sanity" as const }] : []);
     }));
+  return [...assets, ...(recipient.artifactIds?.includes(statueId) && !state.privateState.usedStatueIds?.includes(statueId)
+    && (recipient.clues > 0 || !artifactCluesAreValid(state, content) || !uniqueStatue(state, recipient, content)) ? [{ kind: "statue" as const, playerId: recipient.id, artifactId: statueId, amount: Number.MAX_SAFE_INTEGER, resource: "sanity" as const }] : [])];
 }
 
 export function encounterItemAssetIds(player: EnginePlayer, content: GameContent): string[] {
@@ -60,10 +70,11 @@ export function supportsEncounterArtifacts(state: GameState, player: EnginePlaye
   if (held.some(id => {
     const definitions = content.artifacts?.filter(card => card.id === id) ?? [];
     const effects = definitions[0]?.engineEffects;
+    if (id === statueId) return !hasStatueDefinition(content) || !uniqueStatue(state, player, content);
     return id !== "artifact_ruby_of_rlyeh" || definitions.length !== 1 || physical.filter(candidate => candidate === id).length !== 1
       || effects?.length !== 1 || effects[0]?.type !== "action_phase_spend_sanity_extra_action" || effects[0].sanityCost !== 1 || effects[0].amount !== 1;
   })) return false;
-  // Ruby has no encounter modifier, but its Item identity must not be omitted
+  // Supported Artifacts retain their Item identity; neither can be omitted
   // from a discard selection; ambush applicability remains a separate boundary.
   return !instructions.flatMap(nodes).some(node => node.kind === "ambush" || node.kind === "ambush_result"
     || node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_assets"));
@@ -76,11 +87,11 @@ export function supportsEncounterAssets(state: GameState, player: EnginePlayer, 
   if (assets.some(asset => asset?.engineEffects.some(effect => effect.type === "round_test_die_increment") && !physicalAssetIsUnique(state, asset.id))) return false;
   const all = nodes(instruction);
   const preventions = encounterDamagePreventions(state, player, content);
-  if (preventions.some(source => !physicalAssetIsUnique(state, source.assetId))) return false;
+  if (preventions.some(source => !preventionSourceIsValid(state, source, content))) return false;
   // Paid costs and combat damage need their own reaction semantics; never silently
   // treat these as ordinary loss or bypass a colleague's applicable prevention.
   if (all.some(node => node.kind === "optional" && node.cost.some(effect =>
-    (effect.kind === "health" || effect.kind === "sanity") && effect.amount < 0 && preventions.some(source => source.resource === effect.kind)))) return false;
+    (effect.kind === "health" || effect.kind === "sanity") && effect.amount < 0 && preventions.some(source => source.kind === "asset" && source.resource === effect.kind)))) return false;
   if (all.some(node => node.kind === "ambush" || node.kind === "ambush_result")
     && (assets.length > 0 || nonCombatEncounterAuraBonus(state, player, content) > 0 || preventions.length > 0)) return false;
   if (all.some(node => node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_assets"))

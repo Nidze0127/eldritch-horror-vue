@@ -1,0 +1,225 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index 30f0526..bdbd844 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -0,0 +1 @@
++import { hasStatueDefinition, artifactCluesAreValid, statueId } from "./statue.js";
+@@ -2 +3 @@ import type { BoardCombatCheckpoint } from "./board-combat.js";
+-import { mythosPreventionSources, offerMythosPrevention, boundMythosPrevention, type MythosLossCheckpoint } from "./mythos-prevention.js";
++import { mythosPreventionSources, offerMythosPrevention, boundMythosPrevention, consumePrevention, type MythosLossCheckpoint } from "./mythos-prevention.js";
+@@ -49 +50 @@ import { bindResearchInstruction } from "./research-instructions.js";
+-import { encounterItemAssetIds, encounterItemsAreConserved, encounterDamagePreventions, physicalAssetIsUnique, nonCombatEncounterAuraBonus, supportsEncounterAssets, supportsEncounterArtifacts } from "./encounter-assets.js";
++import { encounterItemAssetIds, encounterItemsAreConserved, encounterDamagePreventions, preventionId, preventionSourceIsValid, physicalAssetIsUnique, nonCombatEncounterAuraBonus, supportsEncounterAssets, supportsEncounterArtifacts } from "./encounter-assets.js";
+@@ -157,0 +159 @@ export interface PrivateGameState {
++  usedStatueIds?: string[];
+@@ -310 +312 @@ export interface GameContent {
+-  artifacts?: readonly { id: string; engineEffects?: readonly ({ type: "action_lore_spend_sanity_gain_clues"; amount: 2 } | { type: "action_lore_spend_sanity_improve_skill" } | { type: "action_phase_spend_sanity_extra_action"; sanityCost: 1; amount: 1 })[] }[];
++  artifacts?: readonly { id: string; engineEffects?: readonly ({ type: "action_lore_spend_sanity_gain_clues"; amount: 2 } | { type: "action_lore_spend_sanity_improve_skill" } | { type: "action_phase_spend_sanity_extra_action"; sanityCost: 1; amount: 1 } | { type: "on_gain_from_deck_clues"; amount: 5 } | { type: "once_round_spend_clue_prevent_sanity"; clueCost: 1 })[] }[];
+@@ -665,0 +668 @@ function validateNamedArtifactGain(state: GameState, playerId: string, artifactI
++  if (artifactId === statueId && deck.includes(artifactId)) return validateArtifactClues(state, content, playerId);
+@@ -673 +676 @@ export function gainNamedArtifact(state: GameState, playerId: string, artifactId
+-  const next = structuredClone(state);
++  let next = structuredClone(state);
+@@ -688 +691,9 @@ export function gainNamedArtifact(state: GameState, playerId: string, artifactId
+-  return success(next, [{ type: "ARTIFACT_GAINED", playerId, artifactId }]);
++  const events: GameEvent[] = [{ type: "ARTIFACT_GAINED", playerId, artifactId }];
++  if (artifactId === statueId) {
++    if (!context) return failure("RANDOM_INPUT_REQUIRED", "Statue acquisition requires Clue draw input.");
++    const gained = gainCluesFromPool(next, playerId, 5, content, context);
++    if (!gained.ok) return gained;
++    next = gained.state; events.push(...gained.events);
++  }
++  next.stateVersion = state.stateVersion;
++  return success(next, events);
+@@ -1236 +1247 @@ function continueBoardCombat(state: GameState, content: GameContent, context: En
+-  if (sources.some(source => !physicalAssetIsUnique(next, source.assetId))) return failure("INVALID_COMBAT", "A prevention Asset is not unique.");
++  if (sources.some(source => !preventionSourceIsValid(next, source, content))) return failure("INVALID_COMBAT", "A prevention Asset is not unique.");
+@@ -1521 +1532 @@ function continueTideOfDespair(state: GameState, content: GameContent, context?:
+-    if (sources.some(source => !physicalAssetIsUnique(next, source.assetId))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
++    if (sources.some(source => !preventionSourceIsValid(next, source, content))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
+@@ -1582 +1593 @@ function continueUnexpectedBetrayal(state: GameState, content: GameContent, cont
+-    if (sources.some(source => !physicalAssetIsUnique(next, source.assetId))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
++    if (sources.some(source => !preventionSourceIsValid(next, source, content))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
+@@ -1632 +1643 @@ function continueHeatWave(state: GameState, content: GameContent, context?: Engi
+-    if (sources.some(source => !physicalAssetIsUnique(next, source.assetId))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
++    if (sources.some(source => !preventionSourceIsValid(next, source, content))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
+@@ -1709 +1720 @@ function continueBloodFlows(state: GameState, content: GameContent, context?: En
+-  if (sources.some(source => !physicalAssetIsUnique(next, source.assetId))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
++  if (sources.some(source => !preventionSourceIsValid(next, source, content))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
+@@ -1750 +1761 @@ function continueMythosDamage(state: GameState, content: GameContent, context?:
+-    if (sources.some(source => !physicalAssetIsUnique(next, source.assetId))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
++    if (sources.some(source => !preventionSourceIsValid(next, source, content))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
+@@ -1798 +1809 @@ function resolveFromBadToWorse(state: GameState, content: GameContent, context:
+-    if (sources.some(source => !physicalAssetIsUnique(state, source.assetId))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
++    if (sources.some(source => !preventionSourceIsValid(state, source, content))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
+@@ -1830 +1841 @@ function continueFromBadToWorse(state: GameState, content: GameContent, context?
+-    if (sources.some(source => !physicalAssetIsUnique(next, source.assetId))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
++    if (sources.some(source => !preventionSourceIsValid(next, source, content))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
+@@ -2385 +2396 @@ function continueLocationEncounter(state: GameState, content: GameContent, conte
+-        && !node.declinedPlayerIds.includes(candidate.playerId) && !node.declinedAssetIds?.includes(candidate.assetId));
++        && !node.declinedPlayerIds.includes(candidate.playerId) && !node.declinedAssetIds?.includes(preventionId(candidate)));
+@@ -2387,9 +2398,3 @@ function continueLocationEncounter(state: GameState, content: GameContent, conte
+-        if (!physicalAssetIsUnique(next, source.assetId)) return failure("ENCOUNTER_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
+-        const name = content.assets.find(asset => asset.id === source.assetId)?.name ?? source.assetId;
+-        const loss = source.resource === "health" ? node.healthLoss : node.sanityLoss;
+-        const resourceLabel = source.resource === "health" ? "Health" : "Sanity";
+-        const options: [string, string][] = [[source.assetId, `Discard ${name}: prevent ${Math.min(source.amount, loss)} ${resourceLabel} loss`]];
+-        if (loss > 1) options.push([`${source.assetId}:prevent-1`, `Discard ${name}: prevent 1 ${resourceLabel} loss`]);
+-        options.push(["skip", "Decline prevention"]);
+-        createEncounterChoice(next, context, `${player.investigatorId?.replaceAll("_", " ") ?? player.id} would lose ${node.healthLoss} Health and ${node.sanityLoss} Sanity. You may discard ${name} to prevent up to ${source.amount} ${resourceLabel} loss.`, options);
+-        next.pendingDecision!.playerId = source.playerId;
++        if (!preventionSourceIsValid(next, source, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
++        const loss = { cardId: pending.cardId, playerId: player.id, healthLoss: node.healthLoss, sanityLoss: node.sanityLoss, clueLoss: 0, declinedAssetIds: node.declinedAssetIds ?? [] };
++        next.pendingDecision = { ...offerMythosPrevention(loss, source, content, context, "Encounter"), continuation: "location_encounter_choice" };
+@@ -2545 +2550 @@ function continueLocationEncounter(state: GameState, content: GameContent, conte
+-      if (encounterDamagePreventions(next, player, content).some(source => (source.resource === "health" ? healthLoss : sanityLoss) > 0)) {
++      if (!node.paidCost && encounterDamagePreventions(next, player, content).some(source => (source.resource === "health" ? healthLoss : sanityLoss) > 0)) {
+@@ -2845,0 +2851 @@ function validatePuzzleBoxTest(state: GameState, actor: EnginePlayer, source: st
++  if (deck[0] === statueId) return validateArtifactClues(state, content, actor.id);
+@@ -3027 +3033,2 @@ function supportedArtifact(id: string, content: GameContent): boolean {
+-  return id === "artifact_ttka_halot"
++  return id === statueId && hasStatueDefinition(content)
++    || id === "artifact_ttka_halot"
+@@ -3037 +3044,2 @@ function validateTomeAction(state: GameState, player: EnginePlayer, content: Gam
+-  if (!supportedArtifact(source, content) || !player.artifactIds?.includes(source) || physical.filter(id => id === source).length !== 1
++  if (!["artifact_ttka_halot", "artifact_cultes_des_goules", "artifact_de_vermis_mysteriis"].includes(source)
++    || !supportedArtifact(source, content) || !player.artifactIds?.includes(source) || physical.filter(id => id === source).length !== 1
+@@ -3068,7 +3076,2 @@ function vermisImprovementOptions(player: EnginePlayer): [string, string][] {
+-function validateArtifactClues(state: GameState, content: GameContent): CommandResult | undefined {
+-  const pools = state.privateState.tokenPoolById;
+-  const physical = Object.entries(pools).filter(([key]) => key === "clues" || key === "clue_discard" || key.startsWith("held_clues:") || key.startsWith("board_clue:") || key.startsWith("defeated_clues:")).flatMap(([, ids]) => ids);
+-  if (!pools.clues || !content.clues || new Set(content.clues.map(card => card.id)).size !== content.clues.length || physical.length !== content.clues.length
+-    || new Set(physical).size !== physical.length || physical.some(id => !content.clues!.some(card => card.id === id))
+-    || state.players.some(player => (pools[heldClueKey(player.id)]?.length ?? 0) !== player.clues)) return failure("CLUE_CONTENT_MISSING", "Physical Clue supply or holdings are inconsistent.");
+-  return undefined;
++function validateArtifactClues(state: GameState, content: GameContent, gainRecipientId?: string): CommandResult | undefined {
++  return artifactCluesAreValid(state, content) && (gainRecipientId === undefined || !!state.privateState.tokenPoolById[heldClueKey(gainRecipientId)]) ? undefined : failure("CLUE_CONTENT_MISSING", "Physical Clue supply or holdings are inconsistent.");
+@@ -3082,19 +3085,25 @@ function completeArtifactAction(state: GameState, playerId: string, events: Game
+-function finishSkillTest(state: GameState, test: ActiveTest, content: GameContent, context: EngineContext): GameEvent[] {
+-  if (test.continuation === "acquire_assets") return createAcquireAssetsDecision(state, test, content, context);
+-  if (test.continuation === "rest_asset") {
+-    const rest = state.pendingRest!;
+-    const source = rest.testingAssetId!;
+-    const player = state.players.find(candidate => candidate.id === test.playerId)!;
+-    state.activeTest = undefined;
+-    state.pendingDecision = undefined;
+-    const events: GameEvent[] = [{ type: "TEST_RESOLVED", testId: test.id, playerId: player.id, successes: test.successes, continuation: test.continuation }];
+-    if (test.successes > 0) {
+-      player.assetIds = player.assetIds.filter(id => id !== source);
+-      state.assetDiscardIds.push(source);
+-      events.push({ type: "ASSET_DISCARDED", playerId: player.id, assetId: source, reason: "rest" });
+-      const artifact = state.privateState.deckOrderById.artifacts![0];
+-      if (artifact) {
+-        // Acceptance and every resumed test command preflight this exact top card.
+-        state.privateState.deckOrderById.artifacts!.shift();
+-        player.artifactIds = [...(player.artifactIds ?? []), artifact];
+-        events.push({ type: "ARTIFACT_GAINED", playerId: player.id, artifactId: artifact });
++/** Rest finalization can fail during physical on-gain; propagate instead of throwing. */
++function finishRestTest(state: GameState, test: ActiveTest, content: GameContent, context: EngineContext): CommandResult {
++  const rest = state.pendingRest!;
++  const source = rest.testingAssetId!;
++  const player = state.players.find(candidate => candidate.id === test.playerId)!;
++  state.activeTest = undefined;
++  state.pendingDecision = undefined;
++  const events: GameEvent[] = [{ type: "TEST_RESOLVED", testId: test.id, playerId: player.id, successes: test.successes, continuation: test.continuation }];
++  if (test.successes > 0) {
++    player.assetIds = player.assetIds.filter(id => id !== source);
++    state.assetDiscardIds.push(source);
++    events.push({ type: "ASSET_DISCARDED", playerId: player.id, assetId: source, reason: "rest" });
++    const artifact = state.privateState.deckOrderById.artifacts![0];
++    if (artifact) {
++      // Acceptance and every resumed test command preflight this exact top card.
++      state.privateState.deckOrderById.artifacts!.shift();
++      player.artifactIds = [...(player.artifactIds ?? []), artifact];
++      events.push({ type: "ARTIFACT_GAINED", playerId: player.id, artifactId: artifact });
++      if (artifact === statueId) {
++        const gained = gainCluesFromPool(state, player.id, 5, content, context);
++        if (!gained.ok) return gained;
++        // Keep the current Rest/test references; only the physical Clue transfer changes.
++        state.privateState.tokenPoolById = gained.state.privateState.tokenPoolById;
++        player.clues = gained.state.players.find(holder => holder.id === player.id)!.clues;
++        events.push(...gained.events);
+@@ -3103,5 +3111,0 @@ function finishSkillTest(state: GameState, test: ActiveTest, content: GameConten
+-    rest.testingAssetId = undefined;
+-    rest.remainingAssetIds = rest.remainingAssetIds.filter(id => id !== source);
+-    const invalid = prepareRestContinuation(state, state.players.findIndex(candidate => candidate.id === player.id), content, context, events);
+-    if (invalid) throw new Error("Validated Rest continuation became inconsistent.");
+-    return events;
+@@ -3108,0 +3113,9 @@ function finishSkillTest(state: GameState, test: ActiveTest, content: GameConten
++  rest.testingAssetId = undefined;
++  rest.remainingAssetIds = rest.remainingAssetIds.filter(id => id !== source);
++  const invalid = prepareRestContinuation(state, state.players.findIndex(candidate => candidate.id === player.id), content, context, events);
++  if (invalid) return invalid;
++  return success(state, events);
++}
++
++function finishSkillTest(state: GameState, test: ActiveTest, content: GameContent, context: EngineContext): GameEvent[] {
++  if (test.continuation === "acquire_assets") return createAcquireAssetsDecision(state, test, content, context);
+@@ -3198 +3211 @@ function beginSkillTest(
+-  if (!createTestRerollDecision(state, test, content, context) && test.continuation !== "spell_cast") events.push(...finishSkillTest(state, test, content, context));
++  if (!createTestRerollDecision(state, test, content, context) && test.continuation !== "spell_cast" && test.continuation !== "rest_asset") events.push(...finishSkillTest(state, test, content, context));
+@@ -3337,0 +3351 @@ function executeCommandImpl(
++    nextRound.privateState.usedStatueIds = [];
+@@ -3373,0 +3388 @@ function executeCommandImpl(
++      ...(state.privateState.usedStatueIds ? { usedStatueIds: [...state.privateState.usedStatueIds] } : {}),
+@@ -3892 +3907 @@ function executeCommandImpl(
+-      if (selected === "skip") loss.declinedAssetIds.push(source.assetId);
++      if (selected === "skip") loss.declinedAssetIds.push(preventionId(source));
+@@ -3895,3 +3910,2 @@ function executeCommandImpl(
+-        if (selected !== source.assetId && (selected !== `${source.assetId}:prevent-1` || loss[key] <= 1)) return failure("INVALID_DECISION_SELECTION", "Choose the offered prevention amount.");
+-        actor.assetIds.splice(actor.assetIds.indexOf(source.assetId), 1);
+-        next.assetDiscardIds.push(source.assetId);
++        if (selected !== preventionId(source) && (selected !== `${preventionId(source)}:prevent-1` || source.kind !== "asset" || loss[key] <= 1)) return failure("INVALID_DECISION_SELECTION", "Choose the offered prevention amount.");
++        events.push(...consumePrevention(next, source, "encounter"));
+@@ -3899 +3913 @@ function executeCommandImpl(
+-        events.push({ type: "ASSET_DISCARDED", playerId: actorPlayerId, assetId: source.assetId, reason: "encounter" });
++
+@@ -3926 +3940 @@ function executeCommandImpl(
+-      if (selected === "skip") loss.declinedAssetIds.push(source.assetId);
++      if (selected === "skip") loss.declinedAssetIds.push(preventionId(source));
+@@ -3929,3 +3943,2 @@ function executeCommandImpl(
+-        if (selected !== source.assetId && (selected !== `${source.assetId}:prevent-1` || loss[key] <= 1)) return failure("INVALID_DECISION_SELECTION", "Choose the offered prevention amount.");
+-        actor.assetIds.splice(actor.assetIds.indexOf(source.assetId), 1);
+-        next.assetDiscardIds.push(source.assetId);
++        if (selected !== preventionId(source) && (selected !== `${preventionId(source)}:prevent-1` || source.kind !== "asset" || loss[key] <= 1)) return failure("INVALID_DECISION_SELECTION", "Choose the offered prevention amount.");
++        events.push(...consumePrevention(next, source, "mythos"));
+@@ -3933 +3946 @@ function executeCommandImpl(
+-        events.push({ type: "ASSET_DISCARDED", playerId: actorPlayerId, assetId: source.assetId, reason: "mythos" });
++
+@@ -3956,2 +3969,2 @@ function executeCommandImpl(
+-          source.playerId === actorPlayerId && decision.optionIds.includes(source.assetId)
+-          && !node.declinedPlayerIds.includes(source.playerId) && !node.declinedAssetIds?.includes(source.assetId)
++          source.playerId === actorPlayerId && decision.optionIds.includes(preventionId(source))
++          && !node.declinedPlayerIds.includes(source.playerId) && !node.declinedAssetIds?.includes(preventionId(source))
+@@ -3959,2 +3972,2 @@ function executeCommandImpl(
+-        if (!recipient || recipient.defeated || recipient.eliminated || !source || !physicalAssetIsUnique(next, source.assetId)) return failure("INVALID_DECISION_SELECTION", "This damage prevention is no longer available.");
+-        if (selected === "skip") (node.declinedAssetIds ??= []).push(source.assetId);
++        if (!recipient || recipient.defeated || recipient.eliminated || !source || !preventionSourceIsValid(next, source, content)) return failure("INVALID_DECISION_SELECTION", "This damage prevention is no longer available.");
++        if (selected === "skip") (node.declinedAssetIds ??= []).push(preventionId(source));
+@@ -3962,3 +3975,2 @@ function executeCommandImpl(
+-          if (selected !== source.assetId && selected !== `${source.assetId}:prevent-1`) return failure("INVALID_DECISION_SELECTION", "That physical prevention Asset is unavailable.");
+-          actor.assetIds.splice(actor.assetIds.indexOf(source.assetId), 1);
+-          next.assetDiscardIds.push(source.assetId);
++          if (selected !== preventionId(source) && (source.kind !== "asset" || selected !== `${preventionId(source)}:prevent-1`)) return failure("INVALID_DECISION_SELECTION", "That physical prevention Asset is unavailable.");
++          events.push(...consumePrevention(next, source, "encounter"));
+@@ -3967 +3979 @@ function executeCommandImpl(
+-          events.push({ type: "ASSET_DISCARDED", playerId: actorPlayerId, assetId: source.assetId, reason: "encounter" });
++
+@@ -3982 +3994 @@ function executeCommandImpl(
+-          pending.queue.splice(0, 1, { kind: "effects", effects: node.cost.map(effect => effect.kind === "delay" || effect.kind === "condition" ? { ...effect, accepted: true } : effect) }, node.reward);
++          pending.queue.splice(0, 1, { kind: "effects", paidCost: true, effects: node.cost.map(effect => effect.kind === "delay" || effect.kind === "condition" ? { ...effect, accepted: true } : effect) }, node.reward);
+@@ -4120,0 +4133,5 @@ function executeCommandImpl(
++      } else if (activeTest.continuation === "rest_asset") {
++        const finished = finishRestTest(next, activeTest, content, context);
++        if (!finished.ok) return finished;
++        finished.state.stateVersion = state.stateVersion;
++        return success(finished.state, [...events, ...finished.events]);
+@@ -4165,0 +4183,6 @@ function executeCommandImpl(
++        if (next.activeTest && !next.pendingDecision) {
++          const finished = finishRestTest(next, next.activeTest, content, context);
++          if (!finished.ok) return finished;
++          finished.state.stateVersion = state.stateVersion;
++          return success(finished.state, [...events, ...finished.events]);
++        }
+@@ -4338,0 +4362 @@ function executeCommandImpl(
++    next.privateState.usedStatueIds = [];
