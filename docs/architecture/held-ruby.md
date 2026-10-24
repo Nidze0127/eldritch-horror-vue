@@ -11,3 +11,5 @@ Actual Ruby/Statue scans inspected. Statue still needs complete prevention/physi
 Private restored decline/reroll commands revalidate before RNG, payment or effects. Existing named reward preflight and final Ruby acquisition continue to work; failed commands preserve source state. No new protocol, UI or packages.
 
 Provenance: prior dirty index.ts/GameRoom.test.ts foundations remain outside commit. Exact own already-applied ZERO-CONTEXT patches are docs/superpowers/patches/2026-10-24-held-ruby-{index,GameRoomTest}.patch. Verify with git apply --reverse --check --unidiff-zero; never apply twice. Full tests cover the combined workspace, not a clean checkout missing prerequisite patches. Execution/tests: docs/superpowers/plans/2026-10-24-held-ruby.md.
+
+2026-10-24 follow-up: exact unique held Ruby now supports existing named ambushes; Statue and Artifact Item-discard branches remain closed. See docs/architecture/ambush-ruby.md. Earlier blanket held-Artifact statements above describe the original iteration.

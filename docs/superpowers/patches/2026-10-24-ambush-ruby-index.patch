@@ -1,0 +1,13 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -2326,0 +2327 @@
++    if ((node.kind === "ambush" || node.kind === "ambush_result") && actor && !supportsEncounterAssets(state, actor, content, node)) return failure("MONSTER_EFFECT_UNSUPPORTED", "Ambush possession effects are unsupported.");
+@@ -2344,2 +2344,0 @@
+-      const player = state.players.find(candidate => candidate.id === state.pendingLocationEncounter?.playerId);
+-      if (player && (player.artifactIds?.length || !supportsEncounterAssets(state, player, content, node))) return failure("MONSTER_EFFECT_UNSUPPORTED", "Cultist ambush possession effects are unsupported.");
+@@ -2413 +2412 @@
+-      if (player.assetIds.length || player.artifactIds?.length) return failure("MONSTER_EFFECT_UNSUPPORTED", "Ambush possession bonuses are not supported.");
++      if (!supportsEncounterAssets(next, player, content, node)) return failure("MONSTER_EFFECT_UNSUPPORTED", "Ambush possession bonuses are not supported.");
+@@ -2700 +2699 @@
+-  if (ambushes.length && player.artifactIds?.length) return failure("MONSTER_EFFECT_UNSUPPORTED", "Ambush Artifact bonuses are not implemented.");
++  if (ambushes.length && !supportsEncounterArtifacts(state, player, content, [instruction])) return failure("MONSTER_EFFECT_UNSUPPORTED", "Ambush Artifact effects are unsupported or physically inconsistent.");

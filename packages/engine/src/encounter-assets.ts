@@ -75,8 +75,8 @@ export function supportsEncounterArtifacts(state: GameState, player: EnginePlaye
       || effects?.length !== 1 || effects[0]?.type !== "action_phase_spend_sanity_extra_action" || effects[0].sanityCost !== 1 || effects[0].amount !== 1;
   })) return false;
   // Supported Artifacts retain their Item identity; neither can be omitted
-  // from a discard selection; ambush applicability remains a separate boundary.
-  return !instructions.flatMap(nodes).some(node => node.kind === "ambush" || node.kind === "ambush_result"
+  // from a discard selection. Only inert Ruby is supported during named ambushes.
+  return !instructions.flatMap(nodes).some(node => (node.kind === "ambush" || node.kind === "ambush_result") && held.some(id => id !== "artifact_ruby_of_rlyeh")
     || node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_assets"));
 }
 /** Preflight every branch before prefix effects, dice, choices or component changes. */

@@ -9,3 +9,5 @@ All24 Cthulhu sections now bind mechanically. This is section coverage, not gene
 Verification covers the combined dirty workspace with previously applied foundations. The dirty GameRoom.test.ts registration delta is saved only as an exact ALREADY-APPLIED patch; never apply twice. See docs/superpowers/plans/2026-10-24-research-statue.md for execution evidence.
 
 Final verification:14 new engine cases,114 focused; independent clean reviewer103/103, no findings; real two-peer room2/2. Sequential lint/typecheck/build5/5,test8/8(engine1937/content166/protocol22/server337), default/Norman/Spell Playwright7/2/2. Registration patch reverse --check --unidiff-zero passed.
+
+2026-10-24 follow-up: held Ruby is now supported through the failure ambush after strict descriptor/physical checks. Held Statue remains unsupported during ambushes. See docs/architecture/ambush-ruby.md.

@@ -84,8 +84,9 @@ describe("Cthulhu8 Sea Ruby reward", () => {
     expect(choose(before, ["die-0"], context)).toMatchObject({ ok: false, error: { code: "RANDOM_INPUT_REQUIRED" } });
     expect(before).toEqual(snapshot); expect(context.rollDie()).toBe(6);
   });
-  it("retains held-Artifact ambush guard", () => {
+  it("admits held Ruby through its own ambush reward search", () => {
     const before = state(); before.players[0]!.artifactIds = [ruby]; before.privateState.deckOrderById.artifacts = before.privateState.deckOrderById.artifacts!.filter(id => id !== ruby);
-    expect(resolveResearchEncounter(before, "host", "chosen", content, rng())).toMatchObject({ ok: false, error: { code: "MONSTER_EFFECT_UNSUPPORTED" } });
+    const after = accepted(resolveResearchEncounter(before, "host", "chosen", content, rng()));
+    expect(after.players[0]!.artifactIds).toEqual([ruby]); expect(after.players[0]!.sanity).toBe(6);
   });
 });
