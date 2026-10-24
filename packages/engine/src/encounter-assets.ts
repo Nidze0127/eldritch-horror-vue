@@ -75,9 +75,8 @@ export function supportsEncounterArtifacts(state: GameState, player: EnginePlaye
       || effects?.length !== 1 || effects[0]?.type !== "action_phase_spend_sanity_extra_action" || effects[0].sanityCost !== 1 || effects[0].amount !== 1;
   })) return false;
   // Supported Artifacts retain their Item identity; neither can be omitted
-  // from a discard selection. Only inert Ruby is supported during named ambushes.
-  return !instructions.flatMap(nodes).some(node => (node.kind === "ambush" || node.kind === "ambush_result") && held.some(id => id !== "artifact_ruby_of_rlyeh")
-    || node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_assets"));
+  // from a discard selection. Named ambush Sanity loss uses the ordinary reaction queue.
+  return !instructions.flatMap(nodes).some(node => node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_assets"));
 }
 /** Preflight every branch before prefix effects, dice, choices or component changes. */
 export function supportsEncounterAssets(state: GameState, player: EnginePlayer, content: GameContent, instruction: LocationEncounterInstruction): boolean {
@@ -93,7 +92,7 @@ export function supportsEncounterAssets(state: GameState, player: EnginePlayer, 
   if (all.some(node => node.kind === "optional" && node.cost.some(effect =>
     (effect.kind === "health" || effect.kind === "sanity") && effect.amount < 0 && preventions.some(source => source.kind === "asset" && source.resource === effect.kind)))) return false;
   if (all.some(node => node.kind === "ambush" || node.kind === "ambush_result")
-    && (assets.length > 0 || nonCombatEncounterAuraBonus(state, player, content) > 0 || preventions.length > 0)) return false;
+    && (assets.length > 0 || nonCombatEncounterAuraBonus(state, player, content) > 0 || preventions.some(source => source.kind !== "statue"))) return false;
   if (all.some(node => node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_assets"))
     && !encounterItemsAreConserved(state, player, content)) return false;
   return true;

@@ -1,0 +1,11 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index a4ed533..e75c4b8 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -2543,0 +2544,6 @@ function continueLocationEncounter(state: GameState, content: GameContent, conte
++    if (firstEffect.kind === "ambush_horror") {
++      // Final Will successes are fixed before this checkpoint; serialize the net
++      // ordinary loss so a restored reaction never rolls or subtracts them twice.
++      node.effects[0] = { kind: "sanity", amount: -Math.max(0, firstEffect.damage - pending.successes) };
++      continue;
++    }

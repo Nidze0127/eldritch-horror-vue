@@ -8,7 +8,7 @@ import { supportsEncounterAssets } from "../src/encounter-assets.js";
 import type { LocationEncounterInstruction } from "../src/encounter-instructions.js";
 import { executeCommand, resolveLocationEncounter, resolveResearchEncounter, type CommandResult, type GameState, type GameContent, type EngineContext } from "../src/index.js";
 import { spellContent, spellContext, spellState } from "./spell-fixtures.js";
-const ruby = "artifact_ruby_of_rlyeh", statue = "artifact_grotesque_statue";
+const ruby = "artifact_ruby_of_rlyeh";
 const empty: LocationEncounterInstruction = { kind: "effects", effects: [] };
 const ambush = (monsterId = "monster_deep_one"): LocationEncounterInstruction => ({ kind: "ambush", monsterId, defeated: empty, notDefeated: empty });
 const ancient = baseGameAncientOnes.find(c => c.id === "cthulhu")!;
@@ -60,7 +60,7 @@ describe("held Ruby named ambush", () => {
     expect(after.boardClues).toEqual(before.boardClues); expect(after.privateState.tokenPoolById.monsters).toEqual(before.privateState.tokenPoolById.monsters);
     expect(after.researchDiscardIds).toEqual(["encounter_research_cthulhu_03"]);
   });
-  it.each(["deck", "holder", "defeated", "catalog", "descriptor", "statue", "unknown"])("rejects restored %s at Will and Strength before RNG/mutation", mode => {
+  it.each(["deck", "holder", "defeated", "catalog", "descriptor", "unknown"])("rejects restored %s at Will and Strength before RNG/mutation", mode => {
     for (const strength of [false, true]) {
       const s: GameState = JSON.parse(JSON.stringify(strength ? pausedStrength() : accepted(roll()))), rules = structuredClone(content);
       if (mode === "deck") s.privateState.deckOrderById.artifacts!.push(ruby);
@@ -68,14 +68,10 @@ describe("held Ruby named ambush", () => {
       if (mode === "defeated") s.defeatedInvestigators = [{ investigatorId: "lily_chen", locationId: "london", cause: "health", assetIds: [], artifactIds: [ruby], clues: 0, travelTickets: [] }];
       if (mode === "catalog") rules.artifacts = [...baseGameArtifacts, baseGameArtifacts.find(c => c.id === ruby)!];
       if (mode === "descriptor") rules.artifacts!.find(c => c.id === ruby)!.engineEffects = [];
-      if (mode === "statue" || mode === "unknown") { s.players[0]!.artifactIds = [mode === "statue" ? statue : "artifact_unknown"]; s.privateState.deckOrderById.artifacts = s.privateState.deckOrderById.artifacts!.filter(id => id !== statue); }
+      if (mode === "unknown") s.players[0]!.artifactIds = ["artifact_unknown"];
       const snapshot = structuredClone(s); expect(choose(s, rules, noRng).ok).toBe(false);
       expect(executeCommand(s, "host", { type: "RESOLVE_DECISION", decisionId: s.pendingDecision!.id, selectedOptionIds: ["die-0"] }, rules, noRng).ok).toBe(false); expect(s).toEqual(snapshot);
     }
-  });
-  it("keeps Statue closed even when spent or unable to pay", () => {
-    for (const spent of [false, true]) { const s = state(); s.players[0]!.artifactIds = [statue]; s.players[0]!.clues = 0; s.privateState.usedStatueIds = spent ? [statue] : []; s.privateState.deckOrderById.artifacts = s.privateState.deckOrderById.artifacts!.filter(id => id !== statue);
-      expect(roll(s, content, noRng).ok).toBe(false); }
   });
   it("still rejects nested Artifact Item discard", () => {
     const instruction: LocationEncounterInstruction = { kind: "ambush", monsterId: "monster_deep_one", defeated: { kind: "effects", effects: [{ kind: "discard_item_assets", amount: 1 }] }, notDefeated: empty };

@@ -106,10 +106,12 @@ describe("Cthulhu3 Sea Statue reward", () => {
     expect(after.privateState.tokenPoolById["held_clues:host"]).toEqual(["clue_3", "clue_4", "clue_5", "clue_6", "clue_2"]);
     expect(after.privateState.tokenPoolById.clue_discard).toEqual([]); conserved(after, before);
   });
-  it("retains the held-Artifact ambush boundary even when Statue is already held", () => {
+  it("admits held Statue through the failed Research ambush without a payable Clue", () => {
     const before = state(); before.players[0]!.artifactIds = [statue]; before.privateState.deckOrderById.artifacts = before.privateState.deckOrderById.artifacts!.filter(id => id !== statue);
     const snapshot = structuredClone(before);
-    expect(resolveResearchEncounter(before, "host", "chosen", content, createDeterministicEngineContext({}))).toMatchObject({ ok: false, error: { code: "MONSTER_EFFECT_UNSUPPORTED" } });
+    const after = accepted(resolveResearchEncounter(before, "host", "chosen", content, rng(1)));
+    expect(after.players[0]).toMatchObject({ sanity: 2, health: 4, clues: 0, artifactIds: [statue] });
+    expect(after.pendingLocationEncounter).toBeUndefined();
     expect(before).toEqual(snapshot);
   });
 });

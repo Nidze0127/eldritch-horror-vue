@@ -1,3 +1,5 @@
+Current follow-up: [ambush-statue.md](ambush-statue.md) completes held Statue reactions in named ambushes. Historical scope below records the earlier Ruby iteration.
+
 # Held Ruby during named ambushes
 
 The actual Ruby front was visually inspected: its only printed ability is once-round Action Phase payment of1 Sanity for1 additional action. Exact canonical Ruby with one physical copy may now be carried through existing named Deep One, Star Spawn and normal Cthulhu Cultist ambushes. This reuses descriptor and physical conservation checks; it does not consume or activate the action ability.

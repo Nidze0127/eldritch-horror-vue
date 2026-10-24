@@ -1,4 +1,4 @@
-Current follow-up: [research-statue.md](research-statue.md) completes Cthulhu3 Sea using the complete Statue abilities; all24 sections bind. Historical scope/verification below remains as recorded.
+Current follow-ups: [research-statue.md](research-statue.md) completes Cthulhu3 Sea using the complete Statue abilities; all24 sections bind. [ambush-statue.md](ambush-statue.md) integrates held Statue prevention into named ambush Horror and Cultist loss. Historical scope/verification below remains as recorded.
 
 # Grotesque Statue ability
 
