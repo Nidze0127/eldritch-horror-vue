@@ -1,0 +1,15 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index cc1e8b8..3aa4cac 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -49 +49 @@ import { bindResearchInstruction } from "./research-instructions.js";
+-import { encounterItemAssetIds, encounterItemsAreConserved, encounterDamagePreventions, physicalAssetIsUnique, nonCombatEncounterAuraBonus, supportsEncounterAssets } from "./encounter-assets.js";
++import { encounterItemAssetIds, encounterItemsAreConserved, encounterDamagePreventions, physicalAssetIsUnique, nonCombatEncounterAuraBonus, supportsEncounterAssets, supportsEncounterArtifacts } from "./encounter-assets.js";
+@@ -2312,0 +2313,2 @@ function validateEncounterDynamicInstructions(state: GameState, nodes: readonly
++  const actor = state.players.find(player => player.id === state.pendingLocationEncounter?.playerId);
++  if (actor && !supportsEncounterArtifacts(state, actor, content, nodes)) return failure("ARTIFACT_EFFECT_UNSUPPORTED", "Held Artifacts are unsupported or physically inconsistent for the remaining encounter.");
+@@ -2691 +2693 @@ function resolveResearchEncounterImpl(state: GameState, playerId: string, marker
+-  if (!instruction || !supportsEncounterAssets(state, player, content, instruction)) return failure("ENCOUNTER_UNSUPPORTED", "This Research section needs unsupported effects or possession bonuses.");
++  if (!instruction) return failure("ENCOUNTER_UNSUPPORTED", "This Research section needs unsupported effects or possession bonuses.");
+@@ -2693,0 +2696 @@ function resolveResearchEncounterImpl(state: GameState, playerId: string, marker
++  if (!supportsEncounterAssets(state, player, content, instruction)) return failure("ENCOUNTER_UNSUPPORTED", "This Research section needs unsupported effects or possession bonuses.");

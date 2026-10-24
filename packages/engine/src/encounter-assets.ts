@@ -51,8 +51,26 @@ export function encounterItemsAreConserved(state: GameState, player: EnginePlaye
   return encounterItemAssetIds(player, content).every(id => physicalIds.filter(candidate => candidate === id).length === 1);
 }
 
+/** Acquisition support does not prove encounter applicability (Artifacts may be Items). */
+export function supportsEncounterArtifacts(state: GameState, player: EnginePlayer, content: GameContent, instructions: readonly LocationEncounterInstruction[]): boolean {
+  const held = player.artifactIds ?? [];
+  if (!held.length) return true;
+  const physical = [...(state.privateState.deckOrderById.artifacts ?? []), ...state.players.flatMap(holder => holder.artifactIds ?? []),
+    ...(state.defeatedInvestigators ?? []).flatMap(sheet => sheet.artifactIds ?? [])];
+  if (held.some(id => {
+    const definitions = content.artifacts?.filter(card => card.id === id) ?? [];
+    const effects = definitions[0]?.engineEffects;
+    return id !== "artifact_ruby_of_rlyeh" || definitions.length !== 1 || physical.filter(candidate => candidate === id).length !== 1
+      || effects?.length !== 1 || effects[0]?.type !== "action_phase_spend_sanity_extra_action" || effects[0].sanityCost !== 1 || effects[0].amount !== 1;
+  })) return false;
+  // Ruby has no encounter modifier, but its Item identity must not be omitted
+  // from a discard selection; ambush applicability remains a separate boundary.
+  return !instructions.flatMap(nodes).some(node => node.kind === "ambush" || node.kind === "ambush_result"
+    || node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_assets"));
+}
 /** Preflight every branch before prefix effects, dice, choices or component changes. */
 export function supportsEncounterAssets(state: GameState, player: EnginePlayer, content: GameContent, instruction: LocationEncounterInstruction): boolean {
+  if (!supportsEncounterArtifacts(state, player, content, [instruction])) return false;
   const assets = player.assetIds.map(id => content.assets.find(asset => asset.id === id));
   if (assets.some(asset => !asset || !asset.nonCombatEncounterSupport || asset.nonCombatEncounterSupport === "unsupported")) return false;
   if (assets.some(asset => asset?.engineEffects.some(effect => effect.type === "round_test_die_increment") && !physicalAssetIsUnique(state, asset.id))) return false;
