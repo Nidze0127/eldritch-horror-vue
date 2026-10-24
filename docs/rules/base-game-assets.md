@@ -15,12 +15,13 @@ The Asset family remains `needs_review` rather than `verified` because:
 
 The authoritative engine now removes starting Assets from the deck, grants them by stable ID, shuffles the remaining deck privately, and exposes a four-card Reserve. Acquire Assets uses the generic Influence-test lifecycle, including improvements, supported bonuses, and sequential Clue rerolls; it then validates selected cards against total successes, refills the Reserve, and supports the optional one-card discard after buying nothing. Active tests and owner-only choices survive serialization and reconnection. Bank Loan is intentionally unavailable until Debt Conditions are implemented.
 
-Twelve cards have explicit typed effect nodes and executable tests (coverage is scoped, not full-family support):
+Cards with explicit typed effect nodes and executable tests include (coverage is scoped, not full-family support):
 
 - Personal Assistant adds one die and an optional one-die free reroll to Influence tests in the generic test lifecycle (including Acquire Assets) and supported location/Research. Its reroll can be used once per test, independently of Clue rerolls, and consumed-source tracking survives serialization. It does not grant a bonus or reroll to another skill.
 - Fine Clothes makes each 6 count as two successes during Acquire Assets.
 - King James Bible recovers one additional Sanity during Rest. Its combat reroll remains pending combat tests.
 - Private Care immediately restores Health and Sanity to maximum, then enters the Asset discard pile.
+- Silver Twilight Ritual immediately retreats Doom by1 (capped20), then discards, during Acquire Assets purchase. Its Service encounter rewards remain closed pending the other Services. See ../architecture/ritual-gain.md.
 - Urban Guide grants one additional die to investigators on its holder's City space during supported non-combat location/Research, Puzzle Box and the three supported Artifact Lore tests. It is a non-Item aura and combines with improvements before the minimum-one-die rule. Defeated/eliminated and remote holders do not contribute. Other World, board combat, ambush and other Action-test integrations remain pending.
 - Lucky Rabbit's Foot grants an optional one-die reroll during supported tests, once per physical card per round. It grants no dice bonus. Combat/ambush and Other World remain guarded.
 - Hired Muscle adds one Strength die and an optional free Strength-test reroll for its holder in supported non-combat tests. It is an Ally bonus, not an Item bonus or City aura. Combat remains separate.

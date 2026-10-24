@@ -1,0 +1,22 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -301 +301,2 @@
+-  | { type: "on_gain_recover_all_and_discard" };
++  | { type: "on_gain_recover_all_and_discard" }
++  | { type: "on_gain_retreat_doom_and_discard"; amount: 1 };
+@@ -4257,0 +4259,4 @@
++      const gainsRitual = assetSelections.some(id => content.assets.find(card => card.id === id)?.engineEffects.some(effect => effect.type === "on_gain_retreat_doom_and_discard"));
++      if (gainsRitual && (next.awakened || !next.ancientOneId || !Number.isInteger(next.doom) || next.doom! < 1 || next.doom! > 20)) {
++        return failure("ASSET_CONTENT_MISSING", "Ritual acquisition requires an unawakened Ancient One and valid Doom track.");
++      }
+@@ -4298 +4303,7 @@
+-        if (asset?.engineEffects.some(({ type }) => type === "on_gain_recover_all_and_discard")) {
++        if (asset?.engineEffects.some(({ type }) => type === "on_gain_retreat_doom_and_discard")) {
++          if (next.doom! < 20) { next.doom = next.doom! + 1; events.push({ type: "DOOM_RETREATED", amount: 1, doom: next.doom }); }
++          next.assetDiscardIds.push(assetId);
++          events.push({ type: "ASSET_DISCARDED", playerId: actorPlayerId, assetId, reason: "on_gain_effect" });
++          if (next.privateState.deckOrderById.assets?.length === 0
++            && (!context || !recycleEncounterAssets(next, context))) return failure("RANDOM_INPUT_REQUIRED", "Ritual discard recycling requires valid Asset shuffle input.");
++        } else if (asset?.engineEffects.some(({ type }) => type === "on_gain_recover_all_and_discard")) {
+@@ -4308,0 +4320 @@
++      if (gainsRitual) refillReserve(next);
