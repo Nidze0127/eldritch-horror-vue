@@ -1,0 +1,101 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -159,2 +159,3 @@
+   heatWaveLoss?: MythosLossCheckpoint;
++  unexpectedBetrayalLoss?: MythosLossCheckpoint & { allyAssetId: string };
+   expeditionDraw?: { cardId: string; playerId: string; locationId: import("@eldritch/protocol").ExpeditionLocationId };
+@@ -1471,3 +1472,36 @@
+   }
+-  const next = structuredClone(state);
++  let next = structuredClone(state);
++  const events: GameEvent[] = [];
++  const loss = next.privateState.unexpectedBetrayalLoss;
++  if (loss) {
++    const player = next.players.find(candidate => candidate.id === loss.playerId);
++    if (loss.cardId !== pending.cardId || !player || player.defeated || player.eliminated || loss.offered
++      || loss.clueLoss !== 0 || loss.sanityLoss !== 0 || !Number.isInteger(loss.healthLoss) || loss.healthLoss < 0 || loss.healthLoss > 3
++      || pending.remainingPlayerIds.includes(loss.playerId)
++      || !allyAssetsHeld(next, player.id, content).includes(loss.allyAssetId) || !physicalAssetIsUnique(next, loss.allyAssetId)) {
++      return failure("MYTHOS_CONTENT_MISSING", "The pending loss or selected Ally no longer matches Unexpected Betrayal.");
++    }
++    const sources = mythosPreventionSources(next, loss, content);
++    if (sources.some(source => !physicalAssetIsUnique(next, source.assetId))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
++    if (sources[0]) {
++      if (!context) return failure("RANDOM_INPUT_REQUIRED", "Damage prevention requires a server decision identity.");
++      next.pendingDecision = offerMythosPrevention(loss, sources[0], content, context, "Unexpected Betrayal");
++      next.stateVersion = state.stateVersion;
++      return success(next, events);
++    }
++    if (next.ancientOneId !== "azathoth" && player.health! <= loss.healthLoss && (next.doom ?? 0) <= 1) {
++      return failure("AWAKENING_UNSUPPORTED", "Ancient One awakening is not implemented yet.");
++    }
++    const damaged = damageInvestigator(next, player.id, loss.healthLoss, 0, content);
++    if (!damaged.ok) return damaged;
++    next = damaged.state;
++    next.stateVersion = state.stateVersion;
++    events.push(...damaged.events);
++    const damagedPlayer = next.players.find(candidate => candidate.id === loss.playerId)!;
++    damagedPlayer.assetIds.splice(damagedPlayer.assetIds.indexOf(loss.allyAssetId), 1);
++    next.assetDiscardIds.push(loss.allyAssetId);
++    events.push({ type: "ASSET_DISCARDED", playerId: loss.playerId, assetId: loss.allyAssetId, reason: "mythos" });
++    next.privateState.unexpectedBetrayalLoss = undefined;
++    if (next.pendingDefeat || next.gameResult) return success(next, events);
++  }
+   const following = next.pendingUnexpectedBetrayal!.remainingPlayerIds.shift();
+@@ -1476,6 +1510,6 @@
+     next.pendingDecision = unexpectedBetrayalDecision(next, following, content, context);
+-    return success(next, []);
++    return success(next, events);
+   }
+   next.pendingUnexpectedBetrayal = undefined;
+-  return finishMythosEvent(state, next, [], content);
++  return finishMythosEvent(state, next, events, content);
+ }
+@@ -3189,2 +3223,3 @@
+       ...(state.privateState.heatWaveLoss ? { heatWaveLoss: structuredClone(state.privateState.heatWaveLoss) } : {}),
++      ...(state.privateState.unexpectedBetrayalLoss ? { unexpectedBetrayalLoss: structuredClone(state.privateState.unexpectedBetrayalLoss) } : {}),
+       ...(state.privateState.tideOfDespairLoss ? { tideOfDespairLoss: structuredClone(state.privateState.tideOfDespairLoss) } : {}),
+@@ -3620,19 +3655,9 @@
+       if (!actor.investigatorId) return failure("INVESTIGATOR_CONTENT_MISSING", "The investigator's Health setup is missing.");
+-      if ((actor.health ?? 0) <= 3 && (state.doom ?? 0) <= 1 && state.ancientOneId !== "azathoth") {
+-        return failure("AWAKENING_UNSUPPORTED", "Ancient One awakening is not implemented yet.");
+-      }
+-      const damaged = damageInvestigator(next, actorPlayerId, 3, 0, content);
+-      if (!damaged.ok) return damaged;
+-      const damagedActor = damaged.state.players.find(player => player.id === actorPlayerId)!;
+-      damagedActor.assetIds = damagedActor.assetIds.filter(id => id !== assetId);
+-      damaged.state.assetDiscardIds.push(assetId);
+-      damaged.state.pendingDecision = undefined;
+-      damaged.state.stateVersion = state.stateVersion;
+-      const events: GameEvent[] = [
+-        { type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [assetId] },
+-        ...damaged.events,
+-        { type: "ASSET_DISCARDED", playerId: actorPlayerId, assetId, reason: "mythos" },
+-      ];
+-      if (damaged.state.pendingDefeat || damaged.state.gameResult) return success(damaged.state, events);
+-      const continued = continueUnexpectedBetrayal(damaged.state, content, context);
++      if (next.privateState.unexpectedBetrayalLoss) return failure("MYTHOS_CONTENT_MISSING", "An Unexpected Betrayal loss is already pending.");
++      next.privateState.unexpectedBetrayalLoss = { cardId: state.currentMythosCardId!, playerId: actorPlayerId,
++        healthLoss: 3, sanityLoss: 0, clueLoss: 0, declinedAssetIds: [], allyAssetId: assetId };
++      next.pendingDecision = undefined;
++      next.stateVersion = state.stateVersion;
++      const events: GameEvent[] = [{ type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [assetId] }];
++      const continued = continueUnexpectedBetrayal(next, content, context);
+       if (!continued.ok) return continued;
+@@ -3707,7 +3732,8 @@
+       const heat = card?.effect?.type === "each_investigator_choose_heat_wave";
+-      const loss = heat ? next.privateState.heatWaveLoss : tide ? next.privateState.tideOfDespairLoss : next.privateState.fromBadToWorseLoss;
+-      const lifecycle = heat ? next.pendingHeatWave : tide ? next.pendingTideOfDespair : next.pendingFromBadToWorse;
++      const betrayal = card?.effect?.type === "each_investigator_with_ally_betrayed";
++      const loss = betrayal ? next.privateState.unexpectedBetrayalLoss : heat ? next.privateState.heatWaveLoss : tide ? next.privateState.tideOfDespairLoss : next.privateState.fromBadToWorseLoss;
++      const lifecycle = betrayal ? next.pendingUnexpectedBetrayal : heat ? next.pendingHeatWave : tide ? next.pendingTideOfDespair : next.pendingFromBadToWorse;
+       if (!loss || next.phase !== "mythos" || next.pendingDefeat || !lifecycle
+         || loss.cardId !== next.currentMythosCardId || loss.cardId !== lifecycle.cardId
+-        || (!heat && !tide && card?.effect?.type !== "each_investigator_from_bad_to_worse") || next.currentMythosIconIndex !== card?.icons?.length) {
++        || (!betrayal && !heat && !tide && card?.effect?.type !== "each_investigator_from_bad_to_worse") || next.currentMythosIconIndex !== card?.icons?.length) {
+         return failure("MYTHOS_CONTENT_MISSING", "The prevention no longer matches its Mythos loss.");
+@@ -3729,3 +3755,3 @@
+       next.pendingDecision = undefined;
+-      const continued = heat ? continueHeatWave(next, content, context) : tide ? continueTideOfDespair(next, content, context) : continueFromBadToWorse(next, content, context);
++      const continued = betrayal ? continueUnexpectedBetrayal(next, content, context) : heat ? continueHeatWave(next, content, context) : tide ? continueTideOfDespair(next, content, context) : continueFromBadToWorse(next, content, context);
+       if (!continued.ok) return continued;

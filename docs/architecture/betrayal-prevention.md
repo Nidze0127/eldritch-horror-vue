@@ -1,0 +1,7 @@
+# Unexpected Betrayal: printed Bandages prevention
+
+Selected Ally is bound before the ordinary3 Health loss pauses for a living same-space holder of unique physical Bandages. Existing owner-only mythos_damage_prevention offers up-to-two, one-point or decline; Whiskey is excluded. privateState.unexpectedBetrayalLoss extends MythosLossCheckpoint with allyAssetId and survives explicit private cloning, JSON and socket reconnection. Public pendingUnexpectedBetrayal retains remaining seats.
+
+Each continuation revalidates original card, exact living recipient, remaining Health0..3, zero Sanity/Clues, exact held unique Ally, and physical offered source even on decline. After reactions, remaining damage applies once, the selected Ally is discarded once even for lethal damage, then checkpoint clears before defeat or next investigator. Saving lethal damage is possible before the existing conservative awakening boundary. Stale decisions reject. No new protocol/UI/packages; no other loss caller or payment changed. Statue remains unsupported; Cthulhu23/24.
+
+Shared index.ts and GameRoom.test.ts were dirty before this iteration. Only exact own already-applied patches are committed; never apply twice. Full checks validate combined workspace, not a clean checkout lacking prior applied prerequisites. Baselines/logs retained locally in .superpowers/betrayal-prevention. See matching spec/plan for verification ledger.
