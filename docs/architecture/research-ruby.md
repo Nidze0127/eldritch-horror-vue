@@ -1,3 +1,5 @@
+Current follow-up: [research-statue.md](research-statue.md) completes Cthulhu3 Sea using the complete Statue abilities; all24 sections bind. Historical scope/verification below remains as recorded.
+
 # Cthulhu 8 Sea Ruby reward
 
 The actual 08.webp crop was visually read by author and independent reviewer. The complete Sea sequence is now supported: collect the bound physical Clue, lose1 ordinary Sanity, resolve the Deep One ambush, and search for Ruby of R'lyeh only after defeating it. The encounter parser admits exactly the already implemented Ruby reward and labels it correctly. Grotesque Statue stays unsupported.

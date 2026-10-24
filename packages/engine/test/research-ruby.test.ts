@@ -25,12 +25,12 @@ function choose(s: GameState, options: string[], context = rng()): CommandResult
 function physical(after: GameState, before: GameState): void { expect(after.monsters).toEqual(before.monsters); expect(after.privateState.tokenPoolById.monsters).toEqual(before.privateState.tokenPoolById.monsters); }
 
 describe("Cthulhu8 Sea Ruby reward", () => {
-  it("binds the full printed section and names Ruby in labels without admitting Statue", () => {
+  it("binds the full printed section and names Ruby in labels without admitting unsupported Artifacts", () => {
     const instruction = bindResearchInstruction(baseGameResearchEncounterRules.find(c => c.deck === "research_cthulhu" && c.number === 8)!.sections.sea, "chosen");
     expect(instruction).toMatchObject({ kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "collect_encountered_clue", markerId: "chosen" }, { kind: "sanity", amount: -1 }] }, { kind: "ambush", monsterId: "monster_deep_one", defeated: { kind: "effects", effects: [{ kind: "artifact", id: ruby }] } }] });
     const reward = parseLocationEncounterInstruction({ kind: "effects", effects: [{ kind: "artifact", id: ruby }] }); expect(reward).toBeDefined();
     expect(encounterInstructionLabel(reward!)).toBe("Gain Ruby of R'lyeh");
-    expect(parseLocationEncounterInstruction({ kind: "effects", effects: [{ kind: "artifact", id: "artifact_grotesque_statue" }] })).toBeUndefined();
+    expect(parseLocationEncounterInstruction({ kind: "effects", effects: [{ kind: "artifact", id: "artifact_lightning_gun" }] })).toBeUndefined();
   });
   it.each([false, true])("wins and searches/shuffles exactly once (Ruby unavailable=%s)", unavailable => {
     const before = state(); if (unavailable) { before.players[1]!.artifactIds = [ruby]; before.privateState.deckOrderById.artifacts = before.privateState.deckOrderById.artifacts!.filter(id => id !== ruby); }

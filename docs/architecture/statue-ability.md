@@ -1,3 +1,5 @@
+Current follow-up: [research-statue.md](research-statue.md) completes Cthulhu3 Sea using the complete Statue abilities; all24 sections bind. Historical scope/verification below remains as recorded.
+
 # Grotesque Statue ability
 
 The printed front apps/web/public/cards/artifacts/grotesque_statue.webp was visually checked: a deck acquisition gains five Clues; once per round its holder may spend one Clue to prevent all Sanity loss from one effect. Both canonical descriptors must match exactly. This supersedes the implementation gaps in statue-live-continuations.md; Cthulhu3 Sea itself remains closed and coverage stays23/24.
