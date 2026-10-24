@@ -64,4 +64,3 @@ describe("named Artifact search from serialized Research", () => {
     expect(restored).toEqual(snapshot);
   });
 });
-
