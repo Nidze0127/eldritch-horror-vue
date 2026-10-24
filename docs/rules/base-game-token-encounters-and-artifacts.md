@@ -233,3 +233,7 @@ Cthulhu card 5 Sea is now enabled (18/24 sections). Successful Observation colle
 The same private serializable test continuation supports owner-only physical-Clue rerolls. Six additional engine cases cover the newly supported section, printed stats, victory/cap, failure, token conservation, rerolls, both defeat timings and preflight guards; a room test restores each of the Observation/Will/Strength checkpoints and rejects the other player's choices. Victory uses a synthetic high-Strength test investigator to isolate toughness rules; this does not enable pending possession combat bonuses for real investigators.
 
 Next: Ancient One-specific Cultist ambush attributes and Cthulhu cards 1 Wilderness/7 City. Random ambush sourcing, named Spell/Artifact effects and possession bonuses remain separate work. No new scans are required.
+
+### Named Artifact search correction (2026-10-24)
+
+Named gains now shuffle the remaining private Artifact supply after an actual search, even if the named copy is held elsewhere. Optional reward preflight consumes no shuffle input; failed shuffle rolls back the enclosing encounter. Random Puzzle Box top draws are unchanged. See [Artifact search](../architecture/artifact-search.md). This correction adds no supported Artifact IDs or Research sections.

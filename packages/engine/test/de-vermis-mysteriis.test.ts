@@ -120,11 +120,11 @@ describe("De Vermis Mysteriis", () => {
     const fresh = unwrap(executeCommand(after, "host", { type: "BEGIN_NEXT_ROUND" }, content));
     expect(fresh.usedArtifactActionIds).toEqual([]); expect(begin(fresh).pendingDecision?.kind).toBe("artifact_payment");
   });
-  it("supports only the verified named gain and leaves the rest of the deck in order", () => {
+  it("supports only the verified named gain and shuffles the rest of the deck", () => {
     const state = fixture(); state.players[0]!.artifactIds = []; state.privateState.deckOrderById.artifacts!.push(tome);
-    const after = unwrap(gainNamedArtifact(state, "host", tome, content));
+    const after = unwrap(gainNamedArtifact(state, "host", tome, content, { ...createDeterministicEngineContext({}), shuffle: items => [...items].reverse() }));
     expect(after.players[0]?.artifactIds).toEqual([tome]);
-    expect(after.privateState.deckOrderById.artifacts).toEqual(state.privateState.deckOrderById.artifacts!.slice(0, -1));
+    expect(after.privateState.deckOrderById.artifacts).toEqual(state.privateState.deckOrderById.artifacts!.slice(0, -1).reverse());
     expect(gainNamedArtifact(state, "host", tome, { ...content, artifacts: baseGameArtifacts.map(({ id }) => ({ id })) }).ok).toBe(false);
   });
 });

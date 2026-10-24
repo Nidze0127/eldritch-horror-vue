@@ -1,0 +1,67 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -642,8 +642,8 @@
+   return target ? mysteryTargetValue(target, investigatorCount) : undefined;
+ }
+ 
+-/** Internal named transfer only. No public grant command or printed Artifact effects. */
+-export function gainNamedArtifact(state: GameState, playerId: string, artifactId: string, content: GameContent): CommandResult {
++/** Pure preflight: offering an optional reward must not search or consume RNG. */
++function validateNamedArtifactGain(state: GameState, playerId: string, artifactId: string, content: GameContent): CommandResult | undefined {
+   if (state.gameResult) return failure("GAME_ENDED", "The game has ended.");
+   if (state.phase === "lobby") return failure("WRONG_PHASE", "Artifacts cannot be gained before setup.");
+   const player = state.players.find(player => player.id === playerId);
+@@ -654,9 +654,26 @@
+   const deck = state.privateState.deckOrderById.artifacts;
+   const physical = [...(deck ?? []), ...state.players.flatMap(player => player.artifactIds ?? []), ...(state.defeatedInvestigators ?? []).flatMap(player => player.artifactIds ?? [])];
+   if (!catalog || !deck || new Set(catalog).size !== catalog.length || new Set(physical).size !== physical.length || physical.some(id => !catalog.includes(id)) || physical.length !== catalog.length) return failure("ARTIFACT_CONTENT_MISSING", "The physical Artifact supply is inconsistent.");
+-  if (!deck.includes(artifactId)) return failure("ARTIFACT_UNAVAILABLE", "The named Artifact is not in the supply.");
++  return undefined;
++}
++
++/** Internal named search, followed by the printed post-search shuffle (Reference Guide p6). */
++export function gainNamedArtifact(state: GameState, playerId: string, artifactId: string, content: GameContent, context?: EngineContext): CommandResult {
++  const invalid = validateNamedArtifactGain(state, playerId, artifactId, content);
++  if (invalid) return invalid;
+   const next = structuredClone(state);
+-  next.privateState.deckOrderById.artifacts = deck.filter(id => id !== artifactId);
++  const deck = next.privateState.deckOrderById.artifacts!;
++  const found = deck.includes(artifactId);
++  const remaining = deck.filter(id => id !== artifactId);
++  try {
++    if (remaining.length > 1) {
++      if (!context) return failure("RANDOM_INPUT_REQUIRED", "Named Artifact search requires shuffle input.");
++      next.privateState.deckOrderById.artifacts = buildArtifactDeck(remaining, items => context.shuffle(items));
++    } else next.privateState.deckOrderById.artifacts = remaining;
++  } catch {
++    return failure("RANDOM_INPUT_REQUIRED", "Named Artifact search requires valid shuffle input.");
++  }
++  if (!found) return success(next, []);
+   const recipient = next.players.find(player => player.id === playerId)!;
+   recipient.artifactIds = [...(recipient.artifactIds ?? []), artifactId];
+   return success(next, [{ type: "ARTIFACT_GAINED", playerId, artifactId }]);
+@@ -1845,11 +1862,8 @@
+       next = gained.state; events.push(...gained.events); continue;
+     }
+     if (effect.kind === "artifact") {
+-      const gained = gainNamedArtifact(next, playerId, effect.id, content);
+-      if (gained.ok === false) {
+-        if (gained.error.code === "ARTIFACT_UNAVAILABLE") continue;
+-        return gained;
+-      }
++      const gained = gainNamedArtifact(next, playerId, effect.id, content, context);
++      if (!gained.ok) return gained;
+       next = gained.state;
+       events.push(...gained.events);
+       continue;
+@@ -2144,8 +2155,8 @@
+       if (node.reward.kind === "effects") {
+         for (const effect of node.reward.effects) {
+           if (effect.kind !== "artifact") continue;
+-          const probe = gainNamedArtifact(next, player.id, effect.id, content);
+-          if (probe.ok === false && probe.error.code !== "ARTIFACT_UNAVAILABLE") return probe;
++          const invalid = validateNamedArtifactGain(next, player.id, effect.id, content);
++          if (invalid) return invalid;
+         }
+       }
+       if (node.cost.length === 1 && node.cost[0]?.kind === "discard_item_assets") {

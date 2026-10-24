@@ -135,7 +135,7 @@ describe("Cultes des Goules", () => {
   });
   it("allows named physical transfer only with verified executable metadata", () => {
     const state = fixture(); state.players[0]!.artifactIds = []; state.privateState.deckOrderById.artifacts!.push(tome);
-    expect(unwrap(gainNamedArtifact(state, "host", tome, content)).players[0]?.artifactIds).toEqual([tome]);
+    expect(unwrap(gainNamedArtifact(state, "host", tome, content, createDeterministicEngineContext({ shuffleIndexes: Array<number>(13).fill(0) }))).players[0]?.artifactIds).toEqual([tome]);
     expect(gainNamedArtifact(state, "host", tome, { ...content, artifacts: baseGameArtifacts.map(({ id }) => ({ id })) }).ok).toBe(false);
   });
   it("rejects another use this round and resets usage at the next round", () => {
