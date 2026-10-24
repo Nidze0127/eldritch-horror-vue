@@ -56,3 +56,7 @@ A Mythos-only Omen transition reads the public active Gates, moves one space clo
 ## Torn Asunder prevention (24 October 2026)
 
 The ordinary matching-Gate Health loss supports same-space living holders' physical Bandages, with private full/up-to-two, one-point or decline choices before damage. JSON/reconnect resumes the current investigator once before remaining seats; Whiskey is not applicable. The zero-matching-Gate Omen branch and conservative group awakening preflight remain unchanged. See `docs/architecture/torn-prevention.md` for the implementation boundary. This does not enable combat prevention or Grotesque Statue.
+
+## Blood Flows prevention (24 October 2026)
+
+Blood Flows now pauses after physical Monster discard for optional living same-space Bandages prevention, before ordinary Health loss. Exact private source binding and JSON/socket reconnect preserve once-only discard/shuffle and loss. Full toughness and existing non-Epic/awakening boundaries remain. See `../architecture/blood-prevention.md`.

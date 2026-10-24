@@ -1,0 +1,98 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -161,2 +161,3 @@
+   tornAsunderLoss?: MythosLossCheckpoint;
++  bloodFlowsLoss?: MythosLossCheckpoint & { monsterInstanceId: string; monsterId: string; originalHealthLoss: number; investigatorCount: number };
+   expeditionDraw?: { cardId: string; playerId: string; locationId: import("@eldritch/protocol").ExpeditionLocationId };
+@@ -1587,2 +1588,41 @@
+-
++
++function validBloodFlowsLoss(state: GameState): boolean {
++  const loss = state.privateState.bloodFlowsLoss;
++  const player = state.players.find(candidate => candidate.id === loss?.playerId);
++  return !!loss && !!player && !player.defeated && !player.eliminated && !!player.investigatorId
++    && loss.playerId === state.leadInvestigatorId && loss.cardId === state.currentMythosCardId
++    && Number.isInteger(loss.investigatorCount) && loss.investigatorCount > 0 && loss.investigatorCount <= state.players.length
++    && Number.isInteger(loss.originalHealthLoss) && loss.originalHealthLoss >= 0
++    && Number.isInteger(loss.healthLoss) && loss.healthLoss >= 0 && loss.healthLoss <= loss.originalHealthLoss
++    && loss.sanityLoss === 0 && loss.clueLoss === 0
++    && !state.monsters?.some(instance => instance.id === loss.monsterInstanceId);
++}
++
++function continueBloodFlows(state: GameState, content: GameContent, context?: EngineContext): CommandResult {
++  const card = content.mythosCards?.find(candidate => candidate.id === state.currentMythosCardId);
++  const loss = state.privateState.bloodFlowsLoss;
++  const monster = content.monsters?.find(candidate => candidate.id === loss?.monsterId);
++  if (state.phase !== "mythos" || state.pendingDefeat || state.pendingDecision || !validBloodFlowsLoss(state)
++    || !loss || loss.offered || card?.effect?.type !== "lead_discard_monster_lose_toughness_health" || state.currentMythosIconIndex !== card.icons?.length
++    || monster?.type !== "normal" || monster.toughness === "ancient_one"
++    || loss.originalHealthLoss !== monster.toughness.base + monster.toughness.perInvestigator * loss.investigatorCount) {
++    return failure("MYTHOS_CONTENT_MISSING", "The pending loss no longer matches Blood Flows.");
++  }
++  const next = structuredClone(state);
++  const pending = next.privateState.bloodFlowsLoss!;
++  const sources = mythosPreventionSources(next, pending, content);
++  if (sources.some(source => !physicalAssetIsUnique(next, source.assetId))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
++  if (sources[0]) {
++    if (!context) return failure("RANDOM_INPUT_REQUIRED", "Damage prevention requires a server decision identity.");
++    next.pendingDecision = offerMythosPrevention(pending, sources[0], content, context, "Blood Flows");
++    return success(next, []);
++  }
++  const damaged = damageInvestigator(next, pending.playerId, pending.healthLoss, 0, content);
++  if (!damaged.ok) return damaged;
++  damaged.state.stateVersion = state.stateVersion;
++  damaged.state.privateState.bloodFlowsLoss = undefined;
++  if (damaged.state.pendingDefeat || damaged.state.gameResult) return success(damaged.state, damaged.events);
++  return finishMythosEvent(state, damaged.state, damaged.events, content);
++}
++
+ function validTornAsunderLoss(state: GameState, loss: MythosLossCheckpoint): boolean {
+@@ -3248,2 +3288,3 @@
+       ...(state.privateState.heatWaveLoss ? { heatWaveLoss: structuredClone(state.privateState.heatWaveLoss) } : {}),
++      ...(state.privateState.bloodFlowsLoss ? { bloodFlowsLoss: structuredClone(state.privateState.bloodFlowsLoss) } : {}),
+       ...(state.privateState.tornAsunderLoss ? { tornAsunderLoss: structuredClone(state.privateState.tornAsunderLoss) } : {}),
+@@ -3602,12 +3643,13 @@
+       next.pendingDecision = undefined;
+-      const damaged = damageInvestigator(next, actorPlayerId, toughness, 0, content);
+-      if (!damaged.ok) return damaged;
+-      damaged.state.stateVersion = state.stateVersion;
+-      const events: GameEvent[] = [
++      next.privateState.bloodFlowsLoss = { cardId: state.currentMythosCardId!, playerId: actorPlayerId,
++        healthLoss: toughness, sanityLoss: 0, clueLoss: 0, declinedAssetIds: [], monsterInstanceId,
++        monsterId: instance.monsterId, originalHealthLoss: toughness,
++        investigatorCount: next.players.filter(player => !player.defeated && !player.eliminated).length };
++      const continued = continueBloodFlows(next, content, context);
++      if (!continued.ok) return continued;
++      return { ...continued, events: [
+         { type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [monsterInstanceId] },
+         { type: "MONSTER_DISCARDED", monsterInstanceId, monsterId: instance.monsterId },
+-        ...damaged.events,
+-      ];
+-      if (damaged.state.pendingDefeat || damaged.state.gameResult) return success(damaged.state, events);
+-      return finishMythosEvent(state, damaged.state, events, content);
++        ...continued.events,
++      ] };
+     }
+@@ -3756,2 +3798,3 @@
+       const card = content.mythosCards?.find(candidate => candidate.id === next.currentMythosCardId);
++      const blood = card?.effect?.type === "lead_discard_monster_lose_toughness_health";
+       const torn = card?.effect?.type === "torn_asunder";
+@@ -3760,9 +3803,10 @@
+       const betrayal = card?.effect?.type === "each_investigator_with_ally_betrayed";
+-      const loss = torn ? next.privateState.tornAsunderLoss : betrayal ? next.privateState.unexpectedBetrayalLoss : heat ? next.privateState.heatWaveLoss : tide ? next.privateState.tideOfDespairLoss : next.privateState.fromBadToWorseLoss;
+-      const lifecycle = torn ? next.pendingMythosDamage : betrayal ? next.pendingUnexpectedBetrayal : heat ? next.pendingHeatWave : tide ? next.pendingTideOfDespair : next.pendingFromBadToWorse;
++      const loss = blood ? next.privateState.bloodFlowsLoss : torn ? next.privateState.tornAsunderLoss : betrayal ? next.privateState.unexpectedBetrayalLoss : heat ? next.privateState.heatWaveLoss : tide ? next.privateState.tideOfDespairLoss : next.privateState.fromBadToWorseLoss;
++      const lifecycle = blood ? next.privateState.bloodFlowsLoss : torn ? next.pendingMythosDamage : betrayal ? next.pendingUnexpectedBetrayal : heat ? next.pendingHeatWave : tide ? next.pendingTideOfDespair : next.pendingFromBadToWorse;
+       if (!loss || next.phase !== "mythos" || next.pendingDefeat || !lifecycle
+         || loss.cardId !== next.currentMythosCardId || loss.cardId !== lifecycle.cardId
+-        || (!torn && !betrayal && !heat && !tide && card?.effect?.type !== "each_investigator_from_bad_to_worse") || next.currentMythosIconIndex !== card?.icons?.length) {
++        || (!blood && !torn && !betrayal && !heat && !tide && card?.effect?.type !== "each_investigator_from_bad_to_worse") || next.currentMythosIconIndex !== card?.icons?.length) {
+         return failure("MYTHOS_CONTENT_MISSING", "The prevention no longer matches its Mythos loss.");
+       }
++      if (blood && !validBloodFlowsLoss(next)) return failure("MYTHOS_CONTENT_MISSING", "The pending loss no longer matches Blood Flows.");
+       if (torn && !validTornAsunderLoss(next, loss)) return failure("MYTHOS_CONTENT_MISSING", "The pending loss no longer matches Torn Asunder.");
+@@ -3783,3 +3827,3 @@
+       next.pendingDecision = undefined;
+-      const continued = torn ? continueMythosDamage(next, content, context) : betrayal ? continueUnexpectedBetrayal(next, content, context) : heat ? continueHeatWave(next, content, context) : tide ? continueTideOfDespair(next, content, context) : continueFromBadToWorse(next, content, context);
++      const continued = blood ? continueBloodFlows(next, content, context) : torn ? continueMythosDamage(next, content, context) : betrayal ? continueUnexpectedBetrayal(next, content, context) : heat ? continueHeatWave(next, content, context) : tide ? continueTideOfDespair(next, content, context) : continueFromBadToWorse(next, content, context);
+       if (!continued.ok) return continued;
