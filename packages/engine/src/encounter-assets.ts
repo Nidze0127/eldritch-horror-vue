@@ -65,6 +65,9 @@ export function encounterItemsAreConserved(state: GameState, player: EnginePlaye
 export function supportsEncounterArtifacts(state: GameState, player: EnginePlayer, content: GameContent, instructions: readonly LocationEncounterInstruction[]): boolean {
   const held = player.artifactIds ?? [];
   if (!held.length) return true;
+  // A trait-wide discard also includes Item Artifacts. Their physical discard
+  // pile/search/recycle lifecycle is not implemented; reject the whole section.
+  if (instructions.flatMap(nodes).some(node => node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_possession"))) return false;
   const physical = [...(state.privateState.deckOrderById.artifacts ?? []), ...state.players.flatMap(holder => holder.artifactIds ?? []),
     ...(state.defeatedInvestigators ?? []).flatMap(sheet => sheet.artifactIds ?? [])];
   if (held.some(id => {
@@ -96,7 +99,7 @@ export function supportsEncounterAssets(state: GameState, player: EnginePlayer, 
     (effect.kind === "health" || effect.kind === "sanity") && effect.amount < 0 && preventions.some(source => source.kind === "asset" && source.resource === effect.kind)))) return false;
   if (all.some(node => node.kind === "ambush" || node.kind === "ambush_result")
     && (assets.length > 0 || nonCombatEncounterAuraBonus(state, player, content) > 0 || preventions.some(source => source.kind !== "statue"))) return false;
-  if (all.some(node => node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_assets"))
+  if (all.some(node => node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_assets" || effect.kind === "discard_item_possession"))
     && !encounterItemsAreConserved(state, player, content)) return false;
   return true;
 }

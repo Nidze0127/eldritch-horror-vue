@@ -1,0 +1,19 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index e75c4b8..73fc125 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -2132 +2132 @@ function applyLocationEncounterEffects(
+-    if (effect.kind === "discard_item_assets") {
++    if (effect.kind === "discard_item_assets" || effect.kind === "discard_item_possession") {
+@@ -2492 +2492 @@ function continueLocationEncounter(state: GameState, content: GameContent, conte
+-    if (firstEffect.kind === "discard_item_assets") {
++    if (firstEffect.kind === "discard_item_assets" || firstEffect.kind === "discard_item_possession") {
+@@ -2496 +2496 @@ function continueLocationEncounter(state: GameState, content: GameContent, conte
+-      createEncounterChoice(next, context, `Choose an Item Asset to discard (${firstEffect.amount} remaining).`, targets.map(id => [id, `Discard ${id.slice("asset_".length).replaceAll("_", " ")}`]));
++      createEncounterChoice(next, context, firstEffect.kind === "discard_item_possession" ? "Choose 1 Item possession to discard." : `Choose an Item Asset to discard (${firstEffect.amount} remaining).`, targets.map(id => [id, `Discard ${id.slice("asset_".length).replaceAll("_", " ")}`]));
+@@ -4005 +4005 @@ function executeCommandImpl(
+-      } else if (node.kind === "effects" && node.effects[0]?.kind === "discard_item_assets") {
++      } else if (node.kind === "effects" && (node.effects[0]?.kind === "discard_item_assets" || node.effects[0]?.kind === "discard_item_possession")) {
+@@ -4009 +4009 @@ function executeCommandImpl(
+-        if (node.effects[0].amount === 2) node.effects[0].amount = 1;
++        if (node.effects[0].kind === "discard_item_assets" && node.effects[0].amount === 2) node.effects[0].amount = 1;
