@@ -1,0 +1,16 @@
+--- a/apps/server/test/GameRoom.test.ts
++++ b/apps/server/test/GameRoom.test.ts
+@@ -1,4 +1,5 @@
+ import { registerArtifactSearchTests } from "./ArtifactSearch.test.js";
++import { registerRubyAbilityTests } from "./RubyAbility.test.js";
+ import { registerResearchRefusalTests } from "./ResearchRefusal.test.js";
+ import { registerResearchMistsTests } from "./ResearchMists.test.js";
+ import { registerCultistResearchTests } from "./CultistResearch.test.js";
+@@ -75,6 +76,7 @@
+   registerResearchMistsTests(() => colyseus);
+   registerResearchRefusalTests(() => colyseus);
+   registerArtifactSearchTests(() => colyseus);
++  registerRubyAbilityTests(() => colyseus);
+   registerLocationBindingRoomTests(() => colyseus);
+   registerLocationDiscardTests(() => colyseus);
+   registerResearchMarkerBindingTests(() => colyseus);

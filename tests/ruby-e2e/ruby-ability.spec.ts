@@ -1,0 +1,33 @@
+import { test, expect } from '@playwright/test'
+
+test('Ruby pays Sanity for an additional action and retains use after reload', async ({ browser }) => {
+  const a = await browser.newContext(), b = await browser.newContext()
+  try {
+    const host = await a.newPage(), guest = await b.newPage()
+    await host.goto('/'); await host.waitForLoadState('networkidle')
+    await host.getByLabel('Display name').fill('Ruby owner')
+    await host.getByRole('button', { name: 'Create game' }).click()
+    await expect(host.getByText('Investigator roster')).toBeVisible()
+    await guest.goto(host.url()); await expect(guest.getByText('Investigator roster')).toBeVisible()
+    await host.getByRole('button', { name: /Mark Harrigan/i }).click()
+    await expect(guest.locator('.roster article').filter({ hasText: 'Mark Harrigan' })).toBeVisible()
+    await guest.getByRole('button', { name: /Jim Culver/i }).click()
+    await expect(host.locator('.roster article').filter({ hasText: 'Jim Culver' })).toBeVisible()
+    await host.getByRole('button', { name: /Azathoth.*Doom 15/i }).click()
+    await host.getByRole('button', { name: 'Start game' }).click()
+    await expect(host.getByText('Your action · 1 remaining', { exact: true })).toBeVisible()
+    await host.getByRole('button', { name: /Artifacts/ }).click()
+    const button = host.getByRole('button', { name: 'Spend 1 Sanity · gain 1 action', exact: true })
+    await expect(button).toBeEnabled(); await button.focus(); await host.keyboard.press('Enter')
+    await expect(host.getByText('Your action · 2 remaining', { exact: true })).toBeVisible()
+    await expect(host.locator('.dock-vitals .sanity')).toHaveText('✦ 3')
+    await expect(button).toBeDisabled()
+    await expect(host.getByRole('button', { name: 'Rest', exact: true })).toBeEnabled()
+    await host.reload()
+    await expect(host.getByText('Your action · 2 remaining', { exact: true })).toBeVisible()
+    await host.getByRole('button', { name: /Artifacts/ }).click()
+    await expect(button).toBeDisabled()
+    await expect(host.locator('.dock-vitals .sanity')).toHaveText('✦ 3')
+    await expect(guest.getByRole('button', { name: 'Spend 1 Sanity · gain 1 action', exact: true })).toHaveCount(0)
+  } finally { await a.close(); await b.close() }
+})

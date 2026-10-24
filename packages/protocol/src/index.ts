@@ -149,6 +149,7 @@ export const gameCommandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("ACQUIRE_ASSETS") }).strict(),
   z.object({ type: z.literal("USE_CONDITION_ACTION"), targetPlayerId: z.string().min(1), conditionKind: z.enum(conditionKindIds) }).strict(),
   z.object({ type: z.literal("USE_ARTIFACT_ACTION"), artifactId: z.enum(["artifact_ttka_halot", "artifact_cultes_des_goules", "artifact_de_vermis_mysteriis"]) }).strict(),
+  z.object({ type: z.literal("USE_ARTIFACT_ABILITY"), artifactId: z.literal("artifact_ruby_of_rlyeh") }).strict(),
   z.object({ type: z.literal("USE_INVESTIGATOR_ACTION"), monsterInstanceId: z.string().min(1).max(128).optional(), useSanity: z.boolean().optional() }).strict(),
   z.object({ type: z.literal("END_ACTIONS") }).strict(),
   z.object({ type: z.literal("ADVANCE_MYTHOS") }).strict(),
@@ -229,6 +230,7 @@ export type GameEvent =
   | { type: "MYSTERY_PROGRESS_ADDED"; mysteryId: string; amount: number; progress: number }
   | { type: "MYSTERY_SOLVED"; mysteryId: string }
   | { type: "ARTIFACT_GAINED"; playerId: string; artifactId: string }
+  | { type: "ARTIFACT_ABILITY_USED"; playerId: string; artifactId: "artifact_ruby_of_rlyeh"; sanitySpent: 1; actionsGained: 1 }
   | { type: "MYSTERY_RETURNED_TO_DECK"; mysteryId: string }
   | { type: "GAME_ENDED"; result: "investigators_win" | "investigators_lose"; reason: string }
   | { type: "INVESTIGATOR_TRAVELED"; playerId: string; destinationId: LocationId; spentTickets: TravelTicketType[] }

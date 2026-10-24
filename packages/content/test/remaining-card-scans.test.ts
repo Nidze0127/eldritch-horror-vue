@@ -54,6 +54,9 @@ describe("remaining base-game scan import", () => {
     const vermis = baseGameArtifacts.find(card => card.id === "artifact_de_vermis_mysteriis")!;
     expect(vermis.engineEffects).toEqual([{ type: "action_lore_spend_sanity_improve_skill" }]);
     expect(() => validateArtifactContent([{ ...vermis, engineEffects: undefined }])).toThrow(/mapping/);
+    const ruby = baseGameArtifacts.find(card => card.id === "artifact_ruby_of_rlyeh")!;
+    expect(ruby.engineEffects).toEqual([{ type: "action_phase_spend_sanity_extra_action", sanityCost: 1, amount: 1 }]);
+    expect(() => validateArtifactContent([{ ...ruby, engineEffects: undefined }])).toThrow(/mapping/);
   });
 
   it("rejects duplicates, expansion numbers, mismatched backs and false execution status", () => {

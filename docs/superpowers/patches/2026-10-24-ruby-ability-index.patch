@@ -1,0 +1,43 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -298,7 +298,7 @@
+   expeditionEncounters?: readonly ExpeditionSetupCard[];
+   privateSpellCastingRules?: import("./spell-casting.js").PrivateSpellCastingRules;
+   spells?: readonly import("./spells.js").SpellDefinition[];
+-  artifacts?: readonly { id: string; engineEffects?: readonly ({ type: "action_lore_spend_sanity_gain_clues"; amount: 2 } | { type: "action_lore_spend_sanity_improve_skill" })[] }[];
++  artifacts?: readonly { id: string; engineEffects?: readonly ({ type: "action_lore_spend_sanity_gain_clues"; amount: 2 } | { type: "action_lore_spend_sanity_improve_skill" } | { type: "action_phase_spend_sanity_extra_action"; sanityCost: 1; amount: 1 })[] }[];
+   researchEncounters?: readonly { id: string; deck: ResearchEncounterDeckId; sections: Readonly<Record<string, unknown>> }[];
+   researchEncounterSetup?: readonly ResearchSetupCard[];
+   otherWorldEncounters?: readonly { id: string; deck: "other_world"; sections: Readonly<Record<string, unknown>> }[];
+@@ -2736,6 +2736,8 @@
+ function supportedArtifact(id: string, content: GameContent): boolean {
+   const effects = content.artifacts?.find(card => card.id === id)?.engineEffects;
+   return id === "artifact_ttka_halot"
++    || id === "artifact_ruby_of_rlyeh" && content.artifacts?.filter(card => card.id === id).length === 1 && effects?.length === 1
++      && effects[0]?.type === "action_phase_spend_sanity_extra_action" && effects[0].sanityCost === 1 && effects[0].amount === 1
+     || id === "artifact_cultes_des_goules" && !!effects?.some(effect => effect.type === "action_lore_spend_sanity_gain_clues" && effect.amount === 2)
+     || id === "artifact_de_vermis_mysteriis" && !!effects?.some(effect => effect.type === "action_lore_spend_sanity_improve_skill");
+ }
+@@ -4195,6 +4197,22 @@
+     return success(next, beginSkillTest(next, actor, { skill: "influence", modifier: 0, continuation: "condition_action", sourceConditionId: conditionId }, content, context));
+   }
+
++  if (command.type === "USE_ARTIFACT_ABILITY") {
++    if (next.activeTest) return failure("DECISION_PENDING", "Finish the active test before using Ruby.");
++    const id = command.artifactId;
++    const physical = [...(next.privateState.deckOrderById.artifacts ?? []), ...next.players.flatMap(holder => holder.artifactIds ?? []), ...(next.defeatedInvestigators ?? []).flatMap(holder => holder.artifactIds ?? [])];
++    if (!supportedArtifact(id, content) || !actor.artifactIds?.includes(id) || physical.filter(source => source === id).length !== 1) {
++      return failure("ARTIFACT_UNAVAILABLE", "The original Ruby is not uniquely held or its printed ability is unsupported.");
++    }
++    if (next.usedArtifactActionIds?.includes(id)) return failure("ACTION_ALREADY_PERFORMED", "Ruby was already used this round.");
++    const sanity = actor.sanity;
++    if (sanity === undefined || !Number.isInteger(sanity) || sanity < 2) return failure("CONDITION_RESTRICTED", "Ruby requires 1 spendable Sanity.");
++    actor.sanity = sanity - 1;
++    next.actionsRemaining += 1;
++    next.usedArtifactActionIds = [...(next.usedArtifactActionIds ?? []), id];
++    return success(next, [{ type: "ARTIFACT_ABILITY_USED", playerId: actorPlayerId, artifactId: id, sanitySpent: 1, actionsGained: 1 }]);
++  }
++
+   if (command.type === "USE_ARTIFACT_ACTION") {
+     const invalid = validateTomeAction(next, actor, content, command.artifactId);
+     if (invalid) return invalid;

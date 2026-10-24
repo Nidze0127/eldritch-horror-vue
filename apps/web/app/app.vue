@@ -693,8 +693,9 @@ async function copyInvite() {
               <article v-for="artifact in ownedArtifacts" :key="artifact.id">
                 <img :src="artifact.imageUrl" :alt="artifact.name">
                 <div>
-                  <p class="chapter">{{ artifact.traits.join(', ') }} · {{ artifact.id === 'artifact_ttka_halot' || artifact.id === 'artifact_cultes_des_goules' || artifact.id === 'artifact_de_vermis_mysteriis' ? 'Action available' : 'Effects pending' }}</p>
+                  <p class="chapter">{{ artifact.traits.join(', ') }} · {{ artifact.id === 'artifact_ruby_of_rlyeh' ? 'Ability available' : artifact.id === 'artifact_ttka_halot' || artifact.id === 'artifact_cultes_des_goules' || artifact.id === 'artifact_de_vermis_mysteriis' ? 'Action available' : 'Effects pending' }}</p>
                   <h3>{{ artifact.name }}</h3><p>{{ artifact.effectText }}</p>
+                  <button v-if="artifact.id === 'artifact_ruby_of_rlyeh'" :disabled="!canUseNormalActions || me?.delayed || me?.defeated || me?.eliminated || Boolean(game.activeTest.value) || Boolean(game.tradeOffer.value) || Boolean(game.investigatorLifecycle.value.pendingDefeat) || game.actionsRemaining.value < 1 || (me?.sanity ?? 0) < 2 || game.usedArtifactActionIds.value.includes(artifact.id)" @click="game.send({ type: 'USE_ARTIFACT_ABILITY', artifactId: 'artifact_ruby_of_rlyeh' })">Spend 1 Sanity · gain 1 action</button>
                   <button v-if="artifact.id === 'artifact_ttka_halot' || artifact.id === 'artifact_cultes_des_goules' || artifact.id === 'artifact_de_vermis_mysteriis'" :disabled="!canUseNormalActions || game.usedArtifactActionIds.value.includes(artifact.id)" @click="game.send({ type: 'USE_ARTIFACT_ACTION', artifactId: artifact.id })">Use {{ artifact.name }} · 1 action</button>
                 </div>
               </article>

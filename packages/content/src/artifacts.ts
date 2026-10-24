@@ -27,6 +27,7 @@ const artifactSchema = z.object({
   engineEffects: z.array(z.union([
     z.object({ type: z.literal("action_lore_spend_sanity_gain_clues"), amount: z.literal(2) }).strict(),
     z.object({ type: z.literal("action_lore_spend_sanity_improve_skill") }).strict(),
+    z.object({ type: z.literal("action_phase_spend_sanity_extra_action"), sanityCost: z.literal(1), amount: z.literal(1) }).strict(),
   ])).optional(),
 }).strict();
 export type ArtifactCardData = z.infer<typeof artifactSchema>;
@@ -36,7 +37,8 @@ export const baseGameArtifacts: readonly ArtifactCardData[] = definitions.map(([
   return artifactSchema.parse({ id: `artifact_${slug}`, name, traits, effectText, imageUrl: `/cards/artifacts/${slug}.webp`, backImageUrl: "/cards/artifacts/back.webp",
     sourceScan: `source-assets/${sheet.file}`, sourceCellIndex: sheet.ids.indexOf(slug), verification: "artwork_verified_from_scan", rulesStatus: "transcribed_pending_execution",
     ...(slug === "cultes_des_goules" ? { engineEffects: [{ type: "action_lore_spend_sanity_gain_clues", amount: 2 }] } : {}),
-    ...(slug === "de_vermis_mysteriis" ? { engineEffects: [{ type: "action_lore_spend_sanity_improve_skill" }] } : {}) });
+    ...(slug === "de_vermis_mysteriis" ? { engineEffects: [{ type: "action_lore_spend_sanity_improve_skill" }] } : {}),
+    ...(slug === "ruby_of_rlyeh" ? { engineEffects: [{ type: "action_phase_spend_sanity_extra_action", sanityCost: 1, amount: 1 }] } : {}) });
 });
 
 export function validateArtifactContent(cards: readonly ArtifactCardData[]): void {

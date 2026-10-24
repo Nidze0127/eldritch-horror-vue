@@ -2,6 +2,14 @@ import { describe, expect, it } from "vitest";
 import { gameCommandMessageSchema, gameCommandSchema, pendingDecisionSchema, skillIds } from "../src/index.js";
 
 describe("gameCommandSchema", () => {
+  it("accepts only Ruby ability intent without client-authored costs or outcomes", () => {
+    const command = { type: "USE_ARTIFACT_ABILITY", artifactId: "artifact_ruby_of_rlyeh" };
+    expect(gameCommandSchema.parse(command)).toEqual(command);
+    for (const fields of [{ artifactId: "artifact_ttka_halot" }, { sanityCost: 0 }, { amount: 3 }, { playerId: "guest" }, { actionsGained: 99 }]) {
+      expect(gameCommandSchema.safeParse({ ...command, ...fields }).success).toBe(false);
+    }
+    expect(gameCommandSchema.safeParse({ type: "USE_ARTIFACT_ACTION", artifactId: "artifact_ruby_of_rlyeh" }).success).toBe(false);
+  });
   it("accepts Norman target/payment intent and rejects authored prices or identity", () => {
     for (const useSanity of [true, false]) {
       const command = { type: "USE_INVESTIGATOR_ACTION", monsterInstanceId: "monster-1", useSanity };
