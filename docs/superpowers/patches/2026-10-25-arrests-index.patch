@@ -1,0 +1,45 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index dc742aa..704705e 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -0,0 +1 @@
++import { advanceArrests, arrestsId, validateArrestsState, type ArrestsCheckpoint } from "./arrests.js";
+@@ -177,0 +179 @@ export interface PrivateGameState {
++  arrests?: ArrestsCheckpoint;
+@@ -347 +349 @@ export interface GameContent {
+-  mythosCards?: readonly { id: string; color: MythosColor; icons?: readonly { type: string }[]; effect?: { type: "lead_gain_condition"; kind: "blessed" } | { type: "move_omen_counterclockwise_then_advance_doom_for_gates" } | { type: "lead_choose_omen_without_doom" } | { type: "each_investigator_choose_world_fights_back" } | { type: "lead_gain_ally_asset" } | { type: "each_investigator_trade_debt_for_condition" } | { type: "discard_matching_gates_and_advance_doom" } | { type: "doom_two_unless_lead_gains_dark_pact" } | { type: "spawn_monster_on_each_cultist_space" } | { type: "roll_each_investigator_for_bermuda_triangle" } | { type: "group_discard_gate_then_advance_doom_if_nonmatching" } | { type: "torn_asunder" } | { type: "each_investigator_choose_heat_wave" } | { type: "lead_discard_monster_lose_toughness_health" } | { type: "each_investigator_tide_of_despair" } | { type: "each_investigator_with_ally_betrayed" } | { type: "each_investigator_from_bad_to_worse" } | { type: "spawn_two_monsters_on_active_expedition" } | { type: "lead_test_influence_gain_clues" } | { type: "discard_defeated_possessions_then_lead_cursed" } | { type: "each_investigator_burden_of_greed" } | { type: "each_investigator_haunting_nightmares" } | { type: "each_investigator_treacherous_magic" } }[];
++  mythosCards?: readonly { id: string; color: MythosColor; icons?: readonly { type: string }[]; effect?: { type: "lead_gain_condition"; kind: "blessed" } | { type: "move_omen_counterclockwise_then_advance_doom_for_gates" } | { type: "lead_choose_omen_without_doom" } | { type: "each_investigator_choose_world_fights_back" } | { type: "lead_gain_ally_asset" } | { type: "each_investigator_trade_debt_for_condition" } | { type: "discard_matching_gates_and_advance_doom" } | { type: "doom_two_unless_lead_gains_dark_pact" } | { type: "spawn_monster_on_each_cultist_space" } | { type: "roll_each_investigator_for_bermuda_triangle" } | { type: "group_discard_gate_then_advance_doom_if_nonmatching" } | { type: "torn_asunder" } | { type: "each_investigator_choose_heat_wave" } | { type: "lead_discard_monster_lose_toughness_health" } | { type: "each_investigator_tide_of_despair" } | { type: "each_investigator_with_ally_betrayed" } | { type: "each_investigator_from_bad_to_worse" } | { type: "spawn_two_monsters_on_active_expedition" } | { type: "lead_test_influence_gain_clues" } | { type: "discard_defeated_possessions_then_lead_cursed" } | { type: "each_investigator_burden_of_greed" } | { type: "each_investigator_haunting_nightmares" } | { type: "each_investigator_treacherous_magic" } | { type: "each_city_weapon_investigator_arrests" } }[];
+@@ -1389,0 +1392 @@ export function advanceMythosIcon(state: GameState, content: GameContent, contex
++    if (card.effect.type === "each_city_weapon_investigator_arrests") return continueArrests(state, content, context);
+@@ -2084,0 +2088,7 @@ function finishBuyingInformation(previous: GameState, next: GameState, events: G
++function continueArrests(state: GameState, content: GameContent, context?: EngineContext, decision?: PendingDecision, selections?: readonly string[], finishedTest = false): CommandResult {
++  if (!context) return failure("RANDOM_INPUT_REQUIRED", "Arrests requires server randomness.");
++  const result = advanceArrests(state, content, context, beginSkillTest, decision, selections, finishedTest);
++  if (!result.ok || result.state.privateState.arrests || result.state.gameResult) return result;
++  return finishMythosEvent(state, result.state, result.events, content);
++}
++
+@@ -3330 +3340 @@ function beginSkillTest(
+-  if (!createTestRerollDecision(state, test, content, context) && test.continuation !== "spell_cast" && test.continuation !== "rest_asset" && test.continuation !== "mythos_buying_information") events.push(...finishSkillTest(state, test, content, context));
++  if (!createTestRerollDecision(state, test, content, context) && test.continuation !== "spell_cast" && test.continuation !== "rest_asset" && test.continuation !== "mythos_buying_information" && test.continuation !== "mythos_arrests") events.push(...finishSkillTest(state, test, content, context));
+@@ -3336 +3346,5 @@ export function executeCommand(state: GameState, actorPlayerId: string, command:
+-  if (state.activeTest?.continuation === "mythos_buying_information" || state.activeTest?.sourceMythosCardId !== undefined
++  if (state.privateState.arrests || state.activeTest?.continuation === "mythos_arrests" || state.activeTest?.sourceMythosCardId === arrestsId
++    || state.currentMythosCardId === arrestsId && (state.activeTest || state.pendingDecision)) {
++    const invalid = validateArrestsState(state, content);
++    if (invalid) return invalid;
++  } else if (state.activeTest?.continuation === "mythos_buying_information" || state.activeTest?.sourceMythosCardId !== undefined
+@@ -3356,0 +3371,4 @@ export function executeCommand(state: GameState, actorPlayerId: string, command:
++  if (context && (command.type === "ADVANCE_MYTHOS" && state.currentMythosCardId === arrestsId
++    || command.type === "RESOLVE_DECISION" && Boolean(state.privateState.arrests))) {
++    return withExpeditionSetupRandomTransaction(context, () => executeCommandImpl(state, actorPlayerId, command, content, context));
++  }
+@@ -3518,0 +3537 @@ function executeCommandImpl(
++      ...(state.privateState.arrests ? { arrests: structuredClone(state.privateState.arrests) } : {}),
+@@ -4074,0 +4094 @@ function executeCommandImpl(
++    if (decision.continuation === "mythos_arrests") return continueArrests(next, content, context, decision, selections);
+@@ -4295,0 +4316,4 @@ function executeCommandImpl(
++      else if (activeTest.continuation === "mythos_arrests") {
++        const result = continueArrests(next, content, context, undefined, undefined, true);
++        return result.ok ? { ...result, events: [...events, ...result.events] } : result;
++      }

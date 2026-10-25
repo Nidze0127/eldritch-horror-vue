@@ -21,6 +21,7 @@ describe("base-game Mythos cards", () => {
   });
 
   it("types only Mythos texts verified for execution", () => {
+    expect(baseGameMythosCards.find(card => card.id === "mythos_yellow_15")?.effect).toEqual({ type: "each_city_weapon_investigator_arrests" });
     expect(baseGameMythosCards.find(card => card.id === "mythos_green_04")?.effect).toEqual({ type: "lead_gain_condition", kind: "blessed" });
     expect(baseGameMythosCards.find(card => card.id === "mythos_yellow_13")?.effect).toEqual({ type: "move_omen_counterclockwise_then_advance_doom_for_gates" });
     expect(baseGameMythosCards.find(card => card.id === "mythos_yellow_08")?.effect).toEqual({ type: "lead_choose_omen_without_doom" });
@@ -41,7 +42,7 @@ describe("base-game Mythos cards", () => {
     expect(baseGameMythosCards.find(card => card.id === "mythos_yellow_21")?.effect).toEqual({ type: "spawn_two_monsters_on_active_expedition" });
     expect(baseGameMythosCards.find(card => card.id === "mythos_yellow_02")?.effect).toEqual({ type: "each_investigator_haunting_nightmares" });
     expect(baseGameMythosCards.find(card => card.id === "mythos_yellow_01")?.effect).toEqual({ type: "each_investigator_burden_of_greed" });
-    expect(baseGameMythosCards.filter(card => card.effectModelStatus === "typed")).toHaveLength(23);
+    expect(baseGameMythosCards.filter(card => card.effectModelStatus === "typed")).toHaveLength(24);
     expect(baseGameMythosCards.find(card => card.id === "mythos_green_12")?.effect).toEqual({ type: "discard_defeated_possessions_then_lead_cursed" });
     expect(baseGameMythosCards.find(card => card.id === "mythos_green_01")?.effect).toEqual({ type: "lead_test_influence_gain_clues" });
   });

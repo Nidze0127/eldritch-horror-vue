@@ -29,19 +29,38 @@ export function validateBuyingInformation(
   content: GameContent,
   restored = false,
 ): CommandResult | undefined {
+  return validateMythosInfluenceTest(
+    state,
+    content,
+    state.leadInvestigatorId,
+    buyingInformationId,
+    "lead_test_influence_gain_clues",
+    "mythos_buying_information",
+    restored,
+  );
+}
+
+/** Shared ordinary Influence test mechanics; each caller owns its card/seat lifecycle. */
+export function validateMythosInfluenceTest(
+  state: GameState,
+  content: GameContent,
+  playerId: string | undefined,
+  cardId: string,
+  effectType: string,
+  continuation: string,
+  restored = false,
+): CommandResult | undefined {
   const card = content.mythosCards?.find(
     (card) => card.id === state.currentMythosCardId,
   );
-  const player = state.players.find(
-    (player) => player.id === state.leadInvestigatorId,
-  );
+  const player = state.players.find((player) => player.id === playerId);
   if (
     state.phase !== "mythos" ||
     state.gameResult ||
     state.replacementWindow ||
     state.pendingDefeat ||
-    state.currentMythosCardId !== buyingInformationId ||
-    card?.effect?.type !== "lead_test_influence_gain_clues" ||
+    state.currentMythosCardId !== cardId ||
+    card?.effect?.type !== effectType ||
     state.currentMythosIconIndex !== card.icons?.length ||
     !player?.investigatorId ||
     player.defeated ||
@@ -49,7 +68,7 @@ export function validateBuyingInformation(
     !content.investigators[player.investigatorId]?.skills
   )
     return rejected(
-      "Buying Information requires its completed icons and original living Lead.",
+      "The Mythos Influence test requires its completed icons and original living Lead.",
     );
   if (
     !artifactCluesAreValid(state, content) ||
@@ -59,7 +78,7 @@ export function validateBuyingInformation(
       ok: false,
       error: {
         code: "CLUE_CONTENT_MISSING",
-        message: "Buying Information requires conserved physical Clues.",
+        message: "The Mythos Influence test requires conserved physical Clues.",
       },
     };
   }
@@ -173,8 +192,8 @@ export function validateBuyingInformation(
     return rejected("The test reroll source ledger is inconsistent.");
   if (
     !test ||
-    test.continuation !== "mythos_buying_information" ||
-    test.sourceMythosCardId !== buyingInformationId ||
+    test.continuation !== continuation ||
+    test.sourceMythosCardId !== cardId ||
     test.playerId !== player.id ||
     test.skill !== "influence" ||
     test.modifier !== 0 ||
@@ -195,7 +214,7 @@ export function validateBuyingInformation(
     !testRerollDecisionIsValid(state, content)
   )
     return rejected(
-      "The restored Buying Information test or owner choices are inconsistent.",
+      "The restored Mythos Influence test or owner choices are inconsistent.",
     );
   return undefined;
 }
