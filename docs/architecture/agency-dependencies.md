@@ -41,3 +41,7 @@ First close the currently executable inert purchase: reject selection of unsuppo
 After that guard, a genuine gameplay dependency is a live generic-defeat reaction for Wraith after inspecting its actual rule text. Both existing damage callers exclude canonical Wraith, so integrate its reaction in the eventual Agency vertical slice rather than adding an unused helper. A separate deliberate caller expansion would need its own complete design. The Agency slice must bind the physical Monster/source, physical Cursed supply and eligible owner, retain the parent action through JSON/reconnect, and return the token exactly once. Full Agency design must address the rest of the table; this audit does not pre-approve it. No broad awakening/Mystery implementation follows automatically.
 
 Historical dirty index.ts and GameRoom.test.ts remain outside the documentation commit. Verification of this workspace does not prove a clean checkout missing their prerequisite patches. No historical patches are reapplied.
+
+## Purchase guard follow-up
+
+The subsequent live correction now rejects selected Agency before any Loan RNG, payment, Reserve change or paid queue entry; see agency-purchase-guard.md. Earlier inert-purchase observations describe the audited baseline. This is rejection of an unsupported ability, not Agency support. Supported retries and optional Reserve discard remain usable. The complete damage/reaction slice above remains necessary.

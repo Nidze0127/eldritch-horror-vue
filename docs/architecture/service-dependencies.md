@@ -51,3 +51,7 @@ Charter Flight live purchase now has complete private zero/one/two-step movement
 ## Agency damage audit follow-up
 
 See agency-dependencies.md for the subsequent Monster-specific audit. Both existing damage callers exclude Wraith, so neither provides its general-defeat reaction. Agency purchase still falls through to held Assets in direct and mixed paths; the next narrow live correction is rejection before loan/payment/mutation, followed by complete Agency damage/reaction design with actual Monster text evidence. This is not seventh-Service support and does not open General12.
+
+## Agency purchase rejection follow-up
+
+Selected Agency now fails before Loan/payment/Reserve mutation in both direct and mixed purchases; see agency-purchase-guard.md. It remains the unsupported seventh Service. No damage implementation, General12 admission or encounter continuation follows from this guard.

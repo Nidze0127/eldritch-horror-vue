@@ -1,0 +1,6 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index ac9a93c..5f2a4f7 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -4304,0 +4305 @@ function executeCommandImpl(
++      if (assetSelections.includes("asset_agency_quarantine")) return failure("ASSET_CONTENT_MISSING", "Agency Quarantine acquisition is unsupported until its printed Monster damage ability is implemented.");
