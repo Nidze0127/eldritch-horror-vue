@@ -47,3 +47,7 @@ Wireless live purchases now implement the complete printed transfer and uncondit
 ## Charter completion follow-up
 
 Charter Flight live purchase now has complete private zero/one/two-step movement, unconditional discard and paid queue continuation; see charter-gain.md. Six of seven Services have scoped purchase support. Earlier Charter-missing statements are historical. Agency Quarantine remains missing; encounter-origin Service continuation remains separate and General12 stays closed.
+
+## Agency damage audit follow-up
+
+See agency-dependencies.md for the subsequent Monster-specific audit. Both existing damage callers exclude Wraith, so neither provides its general-defeat reaction. Agency purchase still falls through to held Assets in direct and mixed paths; the next narrow live correction is rejection before loan/payment/mutation, followed by complete Agency damage/reaction design with actual Monster text evidence. This is not seventh-Service support and does not open General12.
