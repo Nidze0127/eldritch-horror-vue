@@ -43,9 +43,9 @@ function choose(id?: string) {
     <button v-if="decision.continuation === 'wireless_recipient' || decision.continuation === 'wireless_amount'" @click="choose()">Skip transfer</button>
     <button v-if="decision.continuation === 'sanctuary_condition'" @click="choose()">Keep Conditions</button>
     <button v-if="decision.continuation === 'delivery_recipient' || decision.continuation === 'delivery_items'" @click="choose()">Skip delivery</button>
-    <template v-if="decision.continuation === 'delivery_items' || decision.continuation === 'mythos_burden_greed'">
+    <template v-if="decision.continuation === 'delivery_items' || decision.continuation === 'mythos_burden_greed' || decision.continuation === 'mythos_treacherous_magic'">
       <label v-for="id in decision.optionIds" :key="id"><input v-model="deliverySelection" type="checkbox" :value="id"> {{ decision.optionLabels?.[id] ?? id }}</label>
-      <button @click="confirmDelivery">{{ decision.continuation === 'mythos_burden_greed' ? 'Confirm Item discards' : 'Confirm delivery' }}</button>
+      <button @click="confirmDelivery">{{ decision.continuation === 'mythos_treacherous_magic' ? 'Confirm Spell discards' : decision.continuation === 'mythos_burden_greed' ? 'Confirm Item discards' : 'Confirm delivery' }}</button>
     </template>
     <template v-else>
       <button v-for="id in decision.optionIds" :key="id" @click="choose(id)">{{ decision.optionLabels?.[id] ?? id }}</button>

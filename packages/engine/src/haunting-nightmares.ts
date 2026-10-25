@@ -43,7 +43,7 @@ function options(state: GameState, playerId: string): string[] {
   ];
 }
 /** Validate only the reachable Madness family, without exposing its physical copies. */
-function madnessValid(state: GameState, content: GameContent): boolean {
+export function madnessValid(state: GameState, content: GameContent): boolean {
   const definitions =
     content.conditions?.filter((c) => c.trait === "madness") ?? [];
   if (
