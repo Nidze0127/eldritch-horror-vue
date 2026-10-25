@@ -71,7 +71,7 @@ export const pendingDecisionSchema = z.object({
   minSelections: z.number().int().nonnegative(),
   maxSelections: z.number().int().positive(),
   selectionBudget: z.number().int().nonnegative().optional(),
-  continuation: z.enum(["spell_cast_choice", "test_reroll", "acquire_assets_purchase", "sanctuary_condition", "delivery_recipient", "delivery_items", "wireless_recipient", "wireless_amount", "charter_move", "acquire_assets_discard", "condition_rest_recovery", "witch_doctor_rest", "rest_asset_effect", "mythos_omen_choice", "mythos_world_fights_back", "mythos_debt_trade", "mythos_desperate_times", "mythos_that_which_consumes", "mythos_heat_wave", "mythos_burden_greed", "mythos_nightmares", "mythos_treacherous_magic", "mythos_arrests", "mythos_blood_flows", "mythos_tide_of_despair", "mythos_unexpected_betrayal", "location_encounter_choice", "mythos_damage_prevention", "combat_damage_prevention"]).optional(),
+  continuation: z.enum(["spell_cast_choice", "test_reroll", "acquire_assets_purchase", "sanctuary_condition", "delivery_recipient", "delivery_items", "wireless_recipient", "wireless_amount", "charter_move", "acquire_assets_discard", "condition_rest_recovery", "witch_doctor_rest", "rest_asset_effect", "mythos_omen_choice", "mythos_world_fights_back", "mythos_debt_trade", "mythos_desperate_times", "mythos_that_which_consumes", "mythos_heat_wave", "mythos_burden_greed", "mythos_nightmares", "mythos_treacherous_magic", "mythos_arrests", "mythos_all_for_nothing", "mythos_blood_flows", "mythos_tide_of_despair", "mythos_unexpected_betrayal", "location_encounter_choice", "mythos_damage_prevention", "combat_damage_prevention"]).optional(),
 }).strict().superRefine((decision, context) => {
   if (new Set(decision.optionIds).size !== decision.optionIds.length) {
     context.addIssue({ code: "custom", message: "Decision option IDs must be unique.", path: ["optionIds"] });
@@ -194,6 +194,7 @@ export type GameEvent =
   | { type: "DOOM_RETREATED"; amount: number; doom: number }
   | { type: "NAMED_MONSTER_AMBUSH_RESOLVED"; playerId: string; monsterId: string; successes: number; healthLost: number; defeated: boolean }
   | { type: "MONSTER_DISCARDED"; monsterInstanceId: string; monsterId: string }
+  | { type: "MYTHOS_GROUP_PAYMENT"; playerId: string; cluesSpent: number; sanitySpent: number }
   | { type: "INVESTIGATOR_ACTION_PAID"; playerId: string; cluesSpent: number; sanitySpent: number }
   | { type: "MONSTER_SPAWNED"; monsterInstanceId: string; monsterId: string; locationId: LocationId; spawnLocationId: LocationId }
   | { type: "GATE_OPENED"; gateId: string; locationId: LocationId }

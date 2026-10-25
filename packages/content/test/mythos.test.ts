@@ -42,7 +42,8 @@ describe("base-game Mythos cards", () => {
     expect(baseGameMythosCards.find(card => card.id === "mythos_yellow_21")?.effect).toEqual({ type: "spawn_two_monsters_on_active_expedition" });
     expect(baseGameMythosCards.find(card => card.id === "mythos_yellow_02")?.effect).toEqual({ type: "each_investigator_haunting_nightmares" });
     expect(baseGameMythosCards.find(card => card.id === "mythos_yellow_01")?.effect).toEqual({ type: "each_investigator_burden_of_greed" });
-    expect(baseGameMythosCards.filter(card => card.effectModelStatus === "typed")).toHaveLength(24);
+    expect(baseGameMythosCards.filter(card => card.effectModelStatus === "typed")).toHaveLength(25);
+    expect(baseGameMythosCards.find(card => card.id === "mythos_yellow_12")?.effect).toEqual({ type: "group_pay_clues_or_return_solved_mystery" });
     expect(baseGameMythosCards.find(card => card.id === "mythos_green_12")?.effect).toEqual({ type: "discard_defeated_possessions_then_lead_cursed" });
     expect(baseGameMythosCards.find(card => card.id === "mythos_green_01")?.effect).toEqual({ type: "lead_test_influence_gain_clues" });
   });

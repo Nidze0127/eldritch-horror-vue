@@ -1,5 +1,7 @@
 # Base-game Mythos reference
 
+26 October 2026: All For Nothing now executes its complete group Clue payment / solved Mystery return / no-solved Doom branch; typed texts25/51,26 unsupported. See `docs/architecture/all-for-nothing.md`. Existing unsupported awakening and possession boundaries remain.
+
 ## English scan coverage
 
 Four supplied source sheets contain all 51 base-game Mythos card fronts:
