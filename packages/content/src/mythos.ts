@@ -19,7 +19,7 @@ export interface MythosCardData {
   source: { sheet: string; row: number; column: number };
   verification: "verified_from_scan";
   effectModelStatus: "transcription_pending" | "typed";
-  effect?: { type: "lead_gain_condition"; kind: "blessed" } | { type: "move_omen_counterclockwise_then_advance_doom_for_gates" } | { type: "lead_choose_omen_without_doom" } | { type: "each_investigator_choose_world_fights_back" } | { type: "lead_gain_ally_asset" } | { type: "each_investigator_trade_debt_for_condition" } | { type: "discard_matching_gates_and_advance_doom" } | { type: "doom_two_unless_lead_gains_dark_pact" } | { type: "spawn_monster_on_each_cultist_space" } | { type: "roll_each_investigator_for_bermuda_triangle" } | { type: "group_discard_gate_then_advance_doom_if_nonmatching" } | { type: "torn_asunder" } | { type: "each_investigator_choose_heat_wave" } | { type: "lead_discard_monster_lose_toughness_health" } | { type: "each_investigator_tide_of_despair" } | { type: "each_investigator_with_ally_betrayed" } | { type: "each_investigator_from_bad_to_worse" } | { type: "spawn_two_monsters_on_active_expedition" } | { type: "lead_test_influence_gain_clues" } | { type: "discard_defeated_possessions_then_lead_cursed" };
+  effect?: { type: "lead_gain_condition"; kind: "blessed" } | { type: "move_omen_counterclockwise_then_advance_doom_for_gates" } | { type: "lead_choose_omen_without_doom" } | { type: "each_investigator_choose_world_fights_back" } | { type: "lead_gain_ally_asset" } | { type: "each_investigator_trade_debt_for_condition" } | { type: "discard_matching_gates_and_advance_doom" } | { type: "doom_two_unless_lead_gains_dark_pact" } | { type: "spawn_monster_on_each_cultist_space" } | { type: "roll_each_investigator_for_bermuda_triangle" } | { type: "group_discard_gate_then_advance_doom_if_nonmatching" } | { type: "torn_asunder" } | { type: "each_investigator_choose_heat_wave" } | { type: "lead_discard_monster_lose_toughness_health" } | { type: "each_investigator_tide_of_despair" } | { type: "each_investigator_with_ally_betrayed" } | { type: "each_investigator_from_bad_to_worse" } | { type: "spawn_two_monsters_on_active_expedition" } | { type: "lead_test_influence_gain_clues" } | { type: "discard_defeated_possessions_then_lead_cursed" } | { type: "each_investigator_burden_of_greed" };
 }
 
 const blueTitles = [
@@ -72,7 +72,8 @@ function scanCard(
   source: MythosCardData["source"],
 ): MythosCardData {
   const id = cardId(color, index);
-  const effect = id === "mythos_green_04" ? { type: "lead_gain_condition" as const, kind: "blessed" as const }
+  const effect = id === "mythos_yellow_01" ? { type: "each_investigator_burden_of_greed" as const }
+    : id === "mythos_green_04" ? { type: "lead_gain_condition" as const, kind: "blessed" as const }
     : id === "mythos_green_12" ? { type: "discard_defeated_possessions_then_lead_cursed" as const }
     : id === "mythos_yellow_13" ? { type: "move_omen_counterclockwise_then_advance_doom_for_gates" as const }
       : id === "mythos_yellow_08" ? { type: "lead_choose_omen_without_doom" as const }
@@ -129,6 +130,7 @@ const mythosCardSchema = z.object({
     z.object({ type: z.literal("each_investigator_choose_world_fights_back") }).strict(),
     z.object({ type: z.literal("lead_gain_ally_asset") }).strict(),
     z.object({ type: z.literal("each_investigator_trade_debt_for_condition") }).strict(),
+    z.object({ type: z.literal("each_investigator_burden_of_greed") }).strict(),
     z.object({ type: z.literal("discard_matching_gates_and_advance_doom") }).strict(),
     z.object({ type: z.literal("doom_two_unless_lead_gains_dark_pact") }).strict(),
     z.object({ type: z.literal("spawn_monster_on_each_cultist_space") }).strict(),
@@ -164,6 +166,7 @@ export function validateMythosContent(cards: readonly MythosCardData[]): void {
     if (card.id === "mythos_yellow_08" && card.effect?.type !== "lead_choose_omen_without_doom") throw new Error(`Invalid Mythos effect for ${card.id}.`);
     if (card.id === "mythos_yellow_07" && card.effect?.type !== "each_investigator_choose_world_fights_back") throw new Error(`Invalid Mythos effect for ${card.id}.`);
     if (card.id === "mythos_yellow_05" && card.effect?.type !== "lead_gain_ally_asset") throw new Error(`Invalid Mythos effect for ${card.id}.`);
+    if (card.id === "mythos_yellow_01" && card.effect?.type !== "each_investigator_burden_of_greed") throw new Error(`Invalid Mythos effect for ${card.id}.`);
     if (card.id === "mythos_yellow_06" && card.effect?.type !== "each_investigator_trade_debt_for_condition") throw new Error(`Invalid Mythos effect for ${card.id}.`);
     if (card.id === "mythos_green_14" && card.effect?.type !== "discard_matching_gates_and_advance_doom") throw new Error(`Invalid Mythos effect for ${card.id}.`);
     if (card.id === "mythos_yellow_10" && card.effect?.type !== "doom_two_unless_lead_gains_dark_pact") throw new Error(`Invalid Mythos effect for ${card.id}.`);
@@ -179,7 +182,7 @@ export function validateMythosContent(cards: readonly MythosCardData[]): void {
     if (card.id === "mythos_green_12" && card.effect?.type !== "discard_defeated_possessions_then_lead_cursed") throw new Error(`Invalid Mythos effect for ${card.id}.`);
     if (card.id === "mythos_green_01" && card.effect?.type !== "lead_test_influence_gain_clues") throw new Error(`Invalid Mythos effect for ${card.id}.`);
     if (card.id === "mythos_yellow_21" && card.effect?.type !== "spawn_two_monsters_on_active_expedition") throw new Error(`Invalid Mythos effect for ${card.id}.`);
-    if (!(["mythos_green_12", "mythos_green_01", "mythos_green_03", "mythos_green_04", "mythos_green_08", "mythos_green_11", "mythos_green_14", "mythos_green_16", "mythos_green_18", "mythos_yellow_05", "mythos_yellow_06", "mythos_yellow_07", "mythos_yellow_08", "mythos_yellow_10", "mythos_yellow_13", "mythos_yellow_14", "mythos_yellow_16", "mythos_yellow_17", "mythos_yellow_20", "mythos_yellow_21"].includes(card.id)) && card.effect) throw new Error(`Unexpected Mythos effect transcription for ${card.id}.`);
+    if (!(["mythos_yellow_01", "mythos_green_12", "mythos_green_01", "mythos_green_03", "mythos_green_04", "mythos_green_08", "mythos_green_11", "mythos_green_14", "mythos_green_16", "mythos_green_18", "mythos_yellow_05", "mythos_yellow_06", "mythos_yellow_07", "mythos_yellow_08", "mythos_yellow_10", "mythos_yellow_13", "mythos_yellow_14", "mythos_yellow_16", "mythos_yellow_17", "mythos_yellow_20", "mythos_yellow_21"].includes(card.id)) && card.effect) throw new Error(`Unexpected Mythos effect transcription for ${card.id}.`);
     const colorIndex = Number.parseInt(card.id.slice(`mythos_${card.color}_`.length), 10) - 1;
     if (JSON.stringify(card.icons) !== JSON.stringify(iconsFor(card.color, colorIndex))) {
       throw new Error(`Invalid icon sequence for ${card.id}.`);

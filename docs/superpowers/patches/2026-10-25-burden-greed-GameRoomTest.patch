@@ -1,0 +1,19 @@
+--- a/apps/server/test/GameRoom.test.ts
++++ b/apps/server/test/GameRoom.test.ts
+@@ -1 +1,2 @@
++import { registerBurdenGreedTests } from "./BurdenGreed.test.js";
+ import { registerNoPeaceTests } from "./NoPeace.test.js";
+@@ -100,2 +101,3 @@
+   beforeEach(async () => colyseus.cleanup());
++  registerBurdenGreedTests(() => colyseus);
+   registerNoPeaceTests(() => colyseus);
+@@ -2320,3 +2322,3 @@
+     state.leadInvestigatorId = [...room.state.players.values()][0]!.id;
+-    state.currentMythosCardId = "mythos_yellow_01";
++    state.currentMythosCardId = "mythos_yellow_04";
+     state.currentMythosIconIndex = 3;
+@@ -2329,3 +2331,3 @@
+     assert.equal((await unsupported as { code: string }).code, "MYTHOS_EFFECT_UNSUPPORTED");
+-    assert.equal(room.state.currentMythosCardId, "mythos_yellow_01");
++    assert.equal(room.state.currentMythosCardId, "mythos_yellow_04");
+     assert.equal(room.state.currentMythosIconIndex, 3);

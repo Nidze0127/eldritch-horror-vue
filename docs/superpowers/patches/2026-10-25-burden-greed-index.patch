@@ -1,0 +1,64 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -1 +1,2 @@
++import { advanceBurdenGreed, type BurdenGreedCheckpoint } from "./burden-greed.js";
+ import { resolveNoPeace } from "./no-peace.js";
+@@ -173,2 +174,3 @@
+   heatWaveLoss?: MythosLossCheckpoint;
++  burdenGreed?: BurdenGreedCheckpoint;
+   unexpectedBetrayalLoss?: MythosLossCheckpoint & { allyAssetId: string };
+@@ -340,3 +342,3 @@
+   ancientOnes?: Readonly<Partial<Record<AncientOneId, AncientSetup>>>;
+-  mythosCards?: readonly { id: string; color: MythosColor; icons?: readonly { type: string }[]; effect?: { type: "lead_gain_condition"; kind: "blessed" } | { type: "move_omen_counterclockwise_then_advance_doom_for_gates" } | { type: "lead_choose_omen_without_doom" } | { type: "each_investigator_choose_world_fights_back" } | { type: "lead_gain_ally_asset" } | { type: "each_investigator_trade_debt_for_condition" } | { type: "discard_matching_gates_and_advance_doom" } | { type: "doom_two_unless_lead_gains_dark_pact" } | { type: "spawn_monster_on_each_cultist_space" } | { type: "roll_each_investigator_for_bermuda_triangle" } | { type: "group_discard_gate_then_advance_doom_if_nonmatching" } | { type: "torn_asunder" } | { type: "each_investigator_choose_heat_wave" } | { type: "lead_discard_monster_lose_toughness_health" } | { type: "each_investigator_tide_of_despair" } | { type: "each_investigator_with_ally_betrayed" } | { type: "each_investigator_from_bad_to_worse" } | { type: "spawn_two_monsters_on_active_expedition" } | { type: "lead_test_influence_gain_clues" } | { type: "discard_defeated_possessions_then_lead_cursed" } }[];
++  mythosCards?: readonly { id: string; color: MythosColor; icons?: readonly { type: string }[]; effect?: { type: "lead_gain_condition"; kind: "blessed" } | { type: "move_omen_counterclockwise_then_advance_doom_for_gates" } | { type: "lead_choose_omen_without_doom" } | { type: "each_investigator_choose_world_fights_back" } | { type: "lead_gain_ally_asset" } | { type: "each_investigator_trade_debt_for_condition" } | { type: "discard_matching_gates_and_advance_doom" } | { type: "doom_two_unless_lead_gains_dark_pact" } | { type: "spawn_monster_on_each_cultist_space" } | { type: "roll_each_investigator_for_bermuda_triangle" } | { type: "group_discard_gate_then_advance_doom_if_nonmatching" } | { type: "torn_asunder" } | { type: "each_investigator_choose_heat_wave" } | { type: "lead_discard_monster_lose_toughness_health" } | { type: "each_investigator_tide_of_despair" } | { type: "each_investigator_with_ally_betrayed" } | { type: "each_investigator_from_bad_to_worse" } | { type: "spawn_two_monsters_on_active_expedition" } | { type: "lead_test_influence_gain_clues" } | { type: "discard_defeated_possessions_then_lead_cursed" } | { type: "each_investigator_burden_of_greed" } }[];
+   referenceCards?: readonly { playerCount: number; spawnClues: number; monsterSurge?: number; spawnGates?: number }[];
+@@ -1383,2 +1385,3 @@
+     if (!card.effect || !state.leadInvestigatorId || state.pendingDecision || state.pendingDefeat || state.activeTest) return failure("MYTHOS_EFFECT_UNSUPPORTED", "The revealed card's printed text is not executable yet.");
++    if (card.effect.type === "each_investigator_burden_of_greed") return continueBurdenGreed(state, content, context);
+     if (card.effect.type === "discard_defeated_possessions_then_lead_cursed") {
+@@ -2073,2 +2076,9 @@
+   return finishMythosEvent(previous, next, events, content);
++}
++
++function continueBurdenGreed(state: GameState, content: GameContent, context?: EngineContext, decision?: PendingDecision, selections?: readonly string[]): CommandResult {
++  if (!context) return failure("RANDOM_INPUT_REQUIRED", "Burden of Greed requires server-generated decisions and shuffle input.");
++  const resolved = advanceBurdenGreed(state, content, context, decision, selections);
++  if (!resolved.ok || resolved.state.privateState.burdenGreed || resolved.state.gameResult) return resolved;
++  return finishMythosEvent(state, resolved.state, resolved.events, content);
+ }
+@@ -3487,2 +3497,3 @@
+       ...(state.privateState.usedStatueIds ? { usedStatueIds: [...state.privateState.usedStatueIds] } : {}),
++      ...(state.privateState.burdenGreed ? { burdenGreed: structuredClone(state.privateState.burdenGreed) } : {}),
+       ...(state.privateState.heatWaveLoss ? { heatWaveLoss: structuredClone(state.privateState.heatWaveLoss) } : {}),
+@@ -3560,2 +3571,8 @@
+     }
++    if (next.privateState.burdenGreed) {
++      const continued = continueBurdenGreed(next, content, context);
++      if (!continued.ok) return continued;
++      continued.state.stateVersion = state.stateVersion + 1;
++      return { ...continued, events: [...events, ...continued.events] };
++    }
+     if (next.pendingHeatWave) {
+@@ -4022,4 +4039,6 @@
+     }
++    if (decision.continuation === "mythos_burden_greed") return continueBurdenGreed(next, content, context, decision, selections);
+     if (decision.continuation === "mythos_damage_prevention") {
+       const card = content.mythosCards?.find(candidate => candidate.id === next.currentMythosCardId);
++      const burden = card?.effect?.type === "each_investigator_burden_of_greed";
+       const blood = card?.effect?.type === "lead_discard_monster_lose_toughness_health";
+@@ -4029,7 +4048,7 @@
+       const betrayal = card?.effect?.type === "each_investigator_with_ally_betrayed";
+-      const loss = blood ? next.privateState.bloodFlowsLoss : torn ? next.privateState.tornAsunderLoss : betrayal ? next.privateState.unexpectedBetrayalLoss : heat ? next.privateState.heatWaveLoss : tide ? next.privateState.tideOfDespairLoss : next.privateState.fromBadToWorseLoss;
+-      const lifecycle = blood ? next.privateState.bloodFlowsLoss : torn ? next.pendingMythosDamage : betrayal ? next.pendingUnexpectedBetrayal : heat ? next.pendingHeatWave : tide ? next.pendingTideOfDespair : next.pendingFromBadToWorse;
++      const loss = burden ? next.privateState.burdenGreed?.loss : blood ? next.privateState.bloodFlowsLoss : torn ? next.privateState.tornAsunderLoss : betrayal ? next.privateState.unexpectedBetrayalLoss : heat ? next.privateState.heatWaveLoss : tide ? next.privateState.tideOfDespairLoss : next.privateState.fromBadToWorseLoss;
++      const lifecycle = burden ? next.privateState.burdenGreed : blood ? next.privateState.bloodFlowsLoss : torn ? next.pendingMythosDamage : betrayal ? next.pendingUnexpectedBetrayal : heat ? next.pendingHeatWave : tide ? next.pendingTideOfDespair : next.pendingFromBadToWorse;
+       if (!loss || next.phase !== "mythos" || next.pendingDefeat || !lifecycle
+         || loss.cardId !== next.currentMythosCardId || loss.cardId !== lifecycle.cardId
+-        || (!blood && !torn && !betrayal && !heat && !tide && card?.effect?.type !== "each_investigator_from_bad_to_worse") || next.currentMythosIconIndex !== card?.icons?.length) {
++        || (!burden && !blood && !torn && !betrayal && !heat && !tide && card?.effect?.type !== "each_investigator_from_bad_to_worse") || next.currentMythosIconIndex !== card?.icons?.length) {
+         return failure("MYTHOS_CONTENT_MISSING", "The prevention no longer matches its Mythos loss.");
+@@ -4052,3 +4071,3 @@
+       next.pendingDecision = undefined;
+-      const continued = blood ? continueBloodFlows(next, content, context) : torn ? continueMythosDamage(next, content, context) : betrayal ? continueUnexpectedBetrayal(next, content, context) : heat ? continueHeatWave(next, content, context) : tide ? continueTideOfDespair(next, content, context) : continueFromBadToWorse(next, content, context);
++      const continued = burden ? continueBurdenGreed(next, content, context) : blood ? continueBloodFlows(next, content, context) : torn ? continueMythosDamage(next, content, context) : betrayal ? continueUnexpectedBetrayal(next, content, context) : heat ? continueHeatWave(next, content, context) : tide ? continueTideOfDespair(next, content, context) : continueFromBadToWorse(next, content, context);
+       if (!continued.ok) return continued;
