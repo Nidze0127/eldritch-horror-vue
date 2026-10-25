@@ -39,7 +39,8 @@ describe("base-game Mythos cards", () => {
     expect(baseGameMythosCards.find(card => card.id === "mythos_green_11")?.effect).toEqual({ type: "each_investigator_with_ally_betrayed" });
     expect(baseGameMythosCards.find(card => card.id === "mythos_yellow_17")?.effect).toEqual({ type: "each_investigator_from_bad_to_worse" });
     expect(baseGameMythosCards.find(card => card.id === "mythos_yellow_21")?.effect).toEqual({ type: "spawn_two_monsters_on_active_expedition" });
-    expect(baseGameMythosCards.filter(card => card.effectModelStatus === "typed")).toHaveLength(18);
+    expect(baseGameMythosCards.filter(card => card.effectModelStatus === "typed")).toHaveLength(19);
+    expect(baseGameMythosCards.find(card => card.id === "mythos_green_01")?.effect).toEqual({ type: "lead_test_influence_gain_clues" });
   });
 
   it("records the printed left-to-right icon sequence and blue-card token operands", () => {

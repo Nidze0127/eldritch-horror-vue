@@ -114,7 +114,8 @@ export interface ActiveTest {
   successThreshold: number;
   /** Physical Asset reroll sources already consumed for this test. */
   usedRerollAssetIds?: string[];
-  continuation: "spell_cast" | "acquire_assets" | "condition_action" | "condition_reckoning" | "location_encounter" | "artifact_action" | "rest_asset";
+  continuation: "spell_cast" | "acquire_assets" | "condition_action" | "condition_reckoning" | "location_encounter" | "artifact_action" | "rest_asset" | "mythos_buying_information";
+  sourceMythosCardId?: string;
   sourceArtifactId?: string;
   sourceConditionId?: string;
   sourceEncounterCardId?: string;
