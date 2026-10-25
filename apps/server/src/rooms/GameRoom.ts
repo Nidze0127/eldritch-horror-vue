@@ -245,7 +245,7 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
       otherWorldDiscardIds: JSON.parse(this.state.otherWorldDiscardIds) as string[],
       researchDiscardIds: JSON.parse(this.state.researchDiscardIds) as string[],
       locationDiscardIdsByDeck: JSON.parse(this.state.locationDiscardIdsByDeck) as GameState["locationDiscardIdsByDeck"],
-      ...JSON.parse(this.state.investigatorLifecycle) as Pick<GameState, "pendingDefeat" | "pendingMythosDamage" | "pendingFromBadToWorse" | "pendingHeatWave" | "pendingTideOfDespair" | "pendingUnexpectedBetrayal" | "defeatedInvestigators" | "replacementWindow" | "awakened">,
+      ...JSON.parse(this.state.investigatorLifecycle) as Pick<GameState, "pendingDefeat" | "pendingMythosDamage" | "pendingFromBadToWorse" | "pendingHeatWave" | "pendingTideOfDespair" | "pendingUnexpectedBetrayal" | "defeatedInvestigators" | "boxedInvestigatorIds" | "replacementWindow" | "awakened">,
       doom: this.state.doom,
       omen: this.state.omen,
       greenOmenTokens: this.state.greenOmenTokens,
@@ -362,7 +362,7 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
     if(castingInvalid) throw new Error(`Spell casting restoration rejected: ${castingInvalid}`);
     const publicState = projectPublicState(engineState);
     if (engineState.phase !== "lobby") this.autoDispose = false;
-    this.state.investigatorLifecycle = JSON.stringify({ pendingDefeat: engineState.pendingDefeat, pendingMythosDamage: engineState.pendingMythosDamage, pendingFromBadToWorse: engineState.pendingFromBadToWorse, pendingHeatWave: engineState.pendingHeatWave, pendingTideOfDespair: engineState.pendingTideOfDespair, pendingUnexpectedBetrayal: engineState.pendingUnexpectedBetrayal, defeatedInvestigators: publicState.defeatedInvestigators, replacementWindow: engineState.replacementWindow, awakened: engineState.awakened });
+    this.state.investigatorLifecycle = JSON.stringify({ pendingDefeat: engineState.pendingDefeat, pendingMythosDamage: engineState.pendingMythosDamage, pendingFromBadToWorse: engineState.pendingFromBadToWorse, pendingHeatWave: engineState.pendingHeatWave, pendingTideOfDespair: engineState.pendingTideOfDespair, pendingUnexpectedBetrayal: engineState.pendingUnexpectedBetrayal, defeatedInvestigators: publicState.defeatedInvestigators, boxedInvestigatorIds: engineState.boxedInvestigatorIds, replacementWindow: engineState.replacementWindow, awakened: engineState.awakened });
     this.state.doom = engineState.doom ?? 0;
     this.state.activeExpeditionLocationId = engineState.activeExpeditionLocationId ?? "";
     this.state.expeditionDiscardIds = JSON.stringify(engineState.expeditionDiscardIds ?? []);

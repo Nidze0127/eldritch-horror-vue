@@ -8,7 +8,7 @@ const city = ref('')
 const cause = ref<'health' | 'sanity'>('health')
 const lead = ref('')
 const survivors = computed(() => game.players.value.filter(p => !p.defeated && !p.eliminated))
-const available = computed(() => baseGameInvestigators.filter(i => !game.players.value.some(p => p.investigatorId === i.id) && !game.investigatorLifecycle.value.defeatedInvestigators?.some(p => p.investigatorId === i.id)))
+const available = computed(() => baseGameInvestigators.filter(i => !game.players.value.some(p => p.investigatorId === i.id) && !game.investigatorLifecycle.value.defeatedInvestigators?.some(p => p.investigatorId === i.id) && !game.investigatorLifecycle.value.boxedInvestigatorIds?.includes(i.id)))
 watch(defeat, value => { city.value = value?.cityIds[0] ?? ''; cause.value = value?.causes[0] ?? 'health'; lead.value = survivors.value[0]?.id ?? '' }, { immediate: true })
 </script>
 <template>

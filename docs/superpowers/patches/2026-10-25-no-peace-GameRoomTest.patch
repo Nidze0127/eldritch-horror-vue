@@ -1,0 +1,9 @@
+--- a/apps/server/test/GameRoom.test.ts
++++ b/apps/server/test/GameRoom.test.ts
+@@ -1 +1,2 @@
++import { registerNoPeaceTests } from "./NoPeace.test.js";
+ import { registerBuyingInformationTests } from "./BuyingInformation.test.js";
+@@ -99,2 +100,3 @@
+   beforeEach(async () => colyseus.cleanup());
++  registerNoPeaceTests(() => colyseus);
+   registerBuyingInformationTests(() => colyseus);
