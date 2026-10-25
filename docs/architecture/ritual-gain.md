@@ -7,3 +7,5 @@ General12 City scan confirms Service Reserve/deck rewards, but this encounter re
 Evidence: ritual-gain.test.ts; real two-peer RitualGain.test.ts restores JSON, reconnects owner, rejects guest/injection/replay and checks public Doom/discard with private deck. Spec/ledger: docs/superpowers/{specs/2026-10-24-ritual-gain-design.md,plans/2026-10-24-ritual-gain.md}.
 
 Dirty index.ts/GameRoom.test.ts foundations remain outside scoped commit. Own already-applied zero-context patches are recorded under docs/superpowers/patches/2026-10-24-ritual-gain-*.patch; never apply twice. Checks validate the combined workspace.
+
+Current dependency correction (25 October 2026): Charter Flight, Wireless Report and Agency Quarantine still have no executable on-gain descriptors and are currently acquired as inert holdings. General12 requires these three complete abilities as well as an encounter-origin Service continuation. Delivery/Sanctuary purchases are complete within their documented scope. See docs/architecture/service-dependencies.md for the verified seven-Service inventory and next Wireless Report slice; older prerequisite statements above describe their historical iteration.

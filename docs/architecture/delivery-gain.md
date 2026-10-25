@@ -11,3 +11,5 @@ General12 encounter Service rewards remain closed: this iteration implements onl
 Verification applies to the combined dirty workspace. Historical prerequisite patches are already applied. The two dirty originals remain outside this commit; exact current-iteration source deltas are saved as already-applied patches, never apply twice.
 
 Network decision input remains bounded at54 options; per-decision option membership and selection counts remain authoritative. This permits the complete33-Item base-game transfer, covered by a real room regression, while rejecting malformed oversized input.
+
+Current dependency correction (25 October 2026): Charter Flight, Wireless Report and Agency Quarantine still have no executable on-gain descriptors and are currently acquired as inert holdings. General12 requires these three complete abilities as well as an encounter-origin Service continuation. Delivery/Sanctuary purchases are complete within their documented scope. See docs/architecture/service-dependencies.md for the verified seven-Service inventory and next Wireless Report slice; older prerequisite statements above describe their historical iteration.

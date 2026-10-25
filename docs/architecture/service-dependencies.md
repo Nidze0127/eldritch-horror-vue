@@ -1,0 +1,41 @@
+# Service acquisition dependency inventory
+
+Status: audit only, 25 October 2026. General12 City remains closed. The previous handoff that all printed Service abilities are complete was incorrect. Four of seven canonical Services have scoped purchase implementations; the other three are currently acquired as inert holdings. This document does not fix or admit them.
+
+## Verified fronts and canonical content
+
+Author viewed apps/web/public/cards/encounters/general/12.webp: successful Influence grants one Service from Reserve OR one random Service from the deck. The card does not limit that reward to the four currently executable Services. SHA256115358cc3d69f05b2783aaeca633dd8712293d2188ec748602869a9cb8202dc9.
+
+| Canonical ID | Printed immediate on-gain effect | Current live purchase support |
+| --- | --- | --- |
+| asset_private_care | Recover all Health and Sanity; discard | Executed in direct purchase and paid queue |
+| asset_silver_twilight_ritual | Retreat Doom1; discard | Executed with unawakened/Doom validation |
+| asset_sanctuary | May discard one Condition; discard Service | Owner-private paid queue, optional choice |
+| asset_delivery_service | Give any number of Item possessions to one other investigator on any space; discard | Owner-private recipient/Item queue |
+| asset_wireless_report | Give any number of Clues to one other investigator on any space; discard | Missing; engineEffects[] |
+| asset_charter_flight | Move up to two spaces; discard | Missing; engineEffects[] |
+| asset_agency_quarantine | Choose a space; each Monster there loses4 Health; discard | Missing; engineEffects[] |
+
+Missing fronts viewed directly: wireless_report.webp SHA256decd5843d62c9afc4bf763b2b236654e1ec42f8d2e20a76814c57620886037a9; charter_flight.webp SHA2568256d49c362bc4594ca10e54b332596047f5826c8dc578b2e59632407bfc5bea; agency_quarantine.webp SHA256fde035aae5dae476cdb3e4c910195e9e287262919345f4ebeb51aed272e03393. Generated effectText agrees with these fronts. Empty descriptors are not executable support.
+
+## Actual caller boundaries
+
+index.ts acquire_assets_purchase has two paths. A selection containing Sanctuary or Delivery enters advanceSanctuaryPurchase; otherwise its direct loop handles Ritual and Private Care. Both paths place any other selected Asset into the player's holdings. sanctuary-gain.ts has the same fallback. Consequently Charter, Wireless and Agency have neither effect nor unconditional printed discard, including when mixed with Sanctuary/Delivery.
+
+Scratch probe .superpowers/service-dependencies/probe.ts reproduces each direct purchase through public executeCommand with conserved canonical Assets and deterministic successful Influence. Each succeeds, leaves the Service held, opens no decision and consumes the action. Wireless has no held Clues and Agency no Monsters in this fixture: even a zero-benefit gain must discard the Service. Charter has no movement graph in this minimal fixture; absence of discard still proves incomplete execution. This is a known gap, not evidence of a completed ability. No production code or tests were changed by this audit.
+
+General12 is blocked independently at encounter-instructions.ts asset parsing (only Item/Weapon) and encounter-item-rewards.ts terminal reward validation. index.ts's encounter queue delegates Reserve selection/deck search to gainEncounterItem. That helper does not execute on-gain Services. Extending its trait union or filtering rewards to the four supported IDs would violate the actual printed reward.
+
+The paid checkpoint also cannot simply be reused in an encounter: purchaseResume validators require action phase, actionsRemaining and activePlayer; finish handlers call completeAction. An encounter must retain its original card/seat/queue, source origin, physical card outside supply while paused, and once-only encounter completion instead. These are additional dependencies after missing Service abilities, not the only gap.
+
+## Next smallest live prerequisite: Wireless Report purchase
+
+Recommended next iteration is complete Wireless acquisition through BOTH purchase paths, including mixed paid queue order. This is narrower than Charter's movement timing or Agency's multi-Monster damage/trophy/physical-return integration, and builds on live Delivery decisions and existing physical Clue transfer.
+
+Use a private source-bound recipient then bounded amount choice (zero through held count); any number means an amount of fungible Clues, not selectable hidden face IDs. Give to one other living investigator on any space; no co-location, recipient consent or Trade action. Zero delivery/no eligible recipient still discards the source exactly once. Public player counts and private held:<playerId> physical token arrays must transfer together without RNG or reveal of face IDs. Retain exact physical source, amount/count bindings, recipients, paid pending cards, turn/action state and JSON continuation; revalidate even decline. No gain rewards, pool draw, extra action charge or replay on transfer.
+
+index.ts transferHeldClues already moves physical tokens for accepted Trade. ANSWER_TRADE separately adjusts public counts. That helper alone does not provide Wireless's private decision, source validation, conservation or completion. Its legacy no-physical-pool fallback is not proof of physical correctness. A future implementation should test physical inventories explicitly, shortage/duplicate/tampered bindings, zero and all Clues, remote/defeated recipients, JSON reconnect, ownership/privacy, mixed Services, depleted Asset recycle/refill and shuffle rollback. Reuse or extract only helpers actually called by this live slice; no unused primitive.
+
+After Wireless: complete Charter Flight and Agency Quarantine in separately verified live slices. Then design the encounter-origin Service continuation for every possible reward, Reserve selection/refill versus random-deck search, private physical pending sources, JSON restore and once-only encounter advancement. No Service whitelist, Other World/awakening expansion or family readiness promotion follows from this audit. Cthulhu work is not reopened.
+
+Verification covers the existing combined dirty workspace, not a clean checkout missing historical prerequisite patches. No historical patch is reapplied or staged here.
