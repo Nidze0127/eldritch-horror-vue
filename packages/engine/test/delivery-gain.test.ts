@@ -1,0 +1,42 @@
+import { expect, it } from "vitest";
+import { baseGameAssets } from "../../content/src/assets.js";
+import { baseGameArtifacts } from "../../content/src/artifacts.js";
+import { baseGameConditions } from "../../content/src/conditions.js";
+import { createLobby, createDeterministicEngineContext, executeCommand, projectStateForPlayer, type GameContent, type GameState } from "../src/index.js";
+const delivery = "asset_delivery_service", statue = "artifact_grotesque_statue", ruby = "artifact_ruby_of_rlyeh";
+const content: GameContent = {assets:baseGameAssets, artifacts:baseGameArtifacts, conditions:baseGameConditions, investigators:{akachi_onyele:{startingLocationId:"arkham",health:5,sanity:7,skills:{influence:3},startingAssetIds:[]}},map:{adjacentLocationIds:{},routes:[],locationTypes:{arkham:"city",rome:"city"}},mysteryIdsByAncientOne:{},mysteryTargetsById:{}};
+const context=()=>({...createDeterministicEngineContext({dice:[6,6,6],tokenIndexes:[0]}),createId:(()=>{let id=0;return()=>`delivery-${++id}`;})(),shuffle:<T>(ids:readonly T[])=>[...ids].reverse()});
+function fixture(items=["asset_whiskey","asset_bandages"], artifacts=[statue,ruby]) {
+ const s=createLobby(["host","guest","third"]);s.phase="action";s.activePlayerId="host";s.actionsRemaining=2;s.ancientOneId="cthulhu";s.doom=12;
+ Object.assign(s.players[0]!,{investigatorId:"akachi_onyele",locationId:"arkham",health:5,maxHealth:5,sanity:7,maxSanity:7,assetIds:items,artifactIds:artifacts,conditionIds:["condition_debt_01"]});
+ Object.assign(s.players[1]!,{investigatorId:"akachi_onyele",locationId:"rome",artifactIds:[]});s.players[2]!.defeated=true;
+ s.reserveAssetIds=[delivery,"asset_sanctuary","asset_axe","asset_private_care"];
+ s.privateState.deckOrderById.assets=baseGameAssets.filter(a=>!s.reserveAssetIds.includes(a.id)&&!items.includes(a.id)).map(a=>a.id);
+ s.privateState.deckOrderById.artifacts=baseGameArtifacts.filter(a=>!artifacts.includes(a.id)).map(a=>a.id);s.artifactDiscardIds=[];
+ for(const c of baseGameConditions)if(c.id!=="condition_debt_01")(s.privateState.tokenPoolById[`condition:${c.kind}`]??=[]).push(c.id);
+ return s;
+}
+function resolve(s:GameState, selections:string[],who="host",ctx=context(),catalog=content){return executeCommand(s,who,{type:"RESOLVE_DECISION",decisionId:s.pendingDecision?.id ?? "stale",selectedOptionIds:selections},catalog,ctx);}
+function buy(s=fixture(), selections=[delivery]){const ctx=context();const a=executeCommand(s,"host",{type:"ACQUIRE_ASSETS"},content,ctx);if(!a.ok)throw Error(a.error.message);const b=resolve(a.state,selections,"host",ctx);if(!b.ok)throw Error(b.error.message);return b.state;}
+function recipient(s=buy()){expect(s.pendingDecision?.continuation).toBe("delivery_recipient");const r=resolve(s,["guest"]);expect(r.ok).toBe(true);if(!r.ok)throw Error(r.error.message);return r.state;}
+it("transcribes the exact printed complete effect",()=>expect(baseGameAssets.find(a=>a.id===delivery)!.engineEffects).toEqual([{type:"on_gain_give_items_and_discard"}]));
+it("gives multiple mixed Items to one remote investigator without replaying deck rewards or resetting ledgers",()=>{
+ const s=fixture();s.privateState.usedStatueIds=[statue];s.usedArtifactActionIds=[ruby];const paused=recipient(buy(s));expect(paused.pendingDecision?.optionIds).toEqual(["asset_whiskey","asset_bandages",statue,ruby]);
+ const r=resolve(JSON.parse(JSON.stringify(paused)) as GameState,["asset_whiskey",statue,ruby]);expect(r.ok).toBe(true);if(!r.ok)return;
+ expect(r.state.players[0]!.assetIds).toEqual(["asset_bandages"]);expect(r.state.players[1]!.assetIds).toEqual(["asset_whiskey"]);expect(r.state.players[1]!.artifactIds).toEqual([statue,ruby]);expect(r.state.players[1]!.clues).toBe(0);
+ expect(r.state.privateState.usedStatueIds).toEqual([statue]);expect(r.state.usedArtifactActionIds).toEqual([ruby]);expect(r.state.actionsRemaining).toBe(1);expect(r.state.performedActions).toEqual(["acquire_assets"]);expect(r.state.assetDiscardIds).toContain(delivery);expect(r.state.privateState.purchaseGain).toBeUndefined();expect(r.state.reserveAssetIds).toHaveLength(4);
+ expect(resolve(r.state,[]).ok).toBe(false);
+});
+it.each(["recipient","items"])("zero delivery at %s still discards and completes once",stage=>{const p=stage==="items"?recipient():buy();const r=resolve(p,[]);expect(r.ok).toBe(true);if(r.ok){expect(r.state.players[0]!.assetIds).toEqual(["asset_whiskey","asset_bandages"]);expect(r.state.assetDiscardIds).toContain(delivery);expect(r.state.actionsRemaining).toBe(1);}});
+it.each(["no-items","no-recipient"])("skips unreachable choice with %s",kind=>{const s=kind==="no-items"?fixture([],[]):fixture();if(kind==="no-recipient")s.players[1]!.eliminated=true;const p=buy(s);expect(p.pendingDecision).toBeUndefined();expect(p.actionsRemaining).toBe(1);expect(p.assetDiscardIds).toContain(delivery);});
+it("excludes non-Item possessions and unavailable recipients",()=>{const s=fixture(["asset_puzzle_box","asset_urban_guide","asset_whiskey"],[]);const p=buy(s);expect(p.pendingDecision?.optionIds).toEqual(["guest"]);expect(recipient(p).pendingDecision?.optionIds).toEqual(["asset_whiskey"]);});
+it("keeps paid queue private and rejects guest, self and injected options",()=>{const p=buy();expect(JSON.stringify(projectStateForPlayer(p,"host"))).not.toContain("purchaseGain");expect(projectStateForPlayer(p,"guest").pendingDecision).not.toHaveProperty("optionIds");expect(resolve(p,[],"guest")).toMatchObject({ok:false,error:{code:"NOT_DECISION_OWNER"}});expect(resolve(p,["host"]).ok).toBe(false);const q=recipient(p);expect(resolve(q,["condition_debt_01"]).ok).toBe(false);expect(resolve(q,["asset_whiskey","asset_whiskey"]).ok).toBe(false);});
+it.each([true,false])("rejects stale source/physical holdings/recipient/checkpoint/catalog even on decline=%s",decline=>{
+ const changes:((s:GameState)=>void)[]=[s=>s.players[1]!.defeated=true,s=>s.players[1]!.locationId=undefined,s=>s.players[0]!.assetIds.push(delivery),s=>s.privateState.deckOrderById.assets!.push("asset_whiskey"),s=>s.privateState.deckOrderById.artifacts!.push(statue),s=>s.players[0]!.assetIds=[],s=>s.turnNumber++,s=>s.actionsRemaining--,s=>s.activePlayerId="guest",s=>s.phase="encounter"];
+ for(const change of changes){const p=recipient();change(p);const before=structuredClone(p);expect(resolve(p,decline?[]:["asset_whiskey"]).ok).toBe(false);expect(p).toEqual(before);}
+ const p=recipient();expect(resolve(p,decline?[]:["asset_whiskey"],"host",context(),{...content,assets:content.assets.map(a=>a.id===delivery?{...a,engineEffects:[]}:a)}).ok).toBe(false);
+});
+it.each([true,false])("preserves Sanctuary and Delivery gain order deliveryFirst=%s",first=>{const p=buy(fixture(),first?[delivery,"asset_sanctuary"]:["asset_sanctuary",delivery]);let q=p;if(!first){const r=resolve(q,[]);expect(r.ok).toBe(true);if(!r.ok)return;q=r.state;}q=recipient(q);const transfer=resolve(q,["asset_whiskey"]);expect(transfer.ok).toBe(true);if(!transfer.ok)return;q=transfer.state;if(first){expect(q.actionsRemaining).toBe(2);expect(q.pendingDecision?.continuation).toBe("sanctuary_condition");const r=resolve(q,[]);expect(r.ok).toBe(true);if(!r.ok)return;q=r.state;}expect(q.actionsRemaining).toBe(1);expect(q.players[1]!.assetIds).toContain("asset_whiskey");expect(q.assetDiscardIds).toEqual(first?[delivery,"asset_sanctuary"]:["asset_sanctuary",delivery]);});
+it.each([true,false])("offers only earlier paid Item gains earlier=%s",earlier=>{const p=buy(fixture([],[]),earlier?["asset_axe",delivery]:[delivery,"asset_axe"]);if(earlier)expect(recipient(p).pendingDecision?.optionIds).toEqual(["asset_axe"]);else{expect(p.pendingDecision).toBeUndefined();expect(p.players[0]!.assetIds).toEqual(["asset_axe"]);expect(p.actionsRemaining).toBe(1);}});
+it("rejects stale Reserve source before charging a purchase",()=>{const s=fixture(),ctx=context();const a=executeCommand(s,"host",{type:"ACQUIRE_ASSETS"},content,ctx);if(!a.ok)throw Error(a.error.message);a.state.reserveAssetIds=a.state.reserveAssetIds.filter(id=>id!==delivery);a.state.players[1]!.assetIds.push(delivery);expect(resolve(a.state,[delivery],"host",ctx).ok).toBe(false);});
+it("rolls back delivery and source discard when immediate recycling fails",()=>{const s=fixture();s.players[2]!.assetIds=s.privateState.deckOrderById.assets!.splice(0);s.assetDiscardIds=[s.players[2]!.assetIds.pop()!];const p=recipient(buy(s));const before=structuredClone(p);const r=resolve(p,["asset_whiskey"],"host",{...context(),shuffle:()=>[]});expect(r.ok).toBe(false);expect(p).toEqual(before);});

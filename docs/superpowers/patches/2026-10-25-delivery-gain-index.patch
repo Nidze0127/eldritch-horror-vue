@@ -1,0 +1,30 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -0,0 +1 @@
++import { deliveryId, exactDelivery, deliveryResumeValid, finishDelivery } from "./delivery-gain.js";
+@@ -302,0 +304 @@
++  | { type: "on_gain_give_items_and_discard" }
+@@ -3448 +3450 @@
+-  if (state.privateState.purchaseGain && (command.type !== "RESOLVE_DECISION" || state.pendingDecision?.continuation !== "sanctuary_condition")) return failure("DECISION_PENDING", "Finish the paid Sanctuary purchase first.");
++  if (state.privateState.purchaseGain && (command.type !== "RESOLVE_DECISION" || !["sanctuary_condition", "delivery_recipient", "delivery_items"].includes(state.pendingDecision?.continuation ?? ""))) return failure("DECISION_PENDING", "Finish the paid Service purchase first.");
+@@ -4260,0 +4263,11 @@
++    if (decision.continuation === "delivery_recipient" || decision.continuation === "delivery_items") {
++      if (!deliveryResumeValid(next, content)) return failure("ASSET_CONTENT_MISSING", "Delivery Service is no longer bound to its paid source, recipient and Items.");
++      if (decision.continuation === "delivery_recipient" && selections.length && !context) return failure("RANDOM_INPUT_REQUIRED", "Delivery requires a deterministic decision ID.");
++      const events: GameEvent[] = [{type:"DECISION_RESOLVED",decisionId:decision.id,playerId:actorPlayerId,selectedOptionIds:[...selections]}];
++      if (!finishDelivery(next, selections, context, events)) return success(next, events);
++      if (!next.privateState.deckOrderById.assets!.length && (!context || !recycleEncounterAssets(next, context))) return failure("RANDOM_INPUT_REQUIRED", "Delivery recycling requires valid shuffle input.");
++      const error = advanceSanctuaryPurchase(next, content, context, events);
++      if (error) return failure("ASSET_CONTENT_MISSING", error);
++      if (!next.privateState.purchaseGain) completeAction(next, actorIndex, "acquire_assets", events);
++      return success(next, events);
++    }
+@@ -4273,0 +4287 @@
++      const gainsDelivery = assetSelections.includes(deliveryId);
+@@ -4275 +4289,2 @@
+-      if (gainsSanctuary && (next.phase !== "action" || next.activePlayerId !== actorPlayerId || next.actionsRemaining < 1 || next.privateState.purchaseGain || assetSelections.some(id => !next.reserveAssetIds.includes(id)) || !purchaseSupplyValid(next, content, []))) return failure("ASSET_CONTENT_MISSING", "Sanctuary purchase supply is inconsistent.");
++      if (gainsDelivery && !exactDelivery(content)) return failure("ASSET_CONTENT_MISSING", "Delivery Service printed source is inconsistent.");
++      if ((gainsSanctuary || gainsDelivery) && (next.phase !== "action" || next.activePlayerId !== actorPlayerId || next.actionsRemaining < 1 || next.privateState.purchaseGain || assetSelections.some(id => !next.reserveAssetIds.includes(id)) || !purchaseSupplyValid(next, content, []))) return failure("ASSET_CONTENT_MISSING", "Sanctuary purchase supply is inconsistent.");
+@@ -4317 +4332 @@
+-      if (gainsSanctuary) {
++      if (gainsSanctuary || gainsDelivery) {

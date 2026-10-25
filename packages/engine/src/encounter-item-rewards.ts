@@ -24,7 +24,7 @@ export function validateItemRewards(state: GameState, nodes: readonly LocationEn
   const physical = [...(deck ?? []), ...state.reserveAssetIds, ...state.assetDiscardIds, ...state.players.flatMap(player => player.assetIds), ...(state.defeatedInvestigators ?? []).flatMap(sheet => sheet.assetIds)];
   if (!deck || new Set(catalog).size !== catalog.length || physical.length !== catalog.length
     || new Set(physical).size !== physical.length || physical.some(id => !catalog.includes(id))
-    || content.assets.some(card => !card.traits?.length || (card.traits.includes("item") || card.traits.includes("weapon")) && card.engineEffects.some(effect => effect.type === "on_gain_discard_condition_and_discard" || effect.type === "on_gain_recover_all_and_discard" || effect.type === "on_gain_retreat_doom_and_discard"))) return "Item reward catalog or physical supply is inconsistent.";
+    || content.assets.some(card => !card.traits?.length || (card.traits.includes("item") || card.traits.includes("weapon")) && card.engineEffects.some(effect => effect.type === "on_gain_give_items_and_discard" || effect.type === "on_gain_discard_condition_and_discard" || effect.type === "on_gain_recover_all_and_discard" || effect.type === "on_gain_retreat_doom_and_discard"))) return "Item reward catalog or physical supply is inconsistent.";
   return undefined;
 }
 

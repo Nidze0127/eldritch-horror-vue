@@ -1,3 +1,4 @@
+import { deliveryId, advanceDelivery, type DeliveryCheckpoint } from "./delivery-gain.js";
 import type { GameEvent } from "@eldritch/protocol";
 import type { EngineContext, GameContent, GameState } from "./index.js";
 import { publicConditionId } from "./conditions.js";
@@ -11,6 +12,7 @@ export interface PurchaseGainCheckpoint {
   remainingAssetIds: string[];
   activeAssetId?: string;
   decisionId?: string;
+  delivery?: DeliveryCheckpoint;
   conditionBindings?: Record<string, string>;
 }
 function exactSanctuary(content: GameContent): boolean {
@@ -68,7 +70,11 @@ export function advanceSanctuaryPurchase(state: GameState, content: GameContent,
   while (q.remainingAssetIds.length) {
     const id = q.remainingAssetIds.shift()!, asset = content.assets.find(a => a.id === id)!;
     events.push({type:"ASSET_GAINED",playerId:q.playerId,assetId:id,source:"reserve"});
-    if (id === sanctuaryId) {
+    if (id === deliveryId) {
+      const error = advanceDelivery(state, content, context);
+      if (error) return error;
+      if (state.pendingDecision) return undefined;
+    } else if (id === sanctuaryId) {
       q.activeAssetId = id;
       const bindings = conditionBindings(state,content,q.playerId);
       if (!bindings) return "The held Conditions are inconsistent.";

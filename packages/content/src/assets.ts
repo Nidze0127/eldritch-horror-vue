@@ -23,6 +23,7 @@ export type AssetEngineEffect =
   | { type: "rest_recover_additional_sanity"; amount: 1 }
   | { type: "rest_health_or_discard_cursed"; amount: 1 }
   | { type: "rest_test_gain_artifact"; skill: "observation"; modifier: -2 }
+  | { type: "on_gain_give_items_and_discard" }
   | { type: "on_gain_discard_condition_and_discard" }
   | { type: "on_gain_recover_all_and_discard" }
   | { type: "on_gain_retreat_doom_and_discard"; amount: 1 };
@@ -54,6 +55,7 @@ const engineEffectsByAssetId: Readonly<Partial<Record<AssetId, readonly AssetEng
   asset_king_james_bible: [{ type: "rest_recover_additional_sanity", amount: 1 }],
   asset_witch_doctor: [{ type: "rest_health_or_discard_cursed", amount: 1 }],
   asset_puzzle_box: [{ type: "rest_test_gain_artifact", skill: "observation", modifier: -2 }],
+  asset_delivery_service: [{ type: "on_gain_give_items_and_discard" }],
   asset_sanctuary: [{ type: "on_gain_discard_condition_and_discard" }],
   asset_private_care: [{ type: "on_gain_recover_all_and_discard" }],
   asset_silver_twilight_ritual: [{ type: "on_gain_retreat_doom_and_discard", amount: 1 }],
@@ -103,6 +105,7 @@ const assetSchema = z.object({
     z.object({ type: z.literal("rest_recover_additional_sanity"), amount: z.literal(1) }).strict(),
     z.object({ type: z.literal("rest_health_or_discard_cursed"), amount: z.literal(1) }).strict(),
     z.object({ type: z.literal("rest_test_gain_artifact"), skill: z.literal("observation"), modifier: z.literal(-2) }).strict(),
+    z.object({ type: z.literal("on_gain_give_items_and_discard") }).strict(),
     z.object({ type: z.literal("on_gain_discard_condition_and_discard") }).strict(),
     z.object({ type: z.literal("on_gain_recover_all_and_discard") }).strict(),
     z.object({ type: z.literal("on_gain_retreat_doom_and_discard"), amount: z.literal(1) }).strict(),

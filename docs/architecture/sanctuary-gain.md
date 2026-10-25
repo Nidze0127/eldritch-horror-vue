@@ -1,6 +1,6 @@
 # Sanctuary Acquire Assets
 
-Sanctuary's printed on-gain ability is executable for Acquire Assets purchases. The scan was viewed directly: optional discard of one held Condition, then unconditional Sanctuary discard. The descriptor is accepted only with the exact canonical physical Service definition. General12 Service encounters remain closed; Delivery Service is still separate.
+Sanctuary's printed on-gain ability is executable for Acquire Assets purchases. The scan was viewed directly: optional discard of one held Condition, then unconditional Sanctuary discard. The descriptor is accepted only with the exact canonical physical Service definition. General12 Service encounters remain closed pending an encounter gain continuation. Delivery Service purchases are now implemented separately; see delivery-gain.md.
 
 Purchases containing Sanctuary enter a server-private paid gain queue. Bank Loan Debt is drawn first, selected Reserve cards are removed and Reserve refilled once, then gains execute in selection order. Sanctuary pauses before subsequent gains; no Conditions means no empty decision. The queue accounts for pending physical Assets in conservation and retains owner, turn/actions, active source, decision ID and front-to-physical Condition bindings through explicit private cloning/JSON restore. The action completes once after all gains. Other purchases retain their existing path.
 

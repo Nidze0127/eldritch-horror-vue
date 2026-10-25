@@ -71,7 +71,7 @@ export const pendingDecisionSchema = z.object({
   minSelections: z.number().int().nonnegative(),
   maxSelections: z.number().int().positive(),
   selectionBudget: z.number().int().nonnegative().optional(),
-  continuation: z.enum(["spell_cast_choice", "test_reroll", "acquire_assets_purchase", "sanctuary_condition", "acquire_assets_discard", "condition_rest_recovery", "witch_doctor_rest", "rest_asset_effect", "mythos_omen_choice", "mythos_world_fights_back", "mythos_debt_trade", "mythos_desperate_times", "mythos_that_which_consumes", "mythos_heat_wave", "mythos_blood_flows", "mythos_tide_of_despair", "mythos_unexpected_betrayal", "location_encounter_choice", "mythos_damage_prevention", "combat_damage_prevention"]).optional(),
+  continuation: z.enum(["spell_cast_choice", "test_reroll", "acquire_assets_purchase", "sanctuary_condition", "delivery_recipient", "delivery_items", "acquire_assets_discard", "condition_rest_recovery", "witch_doctor_rest", "rest_asset_effect", "mythos_omen_choice", "mythos_world_fights_back", "mythos_debt_trade", "mythos_desperate_times", "mythos_that_which_consumes", "mythos_heat_wave", "mythos_blood_flows", "mythos_tide_of_despair", "mythos_unexpected_betrayal", "location_encounter_choice", "mythos_damage_prevention", "combat_damage_prevention"]).optional(),
 }).strict().superRefine((decision, context) => {
   if (new Set(decision.optionIds).size !== decision.optionIds.length) {
     context.addIssue({ code: "custom", message: "Decision option IDs must be unique.", path: ["optionIds"] });
@@ -161,7 +161,7 @@ export const gameCommandSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("RESOLVE_DECISION"),
     decisionId: z.string().min(1),
-    selectedOptionIds: z.array(z.string().min(1)).max(20),
+    selectedOptionIds: z.array(z.string().min(1)).max(54),
   }).strict(),
 ]);
 
@@ -216,6 +216,7 @@ export type GameEvent =
   | { type: "INVESTIGATOR_SELECTED"; playerId: string; investigatorId: InvestigatorId }
   | { type: "ANCIENT_ONE_SELECTED"; ancientOneId: AncientOneId }
   | { type: "GAME_STARTED"; activePlayerId: string }
+  | { type: "ITEMS_GIVEN"; playerId: string; recipientPlayerId: string; possessionIds: string[]; sourceAssetId: string }
   | { type: "ASSET_GAINED"; playerId: string; assetId: string; source: "setup" | "reserve" | "mythos" | "encounter" }
   | { type: "ASSET_DISCARDED"; playerId: string; assetId: string; reason: "rest" | "on_gain_effect" | "mythos" | "encounter" }
   | { type: "TEST_ROLLED"; testId: string; playerId: string; skill: SkillId; modifier: number; dice: number[]; successes: number }

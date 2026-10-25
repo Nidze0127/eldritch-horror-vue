@@ -4,6 +4,11 @@ const decision = computed(() => {
   const value = game.pendingDecision.value
   return (value?.kind === 'spell_target' || value?.kind === 'spell_improvement' || value?.kind === 'spell_reverse_choice' || value?.kind === 'encounter_choice' || value?.kind === 'artifact_target' || value?.kind === 'artifact_payment' || value?.kind === 'rest_asset_choice') && value.playerId === game.playerId.value && 'optionIds' in value ? value : undefined
 })
+const deliverySelection = ref<string[]>([])
+watch(() => decision.value?.id, () => { deliverySelection.value = [] })
+function confirmDelivery() {
+  if (decision.value) game.send({ type: 'RESOLVE_DECISION', decisionId: decision.value.id, selectedOptionIds: [...deliverySelection.value] })
+}
 const panel = ref<HTMLElement>()
 let previousFocus: HTMLElement | undefined
 watch(() => decision.value?.id, async (id, oldId) => {
@@ -35,7 +40,14 @@ function choose(id?: string) {
     <h2 id="encounter-choice-title">{{ decision.kind.startsWith('spell_') ? 'Spell action' : decision.kind === 'rest_asset_choice' ? 'Rest bonus' : decision.kind === 'artifact_target' || decision.kind === 'artifact_payment' ? 'Artifact action' : 'Encounter choice' }}</h2>
     <p>{{ decision.prompt }}</p>
     <button v-if="decision.continuation === 'sanctuary_condition'" @click="choose()">Keep Conditions</button>
-    <button v-for="id in decision.optionIds" :key="id" @click="choose(id)">{{ decision.optionLabels?.[id] ?? id }}</button>
+    <button v-if="decision.continuation === 'delivery_recipient' || decision.continuation === 'delivery_items'" @click="choose()">Skip delivery</button>
+    <template v-if="decision.continuation === 'delivery_items'">
+      <label v-for="id in decision.optionIds" :key="id"><input v-model="deliverySelection" type="checkbox" :value="id"> {{ decision.optionLabels?.[id] ?? id }}</label>
+      <button @click="confirmDelivery">Confirm delivery</button>
+    </template>
+    <template v-else>
+      <button v-for="id in decision.optionIds" :key="id" @click="choose(id)">{{ decision.optionLabels?.[id] ?? id }}</button>
+    </template>
   </section>
   <p v-else-if="waitingForSpell" class="spell-wait" role="status">Waiting for another investigator’s Spell choice.</p>
 </template>
