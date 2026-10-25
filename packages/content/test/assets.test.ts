@@ -81,7 +81,8 @@ describe("base-game Asset cards", () => {
     expect(baseGameAssets.find(({ id }) => id === "asset_puzzle_box")).toMatchObject({ traits: ["trinket"], value: 3 });
     expect(baseGameAssets.find(({ id }) => id === "asset_silver_twilight_ritual")?.engineEffects).toEqual([{ type: "on_gain_retreat_doom_and_discard", amount: 1 }]);
     expect(baseGameAssets.find(({ id }) => id === "asset_delivery_service")?.engineEffects).toEqual([{ type: "on_gain_give_items_and_discard" }]);
-    expect(baseGameAssets.filter(({ engineEffects }) => engineEffects.length > 0)).toHaveLength(16);
+    expect(baseGameAssets.find(({ id }) => id === "asset_wireless_report")?.engineEffects).toEqual([{ type: "on_gain_give_clues_and_discard" }]);
+    expect(baseGameAssets.filter(({ engineEffects }) => engineEffects.length > 0)).toHaveLength(17);
   });
 
   it("explicitly scopes sixteen scan-verified Assets to non-combat encounters", () => {

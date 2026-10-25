@@ -1,0 +1,43 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index 290f0c0..9b03420 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -0,0 +1,2 @@
++import { wirelessId, exactWireless, wirelessOptions, wirelessResumeValid, finishWireless } from "./wireless-gain.js";
++import { transferHeldClues } from "./held-clues.js";
+@@ -303,0 +306 @@ export type AssetEngineEffect =
++  | { type: "on_gain_give_clues_and_discard" }
+@@ -2935,9 +2937,0 @@ function discardHeldClues(state: GameState, playerId: string, amount: number): b
+-function transferHeldClues(state: GameState, fromId: string, toId: string, amount: number): boolean {
+-  if (!state.privateState.tokenPoolById.clues || amount === 0) return true;
+-  const from = state.privateState.tokenPoolById[heldClueKey(fromId)];
+-  const to = state.privateState.tokenPoolById[heldClueKey(toId)];
+-  if (!from || !to || from.length < amount) return false;
+-  to.push(...from.splice(0, amount));
+-  return true;
+-}
+-
+@@ -3450 +3444 @@ function executeCommandImpl(
+-  if (state.privateState.purchaseGain && (command.type !== "RESOLVE_DECISION" || !["sanctuary_condition", "delivery_recipient", "delivery_items"].includes(state.pendingDecision?.continuation ?? ""))) return failure("DECISION_PENDING", "Finish the paid Service purchase first.");
++  if (state.privateState.purchaseGain && (command.type !== "RESOLVE_DECISION" || !["sanctuary_condition", "delivery_recipient", "delivery_items", "wireless_recipient", "wireless_amount"].includes(state.pendingDecision?.continuation ?? ""))) return failure("DECISION_PENDING", "Finish the paid Service purchase first.");
+@@ -4262,0 +4257,11 @@ function executeCommandImpl(
++    if (decision.continuation === "wireless_recipient" || decision.continuation === "wireless_amount") {
++      if (!wirelessResumeValid(next, content)) return failure("ASSET_CONTENT_MISSING", "Wireless Report is no longer bound to its paid source, recipient and Clues.");
++      if (decision.continuation === "wireless_recipient" && selections.length && !context) return failure("RANDOM_INPUT_REQUIRED", "Wireless Report requires a deterministic decision ID.");
++      const events: GameEvent[] = [{type:"DECISION_RESOLVED",decisionId:decision.id,playerId:actorPlayerId,selectedOptionIds:[...selections]}];
++      if (!finishWireless(next, selections, context, events)) return success(next, events);
++      if (!next.privateState.deckOrderById.assets!.length && (!context || !recycleEncounterAssets(next, context))) return failure("RANDOM_INPUT_REQUIRED", "Wireless Report recycling requires valid shuffle input.");
++      const error = advanceSanctuaryPurchase(next, content, context, events);
++      if (error) return failure("ASSET_CONTENT_MISSING", error);
++      if (!next.privateState.purchaseGain) completeAction(next, actorIndex, "acquire_assets", events);
++      return success(next, events);
++    }
+@@ -4286,0 +4292,2 @@ function executeCommandImpl(
++      const gainsWireless = assetSelections.includes(wirelessId);
++      if (gainsWireless && (!exactWireless(content) || !wirelessOptions(next, content, actorPlayerId))) return failure("ASSET_CONTENT_MISSING", "Wireless Report printed source or physical Clues are inconsistent.");
+@@ -4290 +4297 @@ function executeCommandImpl(
+-      if ((gainsSanctuary || gainsDelivery) && (next.phase !== "action" || next.activePlayerId !== actorPlayerId || next.actionsRemaining < 1 || next.privateState.purchaseGain || assetSelections.some(id => !next.reserveAssetIds.includes(id)) || !purchaseSupplyValid(next, content, []))) return failure("ASSET_CONTENT_MISSING", "Sanctuary purchase supply is inconsistent.");
++      if ((gainsSanctuary || gainsDelivery || gainsWireless) && (next.phase !== "action" || next.activePlayerId !== actorPlayerId || next.actionsRemaining < 1 || next.privateState.purchaseGain || assetSelections.some(id => !next.reserveAssetIds.includes(id)) || !purchaseSupplyValid(next, content, []))) return failure("ASSET_CONTENT_MISSING", "Sanctuary purchase supply is inconsistent.");
+@@ -4332 +4339 @@ function executeCommandImpl(
+-      if (gainsSanctuary || gainsDelivery) {
++      if (gainsSanctuary || gainsDelivery || gainsWireless) {

@@ -39,6 +39,7 @@ function choose(id?: string) {
   <section v-if="decision" ref="panel" @keydown="trapTab" class="encounter-choice" role="dialog" aria-modal="true" aria-labelledby="encounter-choice-title">
     <h2 id="encounter-choice-title">{{ decision.kind.startsWith('spell_') ? 'Spell action' : decision.kind === 'rest_asset_choice' ? 'Rest bonus' : decision.kind === 'artifact_target' || decision.kind === 'artifact_payment' ? 'Artifact action' : 'Encounter choice' }}</h2>
     <p>{{ decision.prompt }}</p>
+    <button v-if="decision.continuation === 'wireless_recipient' || decision.continuation === 'wireless_amount'" @click="choose()">Skip transfer</button>
     <button v-if="decision.continuation === 'sanctuary_condition'" @click="choose()">Keep Conditions</button>
     <button v-if="decision.continuation === 'delivery_recipient' || decision.continuation === 'delivery_items'" @click="choose()">Skip delivery</button>
     <template v-if="decision.continuation === 'delivery_items'">
