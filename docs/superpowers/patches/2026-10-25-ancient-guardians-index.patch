@@ -1,0 +1,28 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -29 +29 @@
+-import { initializeExpeditionDeck, validateExpeditionSetupCatalog, withExpeditionSetupRandomTransaction, type ExpeditionSetupCard } from "./expeditions.js";
++import { initializeExpeditionDeck, validateExpeditionState, validateExpeditionSetupCatalog, withExpeditionSetupRandomTransaction, type ExpeditionSetupCard } from "./expeditions.js";
+@@ -338 +338 @@
+-  mythosCards?: readonly { id: string; color: MythosColor; icons?: readonly { type: string }[]; effect?: { type: "lead_gain_condition"; kind: "blessed" } | { type: "move_omen_counterclockwise_then_advance_doom_for_gates" } | { type: "lead_choose_omen_without_doom" } | { type: "each_investigator_choose_world_fights_back" } | { type: "lead_gain_ally_asset" } | { type: "each_investigator_trade_debt_for_condition" } | { type: "discard_matching_gates_and_advance_doom" } | { type: "doom_two_unless_lead_gains_dark_pact" } | { type: "spawn_monster_on_each_cultist_space" } | { type: "roll_each_investigator_for_bermuda_triangle" } | { type: "group_discard_gate_then_advance_doom_if_nonmatching" } | { type: "torn_asunder" } | { type: "each_investigator_choose_heat_wave" } | { type: "lead_discard_monster_lose_toughness_health" } | { type: "each_investigator_tide_of_despair" } | { type: "each_investigator_with_ally_betrayed" } | { type: "each_investigator_from_bad_to_worse" } }[];
++  mythosCards?: readonly { id: string; color: MythosColor; icons?: readonly { type: string }[]; effect?: { type: "lead_gain_condition"; kind: "blessed" } | { type: "move_omen_counterclockwise_then_advance_doom_for_gates" } | { type: "lead_choose_omen_without_doom" } | { type: "each_investigator_choose_world_fights_back" } | { type: "lead_gain_ally_asset" } | { type: "each_investigator_trade_debt_for_condition" } | { type: "discard_matching_gates_and_advance_doom" } | { type: "doom_two_unless_lead_gains_dark_pact" } | { type: "spawn_monster_on_each_cultist_space" } | { type: "roll_each_investigator_for_bermuda_triangle" } | { type: "group_discard_gate_then_advance_doom_if_nonmatching" } | { type: "torn_asunder" } | { type: "each_investigator_choose_heat_wave" } | { type: "lead_discard_monster_lose_toughness_health" } | { type: "each_investigator_tide_of_despair" } | { type: "each_investigator_with_ally_betrayed" } | { type: "each_investigator_from_bad_to_worse" } | { type: "spawn_two_monsters_on_active_expedition" } }[];
+@@ -1430,0 +1431,19 @@
++    }
++    if (card.effect.type === "spawn_two_monsters_on_active_expedition") {
++      return withExpeditionSetupRandomTransaction(context, () => {
++        if (state.currentMythosIconIndex !== card.icons!.length) return failure("MYTHOS_CONTENT_MISSING", "Ancient Guardians requires completed printed icons.");
++        const invalid = validateExpeditionState(state, content);
++        if (invalid || !state.activeExpeditionLocationId || !state.privateState.deckOrderById["encounter:expedition"]) {
++          return failure("EXPEDITION_CONTENT_MISSING", invalid ?? "The Active Expedition is not initialized.");
++        }
++        if (!Array.isArray(state.privateState.tokenPoolById.monsters)) return failure("MONSTER_CONTENT_MISSING", "The Monster cup is not initialized.");
++        let next = structuredClone(state);
++        const events: GameEvent[] = [];
++        for (let count = 0; count < 2 && next.privateState.tokenPoolById.monsters!.length; count++) {
++          const spawned = spawnMonsterFromCup(next, state.activeExpeditionLocationId, content, context);
++          if (!spawned.ok) return spawned;
++          next = spawned.state;
++          events.push(...spawned.events);
++        }
++        return finishMythosEvent(state, next, events, content);
++      });
