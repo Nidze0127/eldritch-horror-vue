@@ -45,3 +45,7 @@ Historical dirty index.ts and GameRoom.test.ts remain outside the documentation 
 ## Purchase guard follow-up
 
 The subsequent live correction now rejects selected Agency before any Loan RNG, payment, Reserve change or paid queue entry; see agency-purchase-guard.md. Earlier inert-purchase observations describe the audited baseline. This is rejection of an unsupported ability, not Agency support. Supported retries and optional Reserve discard remain usable. The complete damage/reaction slice above remains necessary.
+
+## Physical defeat return follow-up
+
+The later set-aside-defeat.md correction now conserves supported normal set-aside tokens in both existing defeat callers, including restored board-combat prevention and simultaneous investigator defeat. The missing-return observations above describe the audited baseline. No Agency or additional Monster text is admitted; the remaining reaction/immunity/Mystery dependencies still apply.

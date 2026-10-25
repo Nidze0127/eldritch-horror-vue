@@ -1,0 +1,16 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index 5f2a4f7..02c6084 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -1307 +1307,4 @@ function continueBoardCombat(state: GameState, content: GameContent, context: En
+-    if (definition.type === "normal" && !target.setAside) next.privateState.tokenPoolById.monsters = [...(next.privateState.tokenPoolById.monsters ?? []), target.monsterId];
++    if (definition.type === "normal") {
++      const poolKey = target.setAside ? `set_aside:${target.monsterId}` : "monsters";
++      next.privateState.tokenPoolById[poolKey] = [...(next.privateState.tokenPoolById[poolKey] ?? []), target.monsterId];
++    }
+@@ -3929 +3932,4 @@ function executeCommandImpl(
+-          if (definition.type === "normal" && !instance.setAside) next.privateState.tokenPoolById.monsters = [...(next.privateState.tokenPoolById.monsters ?? []), instance.monsterId];
++          if (definition.type === "normal") {
++            const poolKey = instance.setAside ? `set_aside:${instance.monsterId}` : "monsters";
++            next.privateState.tokenPoolById[poolKey] = [...(next.privateState.tokenPoolById[poolKey] ?? []), instance.monsterId];
++          }
