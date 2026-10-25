@@ -1,0 +1,30 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -0,0 +1 @@
++import { charterId, charterOptions, charterResumeValid, finishCharter } from "./charter-gain.js";
+@@ -305,0 +307 @@
++  | { type: "on_gain_move_and_discard"; amount: 2 }
+@@ -3444 +3446 @@
+-  if (state.privateState.purchaseGain && (command.type !== "RESOLVE_DECISION" || !["sanctuary_condition", "delivery_recipient", "delivery_items", "wireless_recipient", "wireless_amount"].includes(state.pendingDecision?.continuation ?? ""))) return failure("DECISION_PENDING", "Finish the paid Service purchase first.");
++  if (state.privateState.purchaseGain && (command.type !== "RESOLVE_DECISION" || !["sanctuary_condition", "delivery_recipient", "delivery_items", "wireless_recipient", "wireless_amount", "charter_move"].includes(state.pendingDecision?.continuation ?? ""))) return failure("DECISION_PENDING", "Finish the paid Service purchase first.");
+@@ -4256,0 +4259,11 @@
++    if (decision.continuation === "charter_move") {
++      if (!charterResumeValid(next,content)) return failure("ASSET_CONTENT_MISSING", "Charter Flight is no longer bound to its paid source and position.");
++      if (selections.length && !context) return failure("RANDOM_INPUT_REQUIRED", "Charter Flight requires a deterministic decision ID.");
++      const events: GameEvent[] = [{type:"DECISION_RESOLVED",decisionId:decision.id,playerId:actorPlayerId,selectedOptionIds:[...selections]}];
++      if (!finishCharter(next,content,selections,context,events)) return success(next,events);
++      if (!next.privateState.deckOrderById.assets!.length && (!context || !recycleEncounterAssets(next,context))) return failure("RANDOM_INPUT_REQUIRED", "Charter Flight recycling requires valid shuffle input.");
++      const error = advanceSanctuaryPurchase(next,content,context,events);
++      if (error) return failure("ASSET_CONTENT_MISSING",error);
++      if (!next.privateState.purchaseGain) completeAction(next,actorIndex,"acquire_assets",events);
++      return success(next,events);
++    }
+@@ -4291,0 +4305,2 @@
++      const gainsCharter = assetSelections.includes(charterId);
++      if (gainsCharter && !charterOptions(next, content, actorPlayerId)) return failure("ASSET_CONTENT_MISSING", "Charter Flight printed source or location is inconsistent.");
+@@ -4297 +4312 @@
+-      if ((gainsSanctuary || gainsDelivery || gainsWireless) && (next.phase !== "action" || next.activePlayerId !== actorPlayerId || next.actionsRemaining < 1 || next.privateState.purchaseGain || assetSelections.some(id => !next.reserveAssetIds.includes(id)) || !purchaseSupplyValid(next, content, []))) return failure("ASSET_CONTENT_MISSING", "Sanctuary purchase supply is inconsistent.");
++      if ((gainsSanctuary || gainsDelivery || gainsWireless || gainsCharter) && (next.phase !== "action" || next.activePlayerId !== actorPlayerId || next.actionsRemaining < 1 || next.privateState.purchaseGain || assetSelections.some(id => !next.reserveAssetIds.includes(id)) || !purchaseSupplyValid(next, content, []))) return failure("ASSET_CONTENT_MISSING", "Sanctuary purchase supply is inconsistent.");
+@@ -4339 +4354 @@
+-      if (gainsSanctuary || gainsDelivery || gainsWireless) {
++      if (gainsSanctuary || gainsDelivery || gainsWireless || gainsCharter) {

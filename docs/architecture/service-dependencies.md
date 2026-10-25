@@ -1,6 +1,6 @@
 # Service acquisition dependency inventory
 
-Status: audit of 25 October 2026, followed by completed Wireless purchase implementation (see wireless-gain.md). General12 City remains closed. The previous handoff that all printed Service abilities are complete was incorrect. Five of seven canonical Services now have scoped purchase implementations; Charter Flight and Agency Quarantine remain inert gaps. The historical audit below identified the three original gaps; Wireless was subsequently completed.
+Status: audit of 25 October 2026, followed by completed Wireless and Charter purchase implementations (see wireless-gain.md and charter-gain.md). General12 City remains closed. Six of seven canonical Services now have scoped purchase implementations; Agency Quarantine remains the missing purchase ability. The historical audit below identified the original gaps; Wireless and Charter were subsequently completed.
 
 ## Verified fronts and canonical content
 
@@ -13,7 +13,7 @@ Author viewed apps/web/public/cards/encounters/general/12.webp: successful Influ
 | asset_sanctuary | May discard one Condition; discard Service | Owner-private paid queue, optional choice |
 | asset_delivery_service | Give any number of Item possessions to one other investigator on any space; discard | Owner-private recipient/Item queue |
 | asset_wireless_report | Give any number of Clues to one other investigator on any space; discard | Completed private purchase queue; see wireless-gain.md |
-| asset_charter_flight | Move up to two spaces; discard | Missing; engineEffects[] |
+| asset_charter_flight | Move up to two spaces; discard | Completed private purchase movement queue; see charter-gain.md |
 | asset_agency_quarantine | Choose a space; each Monster there loses4 Health; discard | Missing; engineEffects[] |
 
 Missing fronts viewed directly: wireless_report.webp SHA256decd5843d62c9afc4bf763b2b236654e1ec42f8d2e20a76814c57620886037a9; charter_flight.webp SHA2568256d49c362bc4594ca10e54b332596047f5826c8dc578b2e59632407bfc5bea; agency_quarantine.webp SHA256fde035aae5dae476cdb3e4c910195e9e287262919345f4ebeb51aed272e03393. Generated effectText agrees with these fronts. Empty descriptors are not executable support.
@@ -43,3 +43,7 @@ Verification covers the existing combined dirty workspace, not a clean checkout 
 ## Wireless completion follow-up
 
 Wireless live purchases now implement the complete printed transfer and unconditional discard in direct/mixed queues. The original caller/probe and next-Wireless recommendations above are retained as audit history, not current gaps. See wireless-gain.md and 2026-10-25-wireless-gain spec/plan for implementation and verification. Next implementation candidate: actual Charter Flight scan, complete up-to-two-space movement and acquisition continuation; then Agency Quarantine. Encounter Service origin support remains an additional prerequisite.
+
+## Charter completion follow-up
+
+Charter Flight live purchase now has complete private zero/one/two-step movement, unconditional discard and paid queue continuation; see charter-gain.md. Six of seven Services have scoped purchase support. Earlier Charter-missing statements are historical. Agency Quarantine remains missing; encounter-origin Service continuation remains separate and General12 stays closed.

@@ -1,0 +1,13 @@
+# Charter Flight purchase
+
+Charter Flight now implements its value1 Service front during live Acquire Assets, including mixed paid Service queues: move zero, one or two adjacent spaces, then unconditionally discard. The exact canonical descriptor is on_gain_move_and_discard amount2. Author viewed charter_flight.webp SHA2568256d49c362bc4594ca10e54b332596047f5826c8dc578b2e59632407bfc5bea.
+
+Each step follows an undirected typed route (train, ship or uncharted), without tickets, another action or Travel's once-round limit. Owner may Stop before either step; the second step completes automatically. Returning to origin and moving through/to Monsters are allowed; combat stays in its normal phase. Detained permits zero movement only. Unknown origins reject before payment; valid isolated origins discard automatically. The ordinary TRAVEL implementation has no shared movement hook to invoke.
+
+Private purchaseGain.charter binds origin, path, Conditions and Delayed status. Restored decisions revalidate source/descriptor, physical pending Assets, owner/current position, phase/turn/action count, exact neighbor options and conflicting test/trade/rest even on Stop. Public projections expose current position; movement events identify the Service, without private supply. JSON/reconnect preserves both stages and once-only discard/action/remaining paid order. Discard immediately recycles a depleted deck before later Service decisions. Refill/recycle failures atomically roll back the current command. A first step already acknowledged remains the valid resume point if a later command fails.
+
+General12 and encounter-origin Services remain closed. Agency Quarantine is the remaining missing purchase ability, followed by a separately designed encounter-origin continuation. Held-Asset encounter applicability/readiness is unchanged.
+
+Historical dirty index.ts/GameRoom.test.ts foundations are outside this commit. Own exact already-applied patches are docs/superpowers/patches/2026-10-25-charter-gain-{index,GameRoomTest}.patch, verified by reverse --check --unidiff-zero. Never apply twice. Checks cover the combined workspace, not a clean checkout missing historical prerequisites.
+
+Verification: initial engine RED16/16; final22 Charter cases and86 focused pass. One independent reviewer found immediate depleted-deck recycle omission before later paused Service; four new cases reproduced RED then passed with Charter-only guard. Full sequential lint5/5,typecheck5/5,test8/8(engine2157/content166/protocol23/server354),build5/5; real-room2/2 and sequential default/Norman/Spell/Charter Playwright7/2/2/2 pass. No unresolved review findings.

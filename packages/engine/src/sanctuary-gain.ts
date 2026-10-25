@@ -1,3 +1,4 @@
+import { charterId, advanceCharter, type CharterCheckpoint } from "./charter-gain.js";
 import { wirelessId, advanceWireless, type WirelessCheckpoint } from "./wireless-gain.js";
 import { deliveryId, advanceDelivery, type DeliveryCheckpoint } from "./delivery-gain.js";
 import type { GameEvent } from "@eldritch/protocol";
@@ -15,6 +16,7 @@ export interface PurchaseGainCheckpoint {
   decisionId?: string;
   delivery?: DeliveryCheckpoint;
   wireless?: WirelessCheckpoint;
+  charter?: CharterCheckpoint;
   conditionBindings?: Record<string, string>;
 }
 function exactSanctuary(content: GameContent): boolean {
@@ -72,7 +74,11 @@ export function advanceSanctuaryPurchase(state: GameState, content: GameContent,
   while (q.remainingAssetIds.length) {
     const id = q.remainingAssetIds.shift()!, asset = content.assets.find(a => a.id === id)!;
     events.push({type:"ASSET_GAINED",playerId:q.playerId,assetId:id,source:"reserve"});
-    if (id === wirelessId) {
+    if (id === charterId) {
+      const error = advanceCharter(state, content, context);
+      if (error) return error;
+      if (state.pendingDecision) return undefined;
+    } else if (id === wirelessId) {
       const error = advanceWireless(state, content, context);
       if (error) return error;
       if (state.pendingDecision) return undefined;
