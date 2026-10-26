@@ -1,3 +1,4 @@
+import { swordId, hasUniqueSword } from "./sword.js";
 import { artifactPhysicalIds, artifactSupplyIsValid } from "./artifact-lifecycle.js";
 import { pallidMaskId, hasUniquePallidMask } from "./pallid-mask.js";
 import { artifactCluesAreValid, canUseStatue, hasStatueDefinition, uniqueStatue, statueId } from "./statue.js";
@@ -78,6 +79,7 @@ export function supportsEncounterArtifacts(state: GameState, player: EnginePlaye
   if (held.some(id => {
     const definitions = content.artifacts?.filter(card => card.id === id) ?? [];
     const effects = definitions[0]?.engineEffects;
+    if (id === swordId) return !hasUniqueSword(state, player, content);
     if (id === pallidMaskId) return !hasUniquePallidMask(state, player, content);
     if (id === statueId) return !hasStatueDefinition(content) || !uniqueStatue(state, player, content);
     return id !== "artifact_ruby_of_rlyeh" || definitions.length !== 1 || physical.filter(candidate => candidate === id).length !== 1

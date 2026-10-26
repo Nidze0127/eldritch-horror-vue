@@ -1,3 +1,4 @@
+import { useFixedCombatDie } from "./fixtures/combat-dice.js";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import type config from "../src/app.config.js";
@@ -10,6 +11,7 @@ export function registerCultistResearchTests(getServer: () => ColyseusTestServer
   describe("normal Cthulhu Cultist Research room", () => {
     for (const lethal of [false, true]) it(`transfers verified stats and restores private Strength (lethal=${lethal})`, async () => {
       const server = getServer(), room = await server.createRoom<GameRoom>("game", {});
+      useFixedCombatDie(room, 6);
       const host = await server.connectTo(room, { displayName: "Host" }), guest = await server.connectTo(room, { displayName: "Guest" });
       const internal = room as unknown as { toEngineState(): GameState; applyEngineState(state: GameState): void };
       const state = internal.toEngineState(), hostId = state.players[0]!.id;
@@ -35,7 +37,6 @@ export function registerCultistResearchTests(getServer: () => ColyseusTestServer
         assert.deepEqual(paused.boardClues, state.boardClues);
       } else {
         assert.equal(paused.activeTest?.skill, "strength"); assert.equal(paused.players[0]?.sanity, 6);
-        paused.activeTest!.dice = paused.activeTest!.dice.map(() => 6); paused.activeTest!.successes = paused.activeTest!.dice.length;
         const refreshed = host.waitForMessage(pendingDecisionMessageType);
         internal.applyEngineState(JSON.parse(JSON.stringify(paused)) as GameState); await refreshed;
         await new Promise(resolve => setTimeout(resolve, room.patchRate * 2));

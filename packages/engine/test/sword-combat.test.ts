@@ -1,0 +1,274 @@
+import { describe, expect, it } from "vitest";
+import { baseGameArtifacts } from "../../content/src/artifacts.js";
+import { baseGameMonsters } from "../../content/src/monsters.js";
+import { spellContent, spellContext, spellState } from "./spell-fixtures.js";
+import { resolveCombatEncounter, resolveLocationEncounter, executeCommand, type GameContent, type GameState, type CommandResult } from "../src/index.js";
+const sword = "artifact_sword_of_saint_jerome";
+const empty = { kind: "effects", effects: [] };
+const rules: GameContent = { ...spellContent, assets: [], artifacts: baseGameArtifacts, monsters: baseGameMonsters,
+  locationEncounters: [{ id: "encounter_general_01", deck: "general", sections: { city: { kind: "ambush", monsterId: "monster_deep_one", defeated: empty, notDefeated: empty } } }] };
+function fixture(): GameState {
+  const s = spellState(); s.phase = "encounter"; s.players[0]!.artifactIds = [sword]; s.players[0]!.sanity = 4;
+  s.privateState.deckOrderById.artifacts = baseGameArtifacts.filter(c => c.id !== sword).map(c => c.id);
+  s.privateState.deckOrderById["encounter:general"] = ["encounter_general_01"];
+  s.privateState.tokenPoolById.monsters = ["monster_star_spawn"];
+  return s;
+}
+function accept(r: CommandResult): GameState { if (!r.ok) throw new Error(r.error.code + ": " + r.error.message); return r.state; }
+const rng = { ...spellContext, rollDie: () => 6 };
+function board(s = fixture(), c = rules) {
+  s.monsters = [{ id: "target", monsterId: "monster_deep_one", locationId: "arkham", damage: 0 }]; s.monsterLocationIds = ["arkham"];
+  return resolveCombatEncounter(s, "host", "target", c, rng);
+}
+describe("Sword complete combat", () => {
+  it("has the exact canonical descriptor", () => {
+    expect(baseGameArtifacts.find(c => c.id === sword)?.engineEffects).toEqual([{ type: "combat_bonus_and_defeat_recovery", will: 2, strength: 5, sanityRecovery: 1 }]);
+  });
+  it("adds printed Item dice in board combat and recovers after defeat", () => {
+    const r = board(); const s = accept(r);
+    if (!r.ok) return;
+    const event = r.events.find(e => e.type === "COMBAT_RESOLVED");
+    expect(event).toMatchObject({ horrorDice: [6,6,6,6,6,6], strengthDice: [6,6,6,6,6,6] });
+    expect(s.players[0]!.sanity).toBe(5); expect(s.monsters).toEqual([]);
+  });
+  it("adds printed dice in a named ambush and recovers without touching cup", () => {
+    const s = fixture(); let rolls = 0;
+    const after = accept(resolveLocationEncounter(s, "host", "general", rules, { ...rng, rollDie: () => { rolls++; return 6; } }));
+    expect(rolls).toBe(12); expect(after.players[0]!.sanity).toBe(5);
+    expect(after.privateState.tokenPoolById.monsters).toEqual(s.privateState.tokenPoolById.monsters);
+  });
+  it("does not add Sword dice or recovery to generic tests", () => {
+    const c = structuredClone(rules); c.locationEncounters![0]!.sections.city = { kind: "test", skill: "will", modifier: 0, pass: empty, fail: empty };
+    let rolls = 0; const s = accept(resolveLocationEncounter(fixture(), "host", "general", c, { ...rng, rollDie: () => { rolls++; return 6; } }));
+    expect(rolls).toBe(4); expect(s.players[0]!.sanity).toBe(4);
+  });
+  it("rejects a restored Sword removal before reroll decline or payment", () => {
+    const s = fixture(); s.players[0]!.clues = 1;
+    let after = accept(resolveLocationEncounter(s, "host", "general", rules, rng));
+    after = JSON.parse(JSON.stringify(after)); after.players[0]!.artifactIds = []; after.artifactDiscardIds = [sword];
+    const snapshot = structuredClone(after);
+    const r = executeCommand(after, "host", { type: "RESOLVE_DECISION", decisionId: after.pendingDecision!.id, selectedOptionIds: [] }, rules, { ...rng, rollDie: () => { throw new Error("unexpected RNG"); } });
+    expect(r.ok).toBe(false); expect(after).toEqual(snapshot);
+  });
+});
+
+import { hasSwordDefinition, hasUniqueSword } from "../src/sword.js";
+import { gainNamedArtifact } from "../src/index.js";
+import { supportsEncounterArtifacts } from "../src/encounter-assets.js";
+import { validateSpellTestApplicability } from "../src/spell-test-assets.js";
+function choose(s: GameState, c = rules, selectedOptionIds: string[] = [], context = rng) {
+  return executeCommand(s, "host", { type: "RESOLVE_DECISION", decisionId: s.pendingDecision!.id, selectedOptionIds }, c, context);
+}
+function finish(s: GameState, c = rules) { for (let i = 0; s.pendingDecision && i < 12; i++) s = accept(choose(JSON.parse(JSON.stringify(s)), c)); return s; }
+it.each(["deck", "discard", "companion", "holder", "defeated"])("rejects duplicate physical Sword in %s", zone => {
+  const s = fixture();
+  if (zone === "deck") s.privateState.deckOrderById.artifacts!.push(sword);
+  if (zone === "discard") s.artifactDiscardIds = [sword];
+  if (zone === "companion") s.players[1]!.artifactIds = [sword];
+  if (zone === "holder") s.players[0]!.artifactIds!.push(sword);
+  if (zone === "defeated") s.defeatedInvestigators = [{ investigatorId: "mark_harrigan", locationId: "london", cause: "health", assetIds: [], artifactIds: [sword], clues: 0, travelTickets: [] }];
+  expect(hasUniqueSword(s, s.players[0]!, rules)).toBe(false); expect(board(s).ok).toBe(false);
+  expect(resolveLocationEncounter(s, "host", "general", rules, rng).ok).toBe(false);
+});
+it.each(["missing", "duplicate", "will", "strength", "recovery", "extra"])("rejects malformed Sword definition %s", variant => {
+  const c = structuredClone(rules); const card = c.artifacts!.find(c => c.id === sword)!;
+  if (variant === "missing") card.engineEffects = [];
+  else if (variant === "duplicate") c.artifacts = [...c.artifacts!, card];
+  else if (variant === "extra") card.engineEffects = [...card.engineEffects!, { type: "encounter_selection_ignore_monsters" }];
+  else Object.assign(card.engineEffects![0]!, { [variant === "recovery" ? "sanityRecovery" : variant]: 3 });
+  expect(hasSwordDefinition(c)).toBe(false); expect(board(fixture(), c).ok).toBe(false);
+});
+it.each(["absent", "companion", "dead", "eliminated"])("does not lend Sword from %s", variant => {
+  const s = fixture(); s.players[0]!.artifactIds = [];
+  if (variant === "absent") s.privateState.deckOrderById.artifacts!.push(sword);
+  else { s.players[1]!.artifactIds = [sword]; s.players[1]!.locationId = "arkham"; s.players[1]!.defeated = variant === "dead"; s.players[1]!.eliminated = variant === "eliminated"; }
+  let rolls = 0; const after = accept(resolveLocationEncounter(s, "host", "general", rules, { ...rng, rollDie: () => { rolls++; return 6; } }));
+  expect(rolls).toBe(5); expect(after.players[0]!.sanity).toBe(4);
+});
+it.each(["source", "definition", "duplicate", "pool", "dice", "successes", "stage", "scope"])("rejects restored ambush %s before RNG or payment", variant => {
+  const s = fixture(); s.players[0]!.clues = 1;
+  const after = JSON.parse(JSON.stringify(accept(resolveLocationEncounter(s, "host", "general", rules, rng)))) as GameState;
+  const c = structuredClone(rules);
+  if (variant === "source") { after.players[0]!.artifactIds = []; after.artifactDiscardIds = [sword]; }
+  if (variant === "definition") c.artifacts!.find(c => c.id === sword)!.engineEffects = [];
+  if (variant === "duplicate") after.artifactDiscardIds = [sword];
+  if (variant === "pool") after.activeTest!.dicePool++;
+  if (variant === "dice") after.activeTest!.dice[0] = 1;
+  if (variant === "successes") after.pendingLocationEncounter!.successes++;
+  if (variant === "stage") after.pendingLocationEncounter!.ambushCombat!.stage = "result";
+  if (variant === "scope") after.pendingLocationEncounter!.ambushCombat = undefined;
+  const snapshot = structuredClone(after);
+  for (const choice of [[], ["die-0"]]) expect(choose(after, c, choice, { ...rng, rollDie: () => { throw new Error("RNG"); } }).ok).toBe(false);
+  expect(after).toEqual(snapshot);
+});
+it("uses final rerolled Strength successes and recovers once after JSON", () => {
+  const s = fixture(); s.players[0]!.clues = 2;
+  let after = accept(resolveLocationEncounter(s, "host", "general", rules, { ...rng, rollDie: () => 1 }));
+  after = accept(choose(after, rules, [], { ...rng, rollDie: () => 1 }));
+  expect(after.activeTest?.skill).toBe("strength");
+  expect(executeCommand(after, "guest", { type: "RESOLVE_DECISION", decisionId: after.pendingDecision!.id, selectedOptionIds: ["die-0"] }, rules, rng).ok).toBe(false);
+  const stale = after.pendingDecision!.id;
+  after = accept(choose(JSON.parse(JSON.stringify(after)), rules, ["die-0"]));
+  after = accept(choose(JSON.parse(JSON.stringify(after)), rules, ["die-1"]));
+  after = finish(after);
+  expect(after.players[0]!.sanity).toBe(3); expect(after.players[0]!.health).toBe(5); expect(after.players[0]!.clues).toBe(0);
+  expect(after.pendingLocationEncounter).toBeUndefined();
+  expect(executeCommand(after, "host", { type: "RESOLVE_DECISION", decisionId: stale, selectedOptionIds: [] }, rules, rng).ok).toBe(false);
+});
+it.each(["board", "ambush"])("caps recovery and never recovers for a surviving Monster in %s", path => {
+  const s = fixture(); s.players[0]!.sanity = 7;
+  const run = (c: GameContent, die: number) => path === "board" ? board(structuredClone(s), c) : resolveLocationEncounter(structuredClone(s), "host", "general", c, { ...rng, rollDie: () => die });
+  expect(accept(run(rules, 6)).players[0]!.sanity).toBe(7);
+  const c = structuredClone(rules); c.monsters = c.monsters!.map(m => m.id === "monster_deep_one" ? { ...m, toughness: { base: 99, perInvestigator: 0 } } : m);
+  const after = accept(run(c, 6)); expect(after.players[0]!.sanity).toBe(7);
+});
+it.each(["board", "ambush"])("does not rescue simultaneous lethal Health in %s", path => {
+  const s = fixture(); s.players[0]!.health = 1;
+  const c = structuredClone(rules); c.monsters = c.monsters!.map(m => m.id === "monster_deep_one" ? { ...m, damageCheck: { modifier: -1, damage: 99 } } : m);
+  const result = path === "board" ? board(s, c) : resolveLocationEncounter(s, "host", "general", c, rng);
+  const after = accept(result); expect(after.pendingDefeat?.causes).toContain("health");
+  if (result.ok) expect(result.events.some(e => e.type === "INVESTIGATOR_RECOVERED")).toBe(false);
+});
+it("keeps Spell applicability explicitly closed", () => {
+  const s = fixture(); s.phase = "action"; expect(validateSpellTestApplicability(s, "host", rules)).toBeDefined();
+});
+it.each(["deck", "discard", "recycle"])("searches Sword from %s without on-gain recovery", zone => {
+  const s = fixture(); s.players[0]!.artifactIds = [];
+  if (zone === "deck") s.privateState.deckOrderById.artifacts!.push(sword);
+  else s.artifactDiscardIds = [sword];
+  if (zone === "recycle") { s.artifactDiscardIds!.push(...s.privateState.deckOrderById.artifacts!); s.privateState.deckOrderById.artifacts = []; }
+  const after = accept(gainNamedArtifact(s, "host", sword, rules, rng));
+  expect(after.players[0]!.artifactIds).toEqual([sword]); expect(after.players[0]!.sanity).toBe(4);
+  expect(supportsEncounterArtifacts(after, after.players[0]!, rules, [])).toBe(true);
+});
+it.each(["board", "ambush"])("lethal Horror ends %s before Strength RNG", path => {
+  const s = fixture(); s.players[0]!.sanity = 1;
+  let rolls = 0;
+  const c = structuredClone(rules);
+  const context = { ...rng, rollDie: () => { if (++rolls > 6) throw new Error("Strength after defeat"); return 1; } };
+  s.monsters = [{ id: "target", monsterId: "monster_deep_one", locationId: "arkham", damage: 0 }]; s.monsterLocationIds = ["arkham"];
+  const after = accept(path === "board" ? resolveCombatEncounter(s, "host", "target", c, context) : (() => { s.monsters=[]; s.monsterLocationIds=[]; return resolveLocationEncounter(s, "host", "general", c, context); })());
+  expect(after.pendingDefeat?.causes).toContain("sanity"); expect(rolls).toBe(6);
+});
+it("keeps ordinary checks before and after two ambushes unmodified", () => {
+  const c = structuredClone(rules), ambush = c.locationEncounters![0]!.sections.city;
+  c.locationEncounters![0]!.sections.city = { kind: "sequence", steps: [
+    { kind: "test", skill: "will", modifier: 0, pass: empty, fail: empty }, ambush, ambush,
+    { kind: "test", skill: "strength", modifier: 0, pass: empty, fail: empty }] };
+  let rolls = 0; const after = accept(resolveLocationEncounter(fixture(), "host", "general", c, { ...rng, rollDie: () => { rolls++; return 6; } }));
+  expect(rolls).toBe(30); expect(after.players[0]!.sanity).toBe(6);
+});
+it("discards Sword legitimately before combat and snapshots absence", () => {
+  const c = structuredClone(rules), ambush = c.locationEncounters![0]!.sections.city;
+  c.locationEncounters![0]!.sections.city = { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "discard", target: "item" }] }, ambush] };
+  const s = accept(resolveLocationEncounter(fixture(), "host", "general", c, rng));
+  let rolls = 0; const after = accept(choose(s, c, [sword], { ...rng, rollDie: () => { rolls++; return 6; } }));
+  expect(rolls).toBe(5); expect(after.players[0]!.sanity).toBe(4); expect(after.artifactDiscardIds).toContain(sword);
+});
+it.each(["will", "strength"])("rejects adding Sword to a pending %s absence snapshot", stage => {
+  const s = fixture(); s.players[0]!.artifactIds = []; s.privateState.deckOrderById.artifacts!.push(sword); s.players[0]!.clues = 1;
+  let after = accept(resolveLocationEncounter(s, "host", "general", rules, rng));
+  if (stage === "strength") after = accept(choose(after));
+  after.privateState.deckOrderById.artifacts = after.privateState.deckOrderById.artifacts!.filter(id => id !== sword); after.players[0]!.artifactIds = [sword];
+  expect(choose(after).ok).toBe(false);
+});
+it("rolls back Monster return failure including recovery", () => {
+  const s = fixture(); s.monsters = [{ id: "target", monsterId: "monster_deep_one", locationId: "arkham", damage: 0 }]; s.monsterLocationIds = ["arkham"];
+  const snapshot = structuredClone(s);
+  const r = resolveCombatEncounter(s, "host", "target", rules, { ...rng, shuffle: () => [] });
+  expect(r.ok).toBe(false); expect(s).toEqual(snapshot);
+});
+import { baseGameAncientOnes } from "../../content/src/ancient-ones.js";
+import { baseGameAssets } from "../../content/src/assets.js";
+it.each(["monster_deep_one", "monster_star_spawn", "monster_cultist"])("completes printed %s ambush with reward and no physical mutation", monsterId => {
+  const s = fixture(); const c = structuredClone(rules), ancient = baseGameAncientOnes.find(c => c.id === "cthulhu")!;
+  s.ancientOneId = "cthulhu"; if (monsterId === "monster_star_spawn") s.players[0]!.skillImprovements.strength = 2;
+  c.ancientOnes = { cthulhu: { startingDoom: 12, mythosDeck: ancient.mythosDeck, greenOmenTokens: 0, normalCultistCombat: { ...ancient.cultist.normalCombat!, toughness: ancient.cultist.normalToughness, effectIds: ancient.cultist.normalEffectIds } } };
+  c.locationEncounters![0]!.sections.city = { kind: "ambush", monsterId, defeated: { kind: "effects", effects: [{ kind: "recover_health", amount: 1 }] }, notDefeated: empty };
+  s.players[0]!.health = 3; let rolls = 0;
+  const after = accept(resolveLocationEncounter(s, "host", "general", c, { ...rng, rollDie: () => { rolls++; return 6; } }));
+  expect(after.players[0]!.health).toBe(4); expect(after.players[0]!.sanity).toBe(monsterId === "monster_cultist" ? 4 : 5);
+  expect(rolls).toBe(monsterId === "monster_deep_one" ? 12 : monsterId === "monster_star_spawn" ? 11 : 7);
+  expect(after.privateState.tokenPoolById.monsters).toEqual(s.privateState.tokenPoolById.monsters); expect(after.monsters).toEqual(s.monsters);
+});
+it.each(["asset_whiskey", "asset_whiskey:prevent-1", "skip"])("binds board source while allowing %s prevention", selected => {
+  const s = fixture(), c = { ...rules, assets: baseGameAssets }; s.players[0]!.assetIds = ["asset_whiskey"];
+  s.monsters = [{ id: "target", monsterId: "monster_deep_one", locationId: "arkham", damage: 0 }]; s.monsterLocationIds = ["arkham"];
+  let after = accept(resolveCombatEncounter(s, "host", "target", c, { ...rng, rollDie: () => 1 }));
+  const bad = structuredClone(after); bad.players[0]!.artifactIds = []; bad.artifactDiscardIds = [sword];
+  expect(choose(bad, c, [selected]).ok).toBe(false);
+  after = accept(choose(JSON.parse(JSON.stringify(after)), c, [selected]));
+  expect(after.players[0]!.sanity).toBe(selected === "asset_whiskey" ? 5 : selected === "asset_whiskey:prevent-1" ? 4 : 3);
+});
+it("keeps Statue prevention across an ambush without invalidating Sword", () => {
+  const s = fixture(), c = { ...rules, assets: baseGameAssets, clues: [{ id: "clue_london", locationId: "london" }] };
+  const statue = "artifact_grotesque_statue"; s.players[0]!.artifactIds!.push(statue); s.players[0]!.clues = 1;
+  s.privateState.deckOrderById.artifacts = s.privateState.deckOrderById.artifacts!.filter(id => id !== statue);
+  s.privateState.tokenPoolById["held_clues:host"] = ["clue_london"]; s.privateState.tokenPoolById["held_clues:guest"] = [];
+  s.privateState.tokenPoolById.clues = []; s.privateState.tokenPoolById.clue_discard = [];
+  let after = accept(resolveLocationEncounter(s, "host", "general", c, { ...rng, rollDie: () => 1 }));
+  after = accept(choose(after, c)); expect(after.pendingDecision?.optionIds).toContain(statue);
+  after = accept(choose(JSON.parse(JSON.stringify(after)), c, [statue]));
+  expect(after.players[0]!.sanity).toBe(5); expect(after.players[0]!.clues).toBe(0);
+});
+it.each([false, true])("Puzzle Box acquires complete Sword (recycle=%s)", recycle => {
+  const s = fixture(), c = { ...rules, assets: baseGameAssets }; s.phase = "action"; s.actionsRemaining = 2;
+  s.players[0]!.artifactIds = []; s.players[0]!.assetIds = ["asset_puzzle_box"];
+  s.privateState.deckOrderById.artifacts = [sword, ...s.privateState.deckOrderById.artifacts!];
+  if (recycle) { s.artifactDiscardIds = [sword]; s.players[1]!.artifactIds = s.privateState.deckOrderById.artifacts.filter(id => id !== sword); s.privateState.deckOrderById.artifacts = []; }
+  const paused = accept(executeCommand(s, "host", { type: "REST" }, c, rng));
+  const after = accept(choose(paused, c, ["asset_puzzle_box:attempt"]));
+  expect(after.players[0]!.artifactIds).toEqual([sword]); expect(after.players[0]!.sanity).toBe(5); // Rest only
+});
+it.each([false, true])("Tome validates physical Sword at entry and restoration=%s", restored => {
+  const s = fixture(); s.phase = "action"; s.actionsRemaining = 2;
+  const tome = "artifact_de_vermis_mysteriis"; s.players[0]!.artifactIds!.push(tome);
+  s.privateState.deckOrderById.artifacts = s.privateState.deckOrderById.artifacts!.filter(id => id !== tome);
+  const command = { type: "USE_ARTIFACT_ACTION" as const, artifactId: tome };
+  const after = restored ? accept(executeCommand(s, "host", command, rules, rng)) : s;
+  after.artifactDiscardIds = [sword];
+  expect(executeCommand(after, "host", restored ? { type: "RESOLVE_DECISION", decisionId: after.pendingDecision!.id, selectedOptionIds: ["vermis:lore:1"] } : command, rules, rng).ok).toBe(false);
+});
+it("handles no Horror and prior board damage without changing Item stacking", () => {
+  const c = structuredClone(rules); c.monsters = [{ id: "simple", type: "normal", horrorCheck: null, damageCheck: { modifier: 0, damage: 0 }, toughness: { base: 8, perInvestigator: 0 } }];
+  const s = fixture(); s.players[0]!.skillImprovements.strength = 1;
+  s.monsters = [{ id: "target", monsterId: "simple", locationId: "arkham", damage: 1 }]; s.monsterLocationIds = ["arkham"];
+  const r = resolveCombatEncounter(s, "host", "target", c, rng), after = accept(r);
+  expect(after.players[0]!.sanity).toBe(5); expect(after.monsters).toEqual([]);
+  if (r.ok) expect(r.events.find(e => e.type === "COMBAT_RESOLVED")).toMatchObject({ horrorDice: [], strengthDice: Array(8).fill(6) });
+});
+it("recovers for each board target once, preserving target handoff", () => {
+  const s = fixture(); s.monsters = ["a", "b"].map(id => ({ id, monsterId: "monster_deep_one", locationId: "arkham", damage: 0 })); s.monsterLocationIds = ["arkham"];
+  const first = accept(executeCommand(s, "host", { type: "FIGHT_MONSTER", monsterInstanceId: "a" }, rules, rng));
+  expect(first.players[0]!.sanity).toBe(5); expect(first.activePlayerId).toBe("host");
+  expect(executeCommand(first, "host", { type: "FIGHT_MONSTER", monsterInstanceId: "a" }, rules, rng).ok).toBe(false);
+  const second = accept(executeCommand(first, "host", { type: "FIGHT_MONSTER", monsterInstanceId: "b" }, rules, rng));
+  expect(second.players[0]!.sanity).toBe(6); expect(second.activePlayerId).toBe("host");
+});
+it("does not recover or change holdings for unavailable named Sword search", () => {
+  const s = fixture(); s.players[0]!.artifactIds = []; s.players[1]!.artifactIds = [sword];
+  let shuffles = 0; const after = accept(gainNamedArtifact(s, "host", sword, rules, { ...rng, shuffle: items => { shuffles++; return [...items].reverse(); } }));
+  expect(after.players[0]!.artifactIds).toEqual([]); expect(after.players[0]!.sanity).toBe(4); expect(shuffles).toBe(1);
+});
+it("does not add combat bonuses to a supported Tome Lore test", () => {
+  const s = fixture(); s.phase = "action"; s.actionsRemaining = 2; const tome = "artifact_de_vermis_mysteriis";
+  s.players[0]!.artifactIds!.push(tome); s.privateState.deckOrderById.artifacts = s.privateState.deckOrderById.artifacts!.filter(id => id !== tome);
+  let rolls = 0; const after = accept(executeCommand(s, "host", { type: "USE_ARTIFACT_ACTION", artifactId: tome }, rules, { ...rng, rollDie: () => { rolls++; return 6; } }));
+  expect(rolls).toBe(3); expect(after.players[0]!.sanity).toBe(4); expect(after.pendingDecision).toBeDefined();
+});
+
+it.each(["will", "strength"])("rejects missing encounter continuation before %s reroll or decline", stage => {
+  const s = fixture(); s.players[0]!.clues = 2;
+  let paused = accept(resolveLocationEncounter(s, "host", "general", rules, { ...rng, rollDie: () => 1 }));
+  if (stage === "strength") paused = accept(choose(paused, rules, [], { ...rng, rollDie: () => 1 }));
+  const restored = JSON.parse(JSON.stringify(paused)) as GameState;
+  restored.privateState.deckOrderById["encounter:general"] = [restored.pendingLocationEncounter!.cardId];
+  restored.pendingLocationEncounter = undefined;
+  restored.currentLocationEncounterCardId = undefined;
+  const snapshot = structuredClone(restored);
+  for (const selected of [[], ["die-0"]]) {
+    let rolls = 0;
+    const result = choose(restored, rules, selected, { ...rng, rollDie: () => { rolls++; return 6; } });
+    expect(result.ok).toBe(false); expect(rolls).toBe(0); expect(restored).toEqual(snapshot);
+  }
+});

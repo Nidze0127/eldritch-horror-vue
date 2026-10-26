@@ -1,5 +1,7 @@
 # Heart of Corruption: Artifact acquisition dependencies
 
+Historical audit: this document records its original five-Artifact admission boundary. Subsequent Necronomicon, Pallid Mask and Sword implementations bring admission to 8/14; see docs/architecture/sword-combat.md. Green05 remains closed with six unsupported Artifacts.
+
 This audit follows the reference-status orientation; it implements no gameplay. The author viewed `apps/web/public/cards/mythos/mythos_green_05.webp` and `apps/web/public/cards/artifacts/necronomicon.webp`. Green05 says: the Lead gains one Artifact, then rolls one die; on 1 or 2 loses two Health and two Sanity. Necronomicon says: Action, test Lore; on success may spend one Sanity to gain two Spells.
 
 ## Existing acquisition and admission

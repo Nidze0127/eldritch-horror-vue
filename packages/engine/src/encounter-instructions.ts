@@ -33,7 +33,7 @@ export type LocationEncounterInstruction =
   | { kind: "sequence"; steps: LocationEncounterInstruction[] }
   | { kind: "choice"; options: LocationEncounterInstruction[] }
   | { kind: "optional"; cost: LocationEncounterEffect[]; reward: LocationEncounterInstruction; decline?: LocationEncounterInstruction }
-  | { kind: "test"; skill: SkillId; modifier: number; diceBonus?: "held_clues"; pass: LocationEncounterInstruction; fail: LocationEncounterInstruction };
+  | { kind: "test"; combatStage?: "will" | "strength"; skill: SkillId; modifier: number; diceBonus?: "held_clues"; pass: LocationEncounterInstruction; fail: LocationEncounterInstruction };
 
 const isSkill = (value: unknown): value is SkillId => skillIds.some(skill => skill === value);
 

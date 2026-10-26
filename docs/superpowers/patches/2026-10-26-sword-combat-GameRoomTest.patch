@@ -1,0 +1,30 @@
+--- a/apps/server/test/GameRoom.test.ts
++++ b/apps/server/test/GameRoom.test.ts
+@@ -1 +1,3 @@
++import { useFixedCombatDie } from "./fixtures/combat-dice.js";
++import { registerSwordCombatTests } from "./SwordCombat.test.js";
+ import { registerPallidMaskTests } from "./PallidMask.test.js";
+@@ -123,2 +125,3 @@
+   registerNecronomiconTests(() => colyseus);
++  registerSwordCombatTests(() => colyseus);
+   registerPallidMaskTests(() => colyseus);
+@@ -1915,2 +1918,3 @@
+     const room = await colyseus.createRoom<GameRoom>("game", {});
++    useFixedCombatDie(room, 1);
+     const host = await colyseus.connectTo(room, { displayName: "Host" });
+@@ -1935,3 +1939,2 @@
+       if (skill === "strength") assert.equal(paused.activeTest?.dice.length, 1);
+-      paused.activeTest!.dice = paused.activeTest!.dice.map(() => 1); paused.activeTest!.successes = 0;
+       const refresh = host.waitForMessage(pendingDecisionMessageType);
+@@ -1958,2 +1961,3 @@
+     const room = await colyseus.createRoom<GameRoom>("game", {});
++    useFixedCombatDie(room, 6);
+     const host = await colyseus.connectTo(room, { displayName: "Host" });
+@@ -1977,3 +1981,2 @@
+     const paused = internal.toEngineState();
+-    paused.activeTest!.dice = paused.activeTest!.dice.map(() => 6); paused.activeTest!.successes = paused.activeTest!.dice.length;
+     const refresh = host.waitForMessage(pendingDecisionMessageType);
+@@ -1987,3 +1990,2 @@
+     assert.equal(pausedStrength.activeTest?.dice.length, 2);
+-    pausedStrength.activeTest!.dice = [6, 6]; pausedStrength.activeTest!.successes = 2;
+     const refreshStrength = host.waitForMessage(pendingDecisionMessageType);

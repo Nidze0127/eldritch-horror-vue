@@ -237,3 +237,8 @@ Next: Ancient One-specific Cultist ambush attributes and Cthulhu cards 1 Wildern
 ### Named Artifact search correction (2026-10-24)
 
 Named gains now shuffle the remaining private Artifact supply after an actual search, even if the named copy is held elsewhere. Optional reward preflight consumes no shuffle input; failed shuffle rolls back the enclosing encounter. Random Puzzle Box top draws are unchanged. See [Artifact search](../architecture/artifact-search.md). This correction adds no supported Artifact IDs or Research sections.
+
+
+## Sword combat implementation (26 October 2026)
+
+Sword of Saint Jerome now contributes its printed +2 Will/+5 Strength through the highest Item bonus channel in board combat and verified named ambushes. A surviving holder recovers 1 Sanity per defeated Monster after simultaneous damage; defeat cannot be rescued. Ordinary encounter/Tome tests gain no combat bonus. Private restored source/stage checks precede payment and RNG, including orphaned active encounter tests. Named search and Puzzle Box conserve the physical Sword with no on-gain effect; independent Spell/Other World Sword gates remain closed. See docs/architecture/sword-combat.md for scope and executable evidence. Artifact admission is now 8/14, Mythos 28/51 and Cthulhu 24/24; overall readiness is unchanged.

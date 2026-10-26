@@ -26,6 +26,7 @@ const artifactSchema = z.object({
   verification: z.literal("artwork_verified_from_scan"), rulesStatus: z.literal("transcribed_pending_execution"),
   engineEffects: z.array(z.union([
     z.object({ type: z.literal("encounter_selection_ignore_monsters") }).strict(),
+    z.object({ type: z.literal("combat_bonus_and_defeat_recovery"), will: z.literal(2), strength: z.literal(5), sanityRecovery: z.literal(1) }).strict(),
     z.object({ type: z.literal("on_gain_from_deck_clues"), amount: z.literal(5) }).strict(),
     z.object({ type: z.literal("once_round_spend_clue_prevent_sanity"), clueCost: z.literal(1) }).strict(),
     z.object({ type: z.literal("action_lore_spend_sanity_gain_clues"), amount: z.literal(2) }).strict(),
@@ -40,6 +41,7 @@ export const baseGameArtifacts: readonly ArtifactCardData[] = definitions.map(([
   if (!sheet?.ids) throw new Error(`Artifact scan missing: ${slug}`);
   return artifactSchema.parse({ id: `artifact_${slug}`, name, traits, effectText, imageUrl: `/cards/artifacts/${slug}.webp`, backImageUrl: "/cards/artifacts/back.webp",
     sourceScan: `source-assets/${sheet.file}`, sourceCellIndex: sheet.ids.indexOf(slug), verification: "artwork_verified_from_scan", rulesStatus: "transcribed_pending_execution",
+    ...(slug === "sword_of_saint_jerome" ? { engineEffects: [{ type: "combat_bonus_and_defeat_recovery", will: 2, strength: 5, sanityRecovery: 1 }] } : {}),
     ...(slug === "pallid_mask" ? { engineEffects: [{ type: "encounter_selection_ignore_monsters" }] } : {}),
     ...(slug === "grotesque_statue" ? { engineEffects: [{ type: "on_gain_from_deck_clues", amount: 5 }, { type: "once_round_spend_clue_prevent_sanity", clueCost: 1 }] } : {}),
     ...(slug === "cultes_des_goules" ? { engineEffects: [{ type: "action_lore_spend_sanity_gain_clues", amount: 2 }] } : {}),

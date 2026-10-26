@@ -1,0 +1,30 @@
+import { test, expect } from '@playwright/test'
+
+test('Sword shows its passive and restores Sanity after actual combat', async ({ browser }) => {
+  const a = await browser.newContext(), b = await browser.newContext()
+  try {
+    const host = await a.newPage(), guest = await b.newPage()
+    await host.goto('/'); await host.waitForLoadState('networkidle')
+    await host.getByLabel('Display name').fill('Sword holder')
+    await host.getByRole('button', { name: 'Create game' }).click()
+    await expect(host.getByText('Investigator roster')).toBeVisible()
+    await guest.goto(host.url()); await expect(guest.getByText('Investigator roster')).toBeVisible()
+    await host.getByRole('button', { name: /Mark Harrigan/i }).click()
+    await expect(guest.locator('.roster article').filter({ hasText: 'Mark Harrigan' })).toBeVisible()
+    await guest.getByRole('button', { name: /Jim Culver/i }).click()
+    await expect(host.locator('.roster article').filter({ hasText: 'Jim Culver' })).toBeVisible()
+    await host.getByRole('button', { name: /Azathoth.*Doom 15/i }).click()
+    await host.getByRole('button', { name: 'Start game' }).click()
+    await host.getByRole('button', { name: /Artifacts/ }).click()
+    const card = host.locator('.owned-assets article').filter({ hasText: 'Sword of Saint Jerome' })
+    await expect(card.getByText(/Combat passive available/)).toBeVisible()
+    await expect(card.getByRole('button')).toHaveCount(0)
+    await expect(host.locator('.dock-vitals .sanity')).toHaveText('✦ 3')
+    await host.reload()
+    const fight = host.getByRole('button', { name: /Deep One · 0 damage/ })
+    await expect(fight).toBeEnabled(); await fight.click()
+    await expect(host.locator('.dock-vitals .sanity')).toHaveText('✦ 4')
+    await expect(guest.getByRole('button', { name: /Deep One · 0 damage/ })).toHaveCount(0)
+    await host.reload(); await expect(host.locator('.dock-vitals .sanity')).toHaveText('✦ 4')
+  } finally { await a.close(); await b.close() }
+})

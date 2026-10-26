@@ -1,0 +1,165 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -1 +1,2 @@
++import { swordId, hasSwordDefinition, hasUniqueSword, swordSource } from "./sword.js";
+ import { pallidMaskId, hasPallidMaskDefinition, hasUniquePallidMask, monstersBlockEncounterSelection } from "./pallid-mask.js";
+@@ -235,3 +236,3 @@
+   pendingRest?: { playerId: string; remainingAssetIds: string[]; testingAssetId?: string };
+-  pendingLocationEncounter?: { playerId: string; cardId: string; deck: EncounterDeckId; queue: LocationEncounterInstruction[]; dice: number[]; successes: number; gateId?: string; gateLocationId?: LocationId; gateClosed?: boolean; researchMarkerBinding?: { markerId: string; clueId: string }; cardRemovedFromDeck?: true };
++  pendingLocationEncounter?: { ambushCombat?: { schemaVersion: 1; monsterId: string; profile: string; source: string; stage: "will" | "horror" | "before_strength" | "strength" | "result"; binding?: string }; playerId: string; cardId: string; deck: EncounterDeckId; queue: LocationEncounterInstruction[]; dice: number[]; successes: number; gateId?: string; gateLocationId?: LocationId; gateClosed?: boolean; researchMarkerBinding?: { markerId: string; clueId: string }; cardRemovedFromDeck?: true };
+   boxedInvestigatorIds?: InvestigatorId[];
+@@ -345,3 +346,3 @@
+   spells?: readonly import("./spells.js").SpellDefinition[];
+-  artifacts?: readonly { id: string; traits?: readonly string[]; engineEffects?: readonly ({ type: "encounter_selection_ignore_monsters" } | { type: "action_lore_spend_sanity_gain_clues"; amount: 2 } | { type: "action_lore_spend_sanity_improve_skill" } | { type: "action_lore_spend_sanity_gain_spells"; amount: 2 } | { type: "action_phase_spend_sanity_extra_action"; sanityCost: 1; amount: 1 } | { type: "on_gain_from_deck_clues"; amount: 5 } | { type: "once_round_spend_clue_prevent_sanity"; clueCost: 1 })[] }[];
++  artifacts?: readonly { id: string; traits?: readonly string[]; engineEffects?: readonly ({ type: "combat_bonus_and_defeat_recovery"; will: 2; strength: 5; sanityRecovery: 1 } | { type: "encounter_selection_ignore_monsters" } | { type: "action_lore_spend_sanity_gain_clues"; amount: 2 } | { type: "action_lore_spend_sanity_improve_skill" } | { type: "action_lore_spend_sanity_gain_spells"; amount: 2 } | { type: "action_phase_spend_sanity_extra_action"; sanityCost: 1; amount: 1 } | { type: "on_gain_from_deck_clues"; amount: 5 } | { type: "once_round_spend_clue_prevent_sanity"; clueCost: 1 })[] }[];
+   researchEncounters?: readonly { id: string; deck: ResearchEncounterDeckId; sections: Readonly<Record<string, unknown>> }[];
+@@ -1287,2 +1288,4 @@
+     will: investigator.skills.will, strength: investigator.skills.strength,
++    willItemBonuses: hasUniqueSword(state, player, content) ? [2] : [],
++    strengthItemBonuses: hasUniqueSword(state, player, content) ? [5] : [],
+     willImprovement: player.skillImprovements.will, strengthImprovement: player.skillImprovements.strength,
+@@ -1326,2 +1329,3 @@
+     monsters: content.monsters,
++    sword: player && swordSource(state, player, content),
+   });
+@@ -1336,3 +1340,5 @@
+   return instances.length === 1 && JSON.stringify(instances[0]) === JSON.stringify(pending.instance)
+-    && !!player && boardCombatAssetsSupported(state, player, content)
++    && !!player && JSON.stringify(pending.input.willItemBonuses ?? []) === JSON.stringify(hasUniqueSword(state, player, content) ? [2] : [])
++    && JSON.stringify(pending.input.strengthItemBonuses ?? []) === JSON.stringify(hasUniqueSword(state, player, content) ? [5] : [])
++    && boardCombatAssetsSupported(state, player, content)
+     && !spellEffectIsUnsupported(state, pending.playerId, "combat", content)
+@@ -1413,2 +1419,3 @@
+   if (!damaged.ok) return damaged;
++  if (result.monsterDefeated) recoverSwordSanity(damaged.state, pending.playerId, content, damaged.events);
+   return completeBoardCombat(damaged.state, [...events, ...damaged.events], pending);
+@@ -2649,3 +2656,4 @@
+     if (!player) return failure("PLAYER_NOT_FOUND", "The encounter investigator is missing.");
+-    if (player.defeated || player.eliminated || next.gameResult) { pending.queue = []; break; }
++    if (player.defeated || player.eliminated || next.gameResult) { pending.queue = []; pending.ambushCombat = undefined; break; }
++    if (!validAmbushSource(next, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The combat source changed.");
+     if (node.kind === "damage_reaction") {
+@@ -2672,2 +2680,3 @@
+       const result: LocationEncounterInstruction = { kind: "ambush_result", monsterId: node.monsterId, damage: monster.damageCheck.damage, toughness: monster.toughness, defeated: node.defeated, notDefeated: node.notDefeated };
++      pending.ambushCombat = { schemaVersion: 1, monsterId: node.monsterId, profile: JSON.stringify(monster), source: swordSource(next, player, content), stage: monster.horrorCheck ? "will" : "before_strength" };
+       const tests: LocationEncounterInstruction[] = [];
+@@ -2675,6 +2684,6 @@
+         const horror: LocationEncounterInstruction = { kind: "effects", effects: [{ kind: "ambush_horror", damage: monster.horrorCheck.damage }] };
+-        tests.push({ kind: "test", skill: "will", modifier: monster.horrorCheck.modifier, pass: horror, fail: horror });
++        tests.push({ kind: "test", combatStage: "will", skill: "will", modifier: monster.horrorCheck.modifier, pass: horror, fail: horror });
+       }
+       if (monster.beforeStrengthSanityLoss) tests.push({ kind: "effects", effects: [{ kind: "sanity", amount: -monster.beforeStrengthSanityLoss }] });
+-      tests.push({ kind: "test", skill: "strength", modifier: monster.damageCheck.modifier, pass: result, fail: result });
++      tests.push({ kind: "test", combatStage: "strength", skill: "strength", modifier: monster.damageCheck.modifier, pass: result, fail: result });
+       pending.queue.splice(0, 1, ...tests);
+@@ -2683,2 +2692,4 @@
+     if (node.kind === "ambush_result") {
++      const combat = pending.ambushCombat;
++      if (!combat || combat.stage !== "result" || combat.monsterId !== node.monsterId) return failure("ENCOUNTER_CONTENT_MISSING", "Invalid ambush result scope.");
+       const loss = Math.max(0, node.damage - pending.successes);
+@@ -2691,2 +2702,4 @@
+       next = damaged.state; events.push(...damaged.events);
++      if (defeated) recoverSwordSanity(next, player.id, content, events);
++      if (next.pendingLocationEncounter) next.pendingLocationEncounter.ambushCombat = undefined;
+       continue;
+@@ -2729,3 +2742,9 @@
+       if (!investigator) return failure("INVESTIGATOR_CONTENT_MISSING", "Investigator skills are unavailable.");
++      if (node.combatStage) {
++        const combat = pending.ambushCombat;
++        if (!combat || node.combatStage === "will" && combat.stage !== "will" || node.combatStage === "strength" && combat.stage !== "before_strength") return failure("ENCOUNTER_CONTENT_MISSING", "Invalid combat stage.");
++        combat.stage = node.combatStage;
++      }
+       const dicePool = calculateDicePool({ skill: node.skill, baseSkill: investigator.skills[node.skill], improvement: player.skillImprovements[node.skill], modifier: node.modifier,
++        itemBonuses: node.combatStage && hasUniqueSword(next, player, content) ? [node.combatStage === "will" ? 2 : 5] : [],
+         otherBonuses: [node.diceBonus === "held_clues" ? player.clues : 0, nonCombatEncounterAuraBonus(next, player, content), ...assetEffectsForPlayer(player, content).flatMap(effect => effect.type === "skill_bonus" && effect.skill === node.skill ? [effect.amount] : [])] }).dicePool;
+@@ -2745,2 +2764,3 @@
+       }
++      if (node.combatStage && pending.ambushCombat) pending.ambushCombat.stage = node.combatStage === "will" ? "horror" : "result";
+       pending.queue.splice(0, 1, successes ? node.pass : node.fail);
+@@ -2817,2 +2837,3 @@
+     if (firstEffect.kind === "ambush_horror") {
++      if (pending.ambushCombat) pending.ambushCombat.stage = "before_strength";
+       // Final Will successes are fixed before this checkpoint; serialize the net
+@@ -2926,3 +2947,3 @@
+ export function resolveOtherWorldEncounter(state: GameState, playerId: string, gateId: string, content: GameContent, context: EngineContext): CommandResult {
+-  return withOtherWorldRandomTransaction(context, () => resolveOtherWorldEncounterImpl(state, playerId, gateId, content, context));
++  return sealAmbushResult(withOtherWorldRandomTransaction(context, () => resolveOtherWorldEncounterImpl(state, playerId, gateId, content, context)), content);
+ }
+@@ -2952,3 +2973,3 @@
+ export function resolveResearchEncounter(state: GameState, playerId: string, markerId: string, content: GameContent, context: EngineContext): CommandResult {
+-  return withResearchRandomTransaction(context, () => resolveResearchEncounterImpl(state, playerId, markerId, content, context));
++  return sealAmbushResult(withResearchRandomTransaction(context, () => resolveResearchEncounterImpl(state, playerId, markerId, content, context)), content);
+ }
+@@ -2990,3 +3011,3 @@
+ export function resolveLocationEncounter(state: GameState, playerId: string, deck: LocationEncounterDeckId, content: GameContent, context: EngineContext): CommandResult {
+-  return withLocationRandomTransaction(context, () => resolveLocationEncounterImpl(state, playerId, deck, content, context));
++  return sealAmbushResult(withLocationRandomTransaction(context, () => resolveLocationEncounterImpl(state, playerId, deck, content, context)), content);
+ }
+@@ -3296,4 +3317,14 @@
++function recoverSwordSanity(state: GameState, playerId: string, content: GameContent, events: GameEvent[]): void {
++  const player = state.players.find(player => player.id === playerId);
++  if (!player || !hasUniqueSword(state, player, content) || state.pendingDefeat || state.gameResult) return;
++  const maximum = player.maxSanity ?? content.investigators[player.investigatorId!]?.sanity ?? player.sanity ?? 0;
++  const recovered = recoverResource(player.sanity ?? 0, maximum, 1);
++  player.sanity = recovered.value;
++  events.push({ type: "INVESTIGATOR_RECOVERED", playerId, healthRecovered: 0, sanityRecovered: recovered.amount });
++}
++
+ function supportedArtifact(id: string, content: GameContent): boolean {
+   const effects = content.artifacts?.find(card => card.id === id)?.engineEffects;
+-  return id === pallidMaskId && hasPallidMaskDefinition(content)
++  return id === swordId && hasSwordDefinition(content)
++    || id === pallidMaskId && hasPallidMaskDefinition(content)
+     || id === statueId && hasStatueDefinition(content)
+@@ -3323,3 +3354,3 @@
+ function validateArtifactTestAssets(state: GameState, player: EnginePlayer, content: GameContent): CommandResult | undefined {
+-  if (player.artifactIds?.some(id => !supportedArtifact(id, content) || id === pallidMaskId && !hasUniquePallidMask(state, player, content))
++  if (player.artifactIds?.some(id => !supportedArtifact(id, content) || id === swordId && !hasUniqueSword(state, player, content) || id === pallidMaskId && !hasUniquePallidMask(state, player, content))
+     || player.assetIds.some(id => {
+@@ -3493,2 +3524,42 @@
+ export function executeCommand(state: GameState, actorPlayerId: string, command: GameCommand, content: GameContent, context?: EngineContext): CommandResult {
++  if (!validAmbushResume(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The original ambush source or checkpoint changed.");
++  return sealAmbushResult(executeCommandUnsealed(state, actorPlayerId, command, content, context), content);
++}
++
++function ambushResumeBinding(state: GameState, content: GameContent): string {
++  const pending = state.pendingLocationEncounter!;
++  const player = state.players.find(player => player.id === pending.playerId);
++  return JSON.stringify({ cardId: pending.cardId, deck: pending.deck, playerId: pending.playerId,
++    phase: state.phase, activePlayerId: state.activePlayerId, turn: state.turnNumber,
++    queue: pending.queue, dice: pending.dice, successes: pending.successes, test: state.activeTest,
++    player: player && { id: player.id, investigatorId: player.investigatorId, skills: player.skillImprovements, conditions: player.conditionIds },
++    investigator: player?.investigatorId && content.investigators[player.investigatorId],
++    stage: pending.ambushCombat?.stage });
++}
++function validAmbushSource(state: GameState, content: GameContent): boolean {
++  const pending = state.pendingLocationEncounter, combat = pending?.ambushCombat;
++  if (!combat) return true;
++  const player = state.players.find(player => player.id === pending!.playerId);
++  return combat.schemaVersion === 1 && !!player && !player.defeated && !player.eliminated
++    && combat.source === swordSource(state, player, content)
++    && combat.profile === JSON.stringify(namedAmbushStats(state, content, combat.monsterId));
++}
++function validAmbushResume(state: GameState, content: GameContent): boolean {
++  if (!state.pendingLocationEncounter && (state.activeTest?.continuation === "location_encounter"
++    || state.pendingDecision?.continuation === "location_encounter_choice")) return false;
++  const combat = state.pendingLocationEncounter?.ambushCombat;
++  if (!combat) return !state.pendingLocationEncounter?.queue.some(node => node.kind === "test" && node.combatStage);
++  return validAmbushSource(state, content) && combat.binding === ambushResumeBinding(state, content);
++}
++function sealAmbushResult(result: CommandResult, content: GameContent): CommandResult {
++  if (result.ok && result.state.pendingLocationEncounter?.ambushCombat) {
++    const pending = result.state.pendingLocationEncounter;
++    const player = result.state.players.find(player => player.id === pending.playerId);
++    if (player?.defeated || player?.eliminated || result.state.gameResult) pending.ambushCombat = undefined;
++    else pending.ambushCombat!.binding = ambushResumeBinding(result.state, content);
++  }
++  return result;
++}
++
++function executeCommandUnsealed(state: GameState, actorPlayerId: string, command: GameCommand, content: GameContent, context?: EngineContext): CommandResult {
+   if (state.privateState.allForNothing || state.pendingDecision?.continuation === "mythos_all_for_nothing"
+@@ -4537,2 +4608,3 @@
+         pending.successes = activeTest.successes;
++        if (instruction.combatStage && pending.ambushCombat) pending.ambushCombat.stage = instruction.combatStage === "will" ? "horror" : "result";
+         pending.queue.splice(0, 1, activeTest.successes ? instruction.pass : instruction.fail);

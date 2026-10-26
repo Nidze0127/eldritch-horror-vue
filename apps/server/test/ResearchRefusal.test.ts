@@ -1,3 +1,4 @@
+import { useFixedCombatDie } from "./fixtures/combat-dice.js";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import type config from "../src/app.config.js";
@@ -10,6 +11,7 @@ export function registerResearchRefusalTests(getServer: () => ColyseusTestServer
   describe("bound Research refusal room", () => {
     for (const accept of [false, true]) it(`restores the complete optional branch (accept=${accept})`, async () => {
       const server = getServer(), room = await server.createRoom<GameRoom>("game", {});
+      useFixedCombatDie(room, 6);
       const host = await server.connectTo(room, { displayName: "Host" }), guest = await server.connectTo(room, { displayName: "Guest" });
       const internal = room as unknown as { toEngineState(): GameState; applyEngineState(state: GameState): void };
       const state = internal.toEngineState(), hostId = state.players[0]!.id;
@@ -38,7 +40,6 @@ export function registerResearchRefusalTests(getServer: () => ColyseusTestServer
         for (const skill of ["will", "strength"]) {
           const paused = internal.toEngineState(); assert.equal(paused.activeTest?.skill, skill);
           assert.deepEqual(paused.boardClues, []); assert.deepEqual(paused.privateState.tokenPoolById.clue_discard, ["clue_arkham"]);
-          paused.activeTest!.dice = paused.activeTest!.dice.map(() => 6); paused.activeTest!.successes = paused.activeTest!.dice.length;
           const refreshed = host.waitForMessage(pendingDecisionMessageType);
           internal.applyEngineState(JSON.parse(JSON.stringify(paused)) as GameState); await refreshed;
           await send({ type: "RESOLVE_DECISION", decisionId: paused.pendingDecision!.id, selectedOptionIds: [] });
