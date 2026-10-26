@@ -132,6 +132,90 @@ function resolve(
   );
 }
 describe("Arrests Made in Murder Case", () => {
+  for (const stage of ["start", "discard", "reroll", "mark"] as const) {
+    for (const corruption of [
+      "counterfeit",
+      "retagged",
+      "missing",
+      "duplicate",
+      "ambiguous",
+      "double-held",
+    ] as const) {
+      it(`rejects ${corruption} Detained inventory at ${stage} before effects or randomness`, () => {
+        const c = content();
+        let s = fixture();
+        if (stage === "mark") {
+          c.investigators.mark_harrigan = { ...c.investigators.jim_culver! };
+          s.players[0]!.investigatorId = "mark_harrigan";
+        }
+        if (stage === "reroll") {
+          s.players[0]!.clues = 1;
+          s.privateState.tokenPoolById["held_clues:host"] = [
+            s.privateState.tokenPoolById.clues!.shift()!,
+          ];
+        }
+        if (stage !== "start") s = accepted(run(s, c, ctx([1, 1]))).state;
+        if (stage === "mark") s = accepted(resolve(s, ["gun"], c)).state;
+        const cards = c.conditions!;
+        if (corruption === "counterfeit") {
+          cards.push({ ...cards[0]!, id: "counterfeit_detained" });
+          s.privateState.tokenPoolById["condition:detained"] = [
+            "counterfeit_detained",
+          ];
+        } else if (corruption === "retagged") {
+          cards[0] = { ...cards[0]!, kind: "debt" };
+          s.privateState.tokenPoolById["condition:detained"] = [
+            "condition_detained_02",
+            "condition_detained_03",
+          ];
+          s.players[1]!.conditionIds = ["condition_detained_01"];
+        } else if (corruption === "missing") {
+          cards.shift();
+          s.privateState.tokenPoolById["condition:detained"] = [
+            "condition_detained_02",
+            "condition_detained_03",
+          ];
+        } else if (corruption === "duplicate") cards.push({ ...cards[0]! });
+        else if (corruption === "ambiguous")
+          cards.push({ ...cards[0]!, kind: "debt" });
+        else {
+          s.privateState.tokenPoolById["condition:detained"] = [
+            "condition_detained_03",
+          ];
+          s.players[1]!.conditionIds = [
+            "condition_detained_01",
+            "condition_detained_02",
+          ];
+        }
+        s = json(s);
+        const before = json(s);
+        const random = createDeterministicEngineContext({
+          dice: [],
+          tokenIndexes: [],
+          shuffleIndexes: [],
+          ids: [],
+        });
+        const result =
+          stage === "start"
+            ? run(s, c, random)
+            : resolve(
+                s,
+                stage === "discard"
+                  ? ["gun"]
+                  : stage === "mark"
+                    ? ["accept"]
+                    : [],
+                c,
+                random,
+              );
+        expect(result.ok).toBe(false);
+        if (!result.ok)
+          expect(result.error.code).toBe("MYTHOS_CONTENT_MISSING");
+        expect(s).toEqual(before);
+      });
+    }
+  }
+
   it("success finishes once without discard, Detained or action cost", () => {
     const s = fixture(),
       r = accepted(run(s));

@@ -87,16 +87,25 @@ function inventoryValid(
   );
 }
 function detainedValid(state: GameState, content: GameContent): boolean {
-  const cards = content.conditions?.filter((c) => c.kind === "detained") ?? [],
-    ids = cards.map((c) => c.id);
-  const pool = state.privateState.tokenPoolById["condition:detained"];
+  const ids = [
+    "condition_detained_01",
+    "condition_detained_02",
+    "condition_detained_03",
+  ];
+  const catalog = content.conditions ?? [];
   if (
-    !ids.length ||
-    new Set(ids).size !== ids.length ||
-    !pool ||
-    pool.some((id) => !ids.includes(id))
+    ids.some((id) => {
+      const matches = catalog.filter((c) => c.id === id);
+      return matches.length !== 1 || matches[0]!.kind !== "detained";
+    }) ||
+    catalog.some((c) => c.kind === "detained" && !ids.includes(c.id)) ||
+    state.players.some(
+      (p) => (p.conditionIds ?? []).filter((id) => ids.includes(id)).length > 1,
+    )
   )
     return false;
+  const pool = state.privateState.tokenPoolById["condition:detained"];
+  if (!pool || pool.some((id) => !ids.includes(id))) return false;
   const physical = [
     ...pool,
     ...state.players.flatMap((p) =>

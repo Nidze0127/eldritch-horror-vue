@@ -173,6 +173,40 @@ export function registerArrestsTests(
           internal.applyEngineState(
             JSON.parse(JSON.stringify(open)) as GameState,
           );
+          for (const corruption of ["counterfeit", "double-held"]) {
+            const invalid = structuredClone(open);
+            if (corruption === "counterfeit")
+              invalid.privateState.tokenPoolById["condition:detained"] = [
+                "counterfeit_detained",
+              ];
+            else {
+              invalid.privateState.tokenPoolById["condition:detained"] = [
+                "condition_detained_03",
+              ];
+              invalid.players[1]!.conditionIds = [
+                "condition_detained_01",
+                "condition_detained_02",
+              ];
+            }
+            internal.applyEngineState(
+              JSON.parse(JSON.stringify(invalid)) as GameState,
+            );
+            const before = internal.toEngineState();
+            const rejected = host.waitForMessage(commandErrorMessageType);
+            await send(host, {
+              type: "RESOLVE_DECISION",
+              decisionId: open.pendingDecision!.id,
+              selectedOptionIds: ["asset_38_revolver"],
+            });
+            assert.equal((await rejected).code, "MYTHOS_CONTENT_MISSING");
+            assert.deepEqual(internal.toEngineState(), before);
+            assert.deepEqual(internal.toEngineState().players[0]!.assetIds, [
+              "asset_38_revolver",
+            ]);
+          }
+          internal.applyEngineState(
+            JSON.parse(JSON.stringify(open)) as GameState,
+          );
           await send(host, {
             type: "RESOLVE_DECISION",
             decisionId: open.pendingDecision!.id,
