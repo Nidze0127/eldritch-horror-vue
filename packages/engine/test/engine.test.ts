@@ -913,10 +913,11 @@ describe("Acquire Assets", () => {
       type: "RESOLVE_DECISION",
       decisionId: "discard-asset",
       selectedOptionIds: ["asset_axe"],
-    }, testContent);
+    }, testContent, createDeterministicEngineContext({}));
     expect(discarded.ok).toBe(true);
     if (!discarded.ok) return;
-    expect(discarded.state.assetDiscardIds).toEqual(["asset_axe"]);
+    expect(discarded.state.assetDiscardIds).toEqual([]);
+    expect(discarded.state.privateState.deckOrderById.assets).toEqual(["asset_axe"]);
     expect(discarded.state.reserveAssetIds).toEqual(["asset_bandages", "asset_whiskey", "asset_holy_water", "asset_arcane_tome"]);
     expect(discarded.state).toMatchObject({ actionsRemaining: 1, performedActions: ["acquire_assets"] });
   });
@@ -1041,11 +1042,12 @@ describe("Acquire Assets", () => {
       type: "RESOLVE_DECISION",
       decisionId: "private-care",
       selectedOptionIds: ["asset_private_care"],
-    }, testContent);
+    }, testContent, createDeterministicEngineContext({}));
     expect(purchased.ok).toBe(true);
     if (!purchased.ok) return;
     expect(purchased.state.players[0]).toMatchObject({ health: 5, sanity: 7, assetIds: [] });
-    expect(purchased.state.assetDiscardIds).toContain("asset_private_care");
+    expect(purchased.state.assetDiscardIds).toEqual([]);
+    expect(purchased.state.privateState.deckOrderById.assets).toEqual(["asset_private_care"]);
     expect(purchased.events).toContainEqual({ type: "ASSET_DISCARDED", playerId: "host", assetId: "asset_private_care", reason: "on_gain_effect" });
   });
 });

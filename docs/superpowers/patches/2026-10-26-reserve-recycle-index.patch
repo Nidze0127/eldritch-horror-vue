@@ -1,0 +1,36 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -1,1 +1,2 @@
++import { refillAssetReserve } from "./reserve.js";
+ import { advanceAllForNothing, validateAllForNothing, allForNothingId, type AllForNothingCheckpoint } from "./all-for-nothing.js";
+@@ -3096,10 +3097,0 @@
+-function refillReserve(state: GameState): string[] {
+-  const drawn: string[] = [];
+-  const deck = state.privateState.deckOrderById.assets ?? [];
+-  while (state.reserveAssetIds.length < 4 && deck.length > 0) {
+-    const assetId = deck.shift()!;
+-    state.reserveAssetIds.push(assetId);
+-    drawn.push(assetId);
+-  }
+-  return drawn;
+-}
+@@ -3767,3 +3758,3 @@
+     }
+-    refillReserve(next);
++    if (!refillAssetReserve(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Reserve refill requires valid Asset shuffle input.");
+     if (setup.startingSpellIds?.length) {
+@@ -4579,3 +4570,3 @@
+       next.reserveAssetIds = next.reserveAssetIds.filter((assetId) => !assetSelections.includes(assetId));
+-      refillReserve(next);
++      if (!refillAssetReserve(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Reserve refill requires valid Asset shuffle input.");
+       if (gainsSanctuary || gainsDelivery || gainsWireless || gainsCharter) {
+@@ -4607,3 +4598,3 @@
+       }
+-      if (gainsRitual) refillReserve(next);
++      if (!refillAssetReserve(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Reserve refill requires valid Asset shuffle input.");
+       events.push({ type: "RESERVE_REFILLED", assetIds: [...next.reserveAssetIds] });
+@@ -4626,3 +4617,3 @@
+       }
+-      refillReserve(next);
++      if (!refillAssetReserve(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Reserve refill requires valid Asset shuffle input.");
+       events.push({ type: "RESERVE_REFILLED", assetIds: [...next.reserveAssetIds] });

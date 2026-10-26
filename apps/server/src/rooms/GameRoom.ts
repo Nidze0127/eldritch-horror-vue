@@ -214,6 +214,9 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
   }
 
   protected createEngineContext(command: GameCommand): EngineContext | undefined {
+    if (command.type === "RESOLVE_DECISION" && (this.privateState.purchaseGain
+      || this.pendingDecision?.continuation === "acquire_assets_purchase"
+      || this.pendingDecision?.continuation === "acquire_assets_discard")) return serverMythosContext();
     if(command.type === "CAST_SPELL" || this.privateState.spellCasting?.pending) {
       return createDeterministicEngineContext({dice:Array.from({length:128},()=>randomInt(1,7)), ids:Array.from({length:32},()=>randomUUID()), shuffleIndexes:randomShuffleIndexes(20)});
     }

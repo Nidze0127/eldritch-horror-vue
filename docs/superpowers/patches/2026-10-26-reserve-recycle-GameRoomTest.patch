@@ -1,0 +1,9 @@
+--- a/apps/server/test/GameRoom.test.ts
++++ b/apps/server/test/GameRoom.test.ts
+@@ -1 +1,2 @@
++import { registerReserveRecycleTests } from "./ReserveRecycle.test.js";
+ import { registerStrangeSightingsTests } from "./StrangeSightings.test.js";
+@@ -112,2 +113,3 @@
+   registerStrangeSightingsTests(() => colyseus);
++  registerReserveRecycleTests(() => colyseus);
+   registerRallyRecycleTests(() => colyseus);

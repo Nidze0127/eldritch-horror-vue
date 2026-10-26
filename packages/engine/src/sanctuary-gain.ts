@@ -1,3 +1,4 @@
+import { refillAssetReserve } from "./reserve.js";
 import { charterId, advanceCharter, type CharterCheckpoint } from "./charter-gain.js";
 import { wirelessId, advanceWireless, type WirelessCheckpoint } from "./wireless-gain.js";
 import { deliveryId, advanceDelivery, type DeliveryCheckpoint } from "./delivery-gain.js";
@@ -44,16 +45,6 @@ function conditionBindings(state: GameState, content: GameContent, playerId: str
     result[front] = id;
   }
   return result;
-}
-function refill(state: GameState, context: EngineContext | undefined): boolean {
-  while (state.reserveAssetIds.length < 4) {
-    if (!state.privateState.deckOrderById.assets!.length && state.assetDiscardIds.length
-      && (!context || !recycleEncounterAssets(state, context))) return false;
-    const id = state.privateState.deckOrderById.assets!.shift();
-    if (!id) break;
-    state.reserveAssetIds.push(id);
-  }
-  return true;
 }
 /** Validate the immutable paid checkpoint before either accepting or declining. */
 export function sanctuaryResumeValid(state: GameState, content: GameContent): boolean {
@@ -106,7 +97,7 @@ export function advanceSanctuaryPurchase(state: GameState, content: GameContent,
     state.assetDiscardIds.push(id); events.push({type:"ASSET_DISCARDED",playerId:q.playerId,assetId:id,reason:"on_gain_effect"});
     if (!state.privateState.deckOrderById.assets!.length && (!context || !recycleEncounterAssets(state,context))) return "Immediate discard recycling requires valid shuffle input.";
   }
-  if (!refill(state, context)) return "Reserve refill requires valid Asset shuffle input.";
+  if (!refillAssetReserve(state, context)) return "Reserve refill requires valid Asset shuffle input.";
   events.push({type:"RESERVE_REFILLED",assetIds:[...state.reserveAssetIds]});
   state.privateState.purchaseGain = undefined;
   return undefined;
