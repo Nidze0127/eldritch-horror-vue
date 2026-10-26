@@ -1,0 +1,20 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -2034,7 +2034,9 @@
+   }
+-  // Asset deck order is top-to-bottom; trait searches start at the bottom (Reference Guide, Search).
+-  const bottomIndex = [...deck].reverse().findIndex(isAlly);
+-  const deckIndex = bottomIndex < 0 ? -1 : deck.length - 1 - bottomIndex;
+-  const discardIndex = state.assetDiscardIds.findIndex(isAlly);
+   const next = structuredClone(state);
++  if (!recycleEncounterAssets(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Rally recycling requires valid Asset shuffle input.");
++  // Empty decks recycle immediately, before the bottom-first trait search.
++  const searchDeck = next.privateState.deckOrderById.assets!;
++  const bottomIndex = [...searchDeck].reverse().findIndex(isAlly);
++  const deckIndex = bottomIndex < 0 ? -1 : searchDeck.length - 1 - bottomIndex;
++  const discardIndex = next.assetDiscardIds.findIndex(isAlly);
+   const assetId = deckIndex >= 0 ? next.privateState.deckOrderById.assets!.splice(deckIndex, 1)[0]
+@@ -2042,2 +2044,3 @@
+   next.privateState.deckOrderById.assets = context.shuffle(next.privateState.deckOrderById.assets!);
++  if (!recycleEncounterAssets(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Rally recycling requires valid Asset shuffle input.");
+   if (!assetId) return success(next, []);

@@ -1,0 +1,10 @@
+--- a/apps/server/test/GameRoom.test.ts
++++ b/apps/server/test/GameRoom.test.ts
+@@ -1,2 +1,3 @@
+ import { registerRallySearchTests } from "./RallySearch.test.js";
++import { registerRallyRecycleTests } from "./RallyRecycle.test.js";
+ import { registerAllForNothingTests } from "./AllForNothing.test.js";
+@@ -109,2 +110,3 @@
+   registerRallySearchTests(() => colyseus);
++  registerRallyRecycleTests(() => colyseus);
+   registerAllForNothingTests(() => colyseus);

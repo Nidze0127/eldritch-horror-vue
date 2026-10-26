@@ -50,7 +50,7 @@ These rows identify printed-text execution after icons, under existing caller/co
 | mythos_yellow_01 | Burden of Greed | Each investigator may discard any number of Item Assets/Artifacts, then loses fixed Health equal to Items retained immediately after selection |
 | mythos_yellow_02 | Haunting Nightmares | Each may spend 1 Clue or available Norman substitution to avoid both effects; otherwise lose 2 Sanity, then gain Madness if living |
 | mythos_yellow_03 | Treacherous Magic | Each may discard any number of physical Spells; lose Sanity equal to retained Spells, gaining Madness only on actual Sanity loss and if living |
-| mythos_yellow_05 | Rally the People | Search Asset deck bottom-first, then discard if needed, for an Ally for Lead; shuffle after search even if none is available |
+| mythos_yellow_05 | Rally the People | Search Asset deck bottom-first, then discard if needed, for an Ally for Lead; shuffle after search even if none is available; immediately recycle an empty Asset deck before/after the gain |
 | mythos_yellow_06 | Everyone Has a Price | Each may gain Debt to discard one previously held non-Debt Condition; otherwise skip |
 | mythos_yellow_07 | The World Fights Back | Each chooses recover 2 Health, recover 2 Sanity, discard one normal Monster on their space, or skip; Epic Monsters excluded |
 | mythos_yellow_08 | Omen of Good Fortune | Lead chooses any physical Omen space or stays; no Doom for the move |
