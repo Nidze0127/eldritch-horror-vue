@@ -950,6 +950,9 @@ describe("Acquire Assets", () => {
   });
 
   it("applies skill improvements and offers sequential Clue rerolls", () => {
+    const physicalContent = { ...testContent, clues: [
+      { id: "clue_arkham", locationId: "arkham" }, { id: "clue_london", locationId: "london" },
+    ] };
     const state = marketState();
     state.players[0]!.clues = 2;
     state.privateState.tokenPoolById.clues = [];
@@ -981,7 +984,7 @@ describe("Acquire Assets", () => {
       type: "RESOLVE_DECISION",
       decisionId: "reroll-one",
       selectedOptionIds: ["die-0"],
-    }, testContent, createDeterministicEngineContext({ dice: [6], ids: ["reroll-two"] }));
+    }, physicalContent, createDeterministicEngineContext({ dice: [6], ids: ["reroll-two"] }));
     expect(rerolled.ok).toBe(true);
     if (!rerolled.ok) return;
     expect(rerolled.state.players[0]!.clues).toBe(1);

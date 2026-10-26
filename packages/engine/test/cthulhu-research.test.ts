@@ -7,7 +7,7 @@ import { createLobby, createDeterministicEngineContext, executeCommand, resolveR
 
 const content: GameContent = {
   researchEncounters: baseGameResearchEncounterRules, conditions: baseGameConditions, monsters: baseGameMonsters,
-  clues: [{ id: "clue_arkham", locationId: "arkham" }, { id: "clue_london", locationId: "london" }],
+  clues: [{ id: "clue_arkham", locationId: "arkham" }, { id: "clue_london", locationId: "london" }, { id: "clue_reserve", locationId: "arkham" }, { id: "clue_extra", locationId: "arkham" }],
   map: { adjacentLocationIds: { arkham: ["space_2", "the_amazon"], the_amazon: ["arkham", "space_2"], space_2: ["arkham", "the_amazon"] }, routes: [], locationTypes: { arkham: "city", the_amazon: "wilderness", space_2: "sea", space_3: "sea" } },
   investigators: { akachi_onyele: { startingLocationId: "arkham", health: 5, sanity: 7, startingAssetIds: [], startingClues: 0, skills: { lore: 2, influence: 2, observation: 2, strength: 3, will: 2 } } },
   assets: [], mysteryIdsByAncientOne: {}, mysteryTargetsById: {},
@@ -19,7 +19,7 @@ function state(number: number, section = "city"): GameState {
   before.players[0] = { ...before.players[0]!, investigatorId: "akachi_onyele", locationId, health: 5, sanity: 7, maxHealth: 5, maxSanity: 7 };
   before.boardClues = [{ id: "chosen", locationId }, { id: "other", locationId }];
   before.privateState.deckOrderById["encounter:research_cthulhu"] = [`encounter_research_cthulhu_0${number}`, number === 1 ? "encounter_research_cthulhu_02" : "encounter_research_cthulhu_01"];
-  before.privateState.tokenPoolById = { "board_clue:chosen": ["clue_arkham"], "board_clue:other": ["clue_london"], "held_clues:host": [], clues: ["clue_london"] };
+  before.privateState.tokenPoolById = { "board_clue:chosen": ["clue_arkham"], "board_clue:other": ["clue_london"], "held_clues:host": [], clues: ["clue_reserve", "clue_extra"] };
   for (const condition of baseGameConditions) (before.privateState.tokenPoolById[`condition:${condition.kind}`] ??= []).push(condition.id);
   return before;
 }
@@ -132,7 +132,7 @@ describe("Cthulhu scan-backed Research", () => {
   });
   it("restores the nested Star Spawn checkpoint with owner-only physical Clue rerolls", () => {
     const before = state(5, "sea"); before.players[0]!.clues = 1;
-    before.privateState.tokenPoolById["held_clues:host"] = ["clue_london"];
+    before.privateState.tokenPoolById["held_clues:host"] = before.privateState.tokenPoolById.clues!.splice(0, 1);
     const offered = resolveResearchEncounter(before, "host", "chosen", content, createDeterministicEngineContext({ dice: [1, 1], ids: ["research", "research-choice"] }));
     if (!offered.ok) throw new Error(offered.error.message);
     const horror = executeCommand(offered.state, "host", { type: "RESOLVE_DECISION", decisionId: "research-choice", selectedOptionIds: [] }, content, createDeterministicEngineContext({ dice: [1], ids: ["horror", "horror-choice"] }));
@@ -144,7 +144,7 @@ describe("Cthulhu scan-backed Research", () => {
     const result = executeCommand(restored, "host", command, content, createDeterministicEngineContext({ dice: [6, 1] }));
     if (!result.ok) throw new Error(result.error.message);
     expect(result.state.players[0]).toMatchObject({ health: 2, sanity: 5, clues: 0 });
-    expect(result.state.privateState.tokenPoolById.clue_discard).toEqual(["clue_london"]);
+    expect(result.state.privateState.tokenPoolById.clue_discard).toEqual(["clue_reserve"]);
     expect(result.state.pendingLocationEncounter).toBeUndefined(); expect(result.state.activePlayerId).toBe("guest");
   });
   it("interrupts Star Spawn combat on Horror or Health defeat without Doom retreat", () => {
@@ -177,7 +177,7 @@ describe("Cthulhu scan-backed Research", () => {
   });
   it("pauses Will and Strength independently for owner-only Clue rerolls and survives serialization", () => {
     const before = state(7, "sea"); before.players[0]!.clues = 1;
-    before.privateState.tokenPoolById["held_clues:host"] = ["clue_london"];
+    before.privateState.tokenPoolById["held_clues:host"] = before.privateState.tokenPoolById.clues!.splice(0, 1);
     const offered = resolveResearchEncounter(before, "host", "chosen", content, createDeterministicEngineContext({ dice: [1, 1], ids: ["horror", "horror-choice"] }));
     if (!offered.ok) throw new Error(offered.error.message);
     expect(offered.state.activeTest?.skill).toBe("will");
@@ -190,7 +190,7 @@ describe("Cthulhu scan-backed Research", () => {
     const result = executeCommand(JSON.parse(JSON.stringify(strength.state)), "host", { type: "RESOLVE_DECISION", decisionId: "strength-choice", selectedOptionIds: ["die-1"] }, content, createDeterministicEngineContext({ dice: [6], tokenIndexes: [0] }));
     if (!result.ok) throw new Error(result.error.message);
     expect(result.state.players[0]?.clues).toBe(2);
-    expect(result.state.privateState.tokenPoolById.clue_discard).toEqual(["clue_london"]);
+    expect(result.state.privateState.tokenPoolById.clue_discard).toEqual(["clue_reserve"]);
     expect(result.state.pendingDecision).toBeUndefined(); expect(result.state.activePlayerId).toBe("guest");
   });
   it("stops at Horror defeat before Strength, rewards or failure Conditions", () => {

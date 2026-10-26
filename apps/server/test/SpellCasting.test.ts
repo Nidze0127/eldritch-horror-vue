@@ -30,6 +30,10 @@ describe("Spell casting",()=>{
     const s=internal.toEngineState();s.players[0]!.assetIds=[];s.players[0]!.skillImprovements={};
     s.players[0]!.artifactIds=["artifact_glass_of_mortlan"];s.players[0]!.clues=1;
     s.players[1]!.assetIds=[];
+    s.players[1]!.clues=0;
+    // This fixture rebuilds the entire Clue supply; retire the setup board zones too.
+    s.boardClues=[];
+    for(const key of Object.keys(s.privateState.tokenPoolById))if(key.startsWith("board_clue:"))delete s.privateState.tokenPoolById[key];
     s.privateState.deckOrderById.artifacts=baseGameArtifacts.filter(c=>c.id!=="artifact_glass_of_mortlan").map(c=>c.id);
     s.privateState.tokenPoolById.clues=baseGameClues.slice(1).map(c=>c.id);s.privateState.tokenPoolById.clue_discard=[];
     s.privateState.tokenPoolById[`held_clues:${hostId}`]=[baseGameClues[0]!.id];

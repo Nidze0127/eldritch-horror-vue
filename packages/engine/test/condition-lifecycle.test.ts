@@ -175,6 +175,9 @@ describe("front-side Condition Reckoning", () => {
   });
 
   it("offers a Clue reroll and resolves the Will test before Delusions discards clues", () => {
+    const physicalContent = { ...testContent, clues: [
+      { id: "clue_arkham", locationId: "arkham" }, { id: "clue_london", locationId: "london" },
+    ] };
     const before = state();
     before.phase = "mythos";
     Object.assign(before.players[0]!, { investigatorId: "akachi_onyele", conditionIds: ["condition_hallucinations_01"], clues: 2 });
@@ -185,7 +188,7 @@ describe("front-side Condition Reckoning", () => {
       createDeterministicEngineContext({ dice: [1, 2], ids: ["will-test", "reroll-1"] }));
     expect(started).toMatchObject({ ok: true, state: { pendingDecision: { kind: "select_rerolls", playerId: "investigator" }, activeTest: { continuation: "condition_reckoning", skill: "will" } } });
     if (!started.ok) return;
-    const rerolled = executeCommand(started.state, "investigator", { type: "RESOLVE_DECISION", decisionId: "reroll-1", selectedOptionIds: ["die-0"] }, testContent,
+    const rerolled = executeCommand(started.state, "investigator", { type: "RESOLVE_DECISION", decisionId: "reroll-1", selectedOptionIds: ["die-0"] }, physicalContent,
       createDeterministicEngineContext({ dice: [1], ids: ["reroll-2"] }));
     expect(rerolled).toMatchObject({ ok: true, state: { pendingDecision: { id: "reroll-2" }, players: [{ clues: 1 }] } });
     if (!rerolled.ok) return;

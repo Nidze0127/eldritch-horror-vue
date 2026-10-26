@@ -74,8 +74,10 @@ describe("T'tka Halot component action", () => {
   });
   it("spends exact held Clues on rerolls before offering the optional payment", () => {
     const before = state(); before.players[0]!.clues = 1; before.privateState.tokenPoolById["held_clues:host"] = ["clue_arkham"];
+    before.privateState.tokenPoolById.clues = [];
+    const physicalContent = { ...content, clues: [{ id: "clue_arkham", locationId: "arkham" }] };
     const pending = begin(before, 1);
-    const result = executeCommand(pending, "host", { type: "RESOLVE_DECISION", decisionId: pending.pendingDecision!.id, selectedOptionIds: ["die-0"] }, content, createDeterministicEngineContext({ dice: [6], ids: ["target-choice"] }));
+    const result = executeCommand(pending, "host", { type: "RESOLVE_DECISION", decisionId: pending.pendingDecision!.id, selectedOptionIds: ["die-0"] }, physicalContent, createDeterministicEngineContext({ dice: [6], ids: ["target-choice"] }));
     if (!result.ok) throw new Error(result.error.message);
     expect(result.state.players[0]?.clues).toBe(0); expect(result.state.pendingDecision?.kind).toBe("artifact_target");
     expect(result.state.players[0]?.sanity).toBe(7);

@@ -1,0 +1,27 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index ffd5507..430cdff 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -1,3 +1,4 @@
++import { consumeCluePayment, quoteCluePayment } from "./clue-payment.js";
+ import { glassId, hasGlassDefinition, hasUniqueGlass, countSpellSuccesses, glassBindingIsValid, sealGlassResult } from "./glass-of-mortlan.js";
+ import { gateBoxSupplyIsValid, gateBoxId, hasGateBoxDefinition, hasUniqueGateBox, gateBoxBindingIsValid, sealGateBoxResult, otherWorldGateBoxBonus } from "./gate-box.js";
+ import { lightningId, hasLightningDefinition, hasUniqueLightning, combatWeaponSource, combatItemBonuses, beginLightningAction, resumeLightningAction, type LightningActionCheckpoint } from "./lightning-gun.js";
+@@ -4606,8 +4607,15 @@ function executeCommandImpl(
+           if (content.assets.find(asset => asset.id === assetId)?.engineEffects.some(effect => effect.type === "round_test_reroll")) next.usedAssetRerollIds = [...(next.usedAssetRerollIds ?? []), assetId];
+         } else {
+           if (actor.clues < 1) return failure("CLUE_REQUIRED", "A Clue is required to reroll a test die.");
+-          if (!discardHeldClues(next, actorPlayerId, 1)) return failure("CLUE_CONTENT_MISSING", "The physical Clue for this reroll is unavailable.");
+-          actor.clues -= 1;
++          const hasPhysicalClues = content.clues !== undefined || Object.keys(next.privateState.tokenPoolById).some(key =>
++            key === "clues" || key === "clue_discard" || key.startsWith("held_clues:") || key.startsWith("board_clue:") || key.startsWith("defeated_clues:"));
++          if (hasPhysicalClues) {
++            const payment = quoteCluePayment(next, actorPlayerId, 1, "clues", content);
++            if (!payment || !consumeCluePayment(next, payment, content)) return failure("CLUE_CONTENT_MISSING", "The physical Clue for this reroll is unavailable or inconsistent.");
++          } else {
++            // Genuine custom legacy state: neither a catalog nor physical Clue zones.
++            actor.clues -= 1;
++          }
+           events.push({ type: "CLUE_SPENT_FOR_REROLL", testId: activeTest.id, playerId: actorPlayerId, dieIndex });
+         }
+         if (!increment) activeTest.dice[dieIndex] = context.rollDie();

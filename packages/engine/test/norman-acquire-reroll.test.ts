@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { executeCommand, createDeterministicEngineContext, projectPublicState, type GameState, type GameCommand } from "../src/index.js";
 import { spendNormanClueSubstitution, canUseNormanSpellReroll } from "../src/norman-clue-substitution.js";
-import { normanState, normanContent } from "./norman-spell-fixtures.js";
+import { normanState, normanContent as baseNormanContent } from "./norman-spell-fixtures.js";
 import { castingContext, unwrap } from "./spell-casting-fixtures.js";
+
+const normanContent = { ...baseNormanContent, clues: [
+  { id: "clue_arkham", locationId: "arkham" }, { id: "clue_london", locationId: "london" },
+] };
 
 function fixture(): GameState {
   const state = normanState();
   state.reserveAssetIds = ["a", "b", "c", "d"];
   state.privateState.deckOrderById.assets = [];
+  state.privateState.tokenPoolById.clues = ["clue_arkham", "clue_london"];
   return state;
 }
 function acquire(state = fixture(), dice = [1, 2]): GameState {
