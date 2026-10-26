@@ -7,7 +7,7 @@ import type { GameRoom } from "../src/rooms/GameRoom.js";
 
 export function registerMonsterDefeatReturnTests(getServer: () => ColyseusTestServer<typeof config>): void {
   describe("Monster defeat physical return", () => {
-    for (const caller of ["combat", "tome"]) it(`${caller} restores/reconnects and randomizes the private cup once`, async () => {
+    for (const caller of ["combat", "tome"]) for (const initialTarget of ["cup", "board"]) it(`${caller} restores/reconnects and randomizes the private cup once (${initialTarget})`, async () => {
       const server = getServer(), room = await server.createRoom<GameRoom>("game", {});
       let host = await server.connectTo(room, { displayName: "Host" }); const guest = await server.connectTo(room, { displayName: "Guest" });
       host.onMessage(pendingDecisionMessageType, () => undefined); guest.onMessage(pendingDecisionMessageType, () => assert.fail("foreign private choice"));
@@ -25,11 +25,26 @@ export function registerMonsterDefeatReturnTests(getServer: () => ColyseusTestSe
       await send(host, { type: "SELECT_ANCIENT_ONE", ancientOneId: "azathoth" }); await send(host, { type: "START_GAME" });
       const state = internal.toEngineState(), owner = state.players[0]!.id, tome = "artifact_ttka_halot";
       const pool = state.privateState.tokenPoolById.monsters!;
+      const originalPhysicalMonsters = [...pool, ...state.monsters!.map(monster => monster.monsterId)].sort();
+      // Exercise both legal setup outcomes instead of relying on setup randomness.
+      const existingTarget = state.monsters!.find(monster => monster.monsterId === "monster_deep_one");
+      if (initialTarget === "board" && !existingTarget) {
+        const targetIndex = pool.indexOf("monster_deep_one"); assert.ok(targetIndex >= 0);
+        pool.splice(targetIndex, 1);
+        state.monsters!.push({ id: "setup-deep-one", monsterId: "monster_deep_one", locationId: "arkham", damage: 0 });
+      } else if (initialTarget === "cup" && existingTarget) {
+        state.monsters = state.monsters!.filter(monster => monster !== existingTarget);
+        pool.push(existingTarget.monsterId);
+      }
+      assert.equal(state.monsters!.some(monster => monster.monsterId === "monster_deep_one"), initialTarget === "board");
+      // The isolated target replaces the setup board: return every setup token first.
+      pool.push(...state.monsters!.map(monster => monster.monsterId));
       const id = "monster_deep_one", index = pool.indexOf(id); assert.ok(index >= 0); pool.splice(index, 1);
       Object.assign(state.players[0]!, { locationId: "arkham", assetIds: [], clues: 0, health: 5, sanity: 7, artifactIds: caller === "tome" ? [tome] : [] });
       if (caller === "tome") state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(card => card !== tome);
       state.phase = caller === "combat" ? "encounter" : "action"; state.activePlayerId = owner; state.actionsRemaining = 2;
       state.monsters = [{ id: "return-target", monsterId: id, locationId: "arkham", damage: 0 }]; state.monsterLocationIds = ["arkham"];
+      assert.deepEqual([...pool, ...state.monsters.map(monster => monster.monsterId)].sort(), originalPhysicalMonsters);
       internal.applyEngineState(state);
       let command: GameCommand = { type: "FIGHT_MONSTER", monsterInstanceId: "return-target" };
       if (caller === "tome") {
@@ -41,7 +56,7 @@ export function registerMonsterDefeatReturnTests(getServer: () => ColyseusTestSe
       const token = host.reconnectionToken; host.reconnection.enabled = false; host.connection.close();
       const deadline = Date.now() + 5000; while (room.state.players.get(owner)!.connected && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 20));
       host = await server.sdk.reconnect(token); host.onMessage("seat-token", () => undefined); host.onMessage(pendingDecisionMessageType, () => undefined);
-      const before = internal.toEngineState(), expected = [...pool, id].sort(); shuffles = 0;
+      const before = internal.toEngineState(), expected = originalPhysicalMonsters; shuffles = 0;
       const stale = host.waitForMessage(commandErrorMessageType); await send(host, command, before.stateVersion - 1);
       assert.equal((await stale as { code: string }).code, "STALE_STATE"); assert.equal(shuffles, 0);
       await send(host, command); const after = internal.toEngineState();
