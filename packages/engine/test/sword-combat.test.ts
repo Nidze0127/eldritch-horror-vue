@@ -78,6 +78,36 @@ it.each(["missing", "duplicate", "will", "strength", "recovery", "extra"])("reje
   else Object.assign(card.engineEffects![0]!, { [variant === "recovery" ? "sanityRecovery" : variant]: 3 });
   expect(hasSwordDefinition(c)).toBe(false); expect(board(fixture(), c).ok).toBe(false);
 });
+it.each(["scalar", "nested"].flatMap(variant => ["board", "ambush", "acquisition"].map(path => ({ variant, path }))))("rejects unknown $variant Sword fields in $path before effects or RNG", ({ variant, path }) => {
+  const c = structuredClone(rules);
+  Object.assign(c.artifacts!.find(card => card.id === sword)!.engineEffects![0]!,
+    variant === "scalar" ? { additionalAction: 1 } : { onGain: { clues: 5 } });
+  let randomCalls = 0;
+  const context = { ...rng, rollDie: () => { randomCalls++; return 6; }, shuffle: (ids: string[]) => { randomCalls++; return [...ids]; } };
+  {
+    const s = fixture();
+    if (path === "board") {
+      s.monsters = [{ id: "target", monsterId: "monster_deep_one", locationId: "arkham", damage: 0 }];
+      s.monsterLocationIds = ["arkham"];
+    }
+    if (path === "acquisition") { s.players[0]!.artifactIds = []; s.privateState.deckOrderById.artifacts!.push(sword); }
+    const before = structuredClone(s);
+    const result = path === "board" ? resolveCombatEncounter(s, "host", "target", c, context)
+      : path === "ambush" ? resolveLocationEncounter(s, "host", "general", c, context)
+      : gainNamedArtifact(s, "host", sword, c, context);
+    expect(result.ok, path).toBe(false);
+    expect(randomCalls, path).toBe(0);
+    expect(s, path).toEqual(before);
+  }
+});
+it("accepts reordered exact Sword effect keys and ordinary card metadata", () => {
+  const c = structuredClone(rules);
+  const card = c.artifacts!.find(card => card.id === sword)!;
+  card.engineEffects = [{ sanityRecovery: 1, strength: 5, will: 2, type: "combat_bonus_and_defeat_recovery" }];
+  card.title = "Localized Sword title";
+  expect(accept(board(fixture(), c)).players[0]!.sanity).toBe(5);
+  expect(accept(resolveLocationEncounter(fixture(), "host", "general", c, rng)).players[0]!.sanity).toBe(5);
+});
 it.each(["absent", "companion", "dead", "eliminated"])("does not lend Sword from %s", variant => {
   const s = fixture(); s.players[0]!.artifactIds = [];
   if (variant === "absent") s.privateState.deckOrderById.artifacts!.push(sword);

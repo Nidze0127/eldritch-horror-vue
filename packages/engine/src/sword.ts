@@ -8,7 +8,8 @@ export function hasSwordDefinition(content: GameContent): boolean {
   const effects = cards[0]?.engineEffects;
   const effect = effects?.[0];
   return cards.length === 1 && effects?.length === 1 && effect?.type === "combat_bonus_and_defeat_recovery"
-    && effect.will === 2 && effect.strength === 5 && effect.sanityRecovery === 1;
+    && effect.will === 2 && effect.strength === 5 && effect.sanityRecovery === 1
+    && Object.keys(effect).length === 4;
 }
 
 export function hasUniqueSword(state: GameState, player: EnginePlayer, content: GameContent): boolean {
