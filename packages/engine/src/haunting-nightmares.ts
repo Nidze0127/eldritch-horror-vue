@@ -8,9 +8,8 @@ import {
   type GameState,
 } from "./index.js";
 import { artifactCluesAreValid } from "./statue.js";
+import { consumeCluePayment, quoteCluePayment } from "./clue-payment.js";
 import {
-  normanHasSubstitutionAvailable,
-  spendNormanClueSubstitution,
   validateInvestigatorAbilityUsage,
 } from "./norman-clue-substitution.js";
 import {
@@ -34,11 +33,10 @@ const fail = (message: string): CommandResult => ({
   error: { code: "MYTHOS_CONTENT_MISSING", message },
 });
 
-function options(state: GameState, playerId: string): string[] {
-  const player = state.players.find((p) => p.id === playerId)!;
+function options(state: GameState, playerId: string, content: GameContent): string[] {
   return [
-    ...(player.clues > 0 ? ["pay-clue"] : []),
-    ...(normanHasSubstitutionAvailable(state, playerId) ? ["pay-norman"] : []),
+    ...(quoteCluePayment(state, playerId, 1, "clues", content) ? ["pay-clue"] : []),
+    ...(quoteCluePayment(state, playerId, 1, "norman", content) ? ["pay-norman"] : []),
     "skip",
   ];
 }
@@ -146,7 +144,7 @@ function advanceNightmaresImpl(
       validateInvestigatorAbilityUsage(next)
     )
       return fail("Nightmares payment is inconsistent.");
-    const actual = options(next, p.id);
+    const actual = options(next, p.id, content);
     if (
       decision.optionIds.length !== actual.length ||
       decision.optionIds.some((id, i) => id !== actual[i]) ||
@@ -155,13 +153,14 @@ function advanceNightmaresImpl(
     )
       return fail("Nightmares payment options changed.");
     if (selections[0] === "pay-clue") {
-      const held = next.privateState.tokenPoolById[`held_clues:${p.id}`]!;
-      (next.privateState.tokenPoolById.clue_discard ??= []).push(held.shift()!);
-      p.clues--;
+      const payment = quoteCluePayment(next, p.id, 1, "clues", content);
+      if (!payment || !consumeCluePayment(next, payment, content))
+        return fail("Nightmares payment is no longer available.");
       events.push({ type: "CLUES_DISCARDED", playerId: p.id, amount: 1 });
       pending.currentPlayerId = undefined;
     } else if (selections[0] === "pay-norman") {
-      if (!spendNormanClueSubstitution(next, p.id))
+      const payment = quoteCluePayment(next, p.id, 1, "norman", content);
+      if (!payment || !consumeCluePayment(next, payment, content))
         return fail("Norman's payment is no longer available.");
       pending.currentPlayerId = undefined;
     } else
@@ -274,7 +273,7 @@ function advanceNightmaresImpl(
     )
       return fail("Nightmares physical payment state is inconsistent.");
     pending.currentPlayerId = playerId;
-    const choices = options(next, playerId);
+    const choices = options(next, playerId, content);
     if (choices.length === 1) {
       pending.loss = {
         cardId: id,

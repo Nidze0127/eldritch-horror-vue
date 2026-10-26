@@ -1,6 +1,7 @@
 import type { GameCommand } from "@eldritch/protocol";
 import type { CommandResult, EngineContext, GameContent, GameState } from "./index.js";
-import { spendNormanClueSubstitution } from "./norman-clue-substitution.js";
+import { consumeCluePayment, quoteCluePayment } from "./clue-payment.js";
+import { artifactCluesAreValid } from "./statue.js";
 
 /** Internal transition: caller owns phase/turn guards, action completion and version. */
 export function resolveNormanAction(
@@ -27,26 +28,15 @@ export function resolveNormanAction(
     || physicalMonsters.filter(id => id === target.monsterId).length !== definition.count) return reject("The physical Monster supply is inconsistent.");
 
   const cluesSpent = command.useSanity ? 1 : 2;
-  const heldKey = `held_clues:${playerId}`;
-  const held = state.privateState.tokenPoolById[heldKey];
-  const physicalClues = Object.entries(state.privateState.tokenPoolById)
-    .filter(([key]) => key === "clues" || key === "clue_discard" || key.startsWith("held_clues:") || key.startsWith("board_clue:") || key.startsWith("defeated_clues:"))
-    .flatMap(([, ids]) => ids);
-  if (!Array.isArray(state.privateState.tokenPoolById.clues) || !Array.isArray(held)
-    || !Number.isInteger(player.clues) || player.clues < cluesSpent || held.length !== player.clues
-    || new Set(physicalClues).size !== physicalClues.length
-    || physicalClues.some(id => !content.clues?.some(clue => clue.id === id))) {
+  if (!artifactCluesAreValid(state, content) || player.clues < cluesSpent) {
     return { ok: false, error: { code: "CLUE_CONTENT_MISSING", message: "The physical Clues for Norman's payment are unavailable or inconsistent." } };
   }
 
+  const payment = quoteCluePayment(state, playerId, 2, command.useSanity ? "norman" : "clues", content);
   const next = structuredClone(state);
-  if (command.useSanity && !spendNormanClueSubstitution(next, playerId)) {
+  if (!payment || !consumeCluePayment(next, payment, content)) {
     return { ok: false, error: { code: "CONDITION_RESTRICTED", message: "Norman's once-per-round Sanity payment is unavailable." } };
   }
-  const recipient = next.players.find(candidate => candidate.id === playerId)!;
-  recipient.clues -= cluesSpent;
-  const spent = next.privateState.tokenPoolById[heldKey]!.splice(0, cluesSpent);
-  (next.privateState.tokenPoolById.clue_discard ??= []).push(...spent);
   const returned = [...pool, target.monsterId];
   const shuffled = target.setAside ? returned : context.shuffle([...returned]);
   if (shuffled.length !== returned.length || new Set([...returned, ...shuffled]).size !== new Set(returned).size

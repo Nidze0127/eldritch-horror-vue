@@ -25,6 +25,19 @@ function act(state = fixture(), useSanity = false, ctx: EngineContext = spellCon
 }
 
 describe("Norman's action", () => {
+  it.each([false, true])("rejects a missing unheld canonical Clue before payment or shuffle: Sanity=%s", useSanity => {
+    const before = fixture(), snapshot = structuredClone(before);
+    const data = { ...content, clues: [...content.clues!, { id: "clue_missing", locationId: "rome" }] };
+    const result = act(before, useSanity, { ...spellContext, shuffle: () => { throw Error("must reject before shuffle"); } }, data);
+    expect(result).toMatchObject({ ok: false, error: { code: "CLUE_CONTENT_MISSING" } });
+    expect(before).toEqual(snapshot);
+  });
+  it("rejects duplicate canonical Clue definitions before payment", () => {
+    const before = fixture(), snapshot = structuredClone(before);
+    const data = { ...content, clues: [...content.clues!, { ...content.clues![0]! }] };
+    expect(act(before, false, spellContext, data)).toMatchObject({ ok: false, error: { code: "CLUE_CONTENT_MISSING" } });
+    expect(before).toEqual(snapshot);
+  });
   it.each([false, true])("pays exactly the chosen cost and discards a remote target: Sanity=%s", useSanity => {
     const before = fixture(), snapshot = structuredClone(before);
     const result = act(before, useSanity), state = unwrap(result);

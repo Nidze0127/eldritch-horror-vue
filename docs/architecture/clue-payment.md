@@ -1,0 +1,11 @@
+# Conserved Clue payment prerequisite
+
+`packages/engine/src/clue-payment.ts` provides private transient quote/consume for the existing ordinary and Norman payment modes. It is used immediately by Norman's investigator action (nominal two Clues) and Haunting Nightmares (nominal one). Caller timing, authorization, public events, state version and random transaction remain caller-owned.
+
+Quotes require complete canonical physical Clue conservation through the existing Statue validator, a unique living payer, positive safe-integer nominal cost, sufficient actual Clues and, when selected, valid available Norman usage/Sanity. Consumption regenerates cost and compares held identities, round and version before mutation. Norman's zero-token payment still validates inventory and consumes one Sanity/once-round use; it neither creates empty token pools nor discards tokens. Quotes contain private held IDs and never enter public snapshots or protocol commands. They are consistency checks for trusted internal callers, not authentication tokens or new persisted checkpoints.
+
+This fixes Norman's older weaker validation, which accepted duplicate canonical definitions and missing unheld canonical Clues. The change rejects those states before Monster return/shuffle and preserves the original atomic rollback and event costs. Nightmares keeps its existing decline validation, owner-only regenerated decisions and exactly-once seat/loss progression.
+
+This prerequisite does not implement Silver Key. There is no Key mode, descriptor, ledger, admission or new Norman context. Artifacts11/14, Mythos28/51, Cthulhu24/24 and readiness remain unchanged. Full obligations remain in `docs/superpowers/specs/2026-10-27-silver-key-payment-contract-design.md`: all five lifecycles, independent Other World reroll, versioned source/usage/restoration binding, group consent and transport/UI acceptance before acquisition admission. Reuse this live payment foundation rather than adding a parallel physical-discard implementation.
+
+Execution/review/check evidence: `docs/superpowers/plans/2026-10-27-clue-payment.md`. Checks cover the combined historical dirty workspace, not a clean checkout lacking already-applied prerequisites. No changes to those historical dirty originals in this iteration.
