@@ -1,0 +1,127 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index cade455..bfb50e8 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -1,3 +1,3 @@
+-import { refillAssetReserve } from "./reserve.js";
++import { bankruptcyId, refillAssetReserve } from "./reserve.js";
+ import { advanceAllForNothing, validateAllForNothing, allForNothingId, type AllForNothingCheckpoint } from "./all-for-nothing.js";
+ import { advanceArrests, arrestsId, validateArrestsState, type ArrestsCheckpoint } from "./arrests.js";
+@@ -352,5 +352,5 @@ export interface GameContent {
+   monsters?: readonly MonsterCombatDefinition[];
+   ancientOnes?: Readonly<Partial<Record<AncientOneId, AncientSetup>>>;
+-  mythosCards?: readonly { id: string; color: MythosColor; kind?: "event" | "ongoing" | "rumor"; icons?: readonly { type: string }[]; effect?: { type: "prevent_rest_discard_on_reckoning" } | { type: "lead_gain_condition"; kind: "blessed" } | { type: "move_omen_counterclockwise_then_advance_doom_for_gates" } | { type: "lead_choose_omen_without_doom" } | { type: "each_investigator_choose_world_fights_back" } | { type: "lead_gain_ally_asset" } | { type: "each_investigator_trade_debt_for_condition" } | { type: "discard_matching_gates_and_advance_doom" } | { type: "doom_two_unless_lead_gains_dark_pact" } | { type: "spawn_monster_on_each_cultist_space" } | { type: "roll_each_investigator_for_bermuda_triangle" } | { type: "group_discard_gate_then_advance_doom_if_nonmatching" } | { type: "torn_asunder" } | { type: "each_investigator_choose_heat_wave" } | { type: "lead_discard_monster_lose_toughness_health" } | { type: "each_investigator_tide_of_despair" } | { type: "each_investigator_with_ally_betrayed" } | { type: "each_investigator_from_bad_to_worse" } | { type: "spawn_two_monsters_on_active_expedition" } | { type: "lead_test_influence_gain_clues" } | { type: "discard_defeated_possessions_then_lead_cursed" } | { type: "each_investigator_burden_of_greed" } | { type: "each_investigator_haunting_nightmares" } | { type: "each_investigator_treacherous_magic" } | { type: "each_city_weapon_investigator_arrests" } | { type: "group_pay_clues_or_return_solved_mystery" } }[];
++  mythosCards?: readonly { id: string; color: MythosColor; kind?: "event" | "ongoing" | "rumor"; icons?: readonly { type: string }[]; effect?: { type: "reserve_bankruptcy" } | { type: "prevent_rest_discard_on_reckoning" } | { type: "lead_gain_condition"; kind: "blessed" } | { type: "move_omen_counterclockwise_then_advance_doom_for_gates" } | { type: "lead_choose_omen_without_doom" } | { type: "each_investigator_choose_world_fights_back" } | { type: "lead_gain_ally_asset" } | { type: "each_investigator_trade_debt_for_condition" } | { type: "discard_matching_gates_and_advance_doom" } | { type: "doom_two_unless_lead_gains_dark_pact" } | { type: "spawn_monster_on_each_cultist_space" } | { type: "roll_each_investigator_for_bermuda_triangle" } | { type: "group_discard_gate_then_advance_doom_if_nonmatching" } | { type: "torn_asunder" } | { type: "each_investigator_choose_heat_wave" } | { type: "lead_discard_monster_lose_toughness_health" } | { type: "each_investigator_tide_of_despair" } | { type: "each_investigator_with_ally_betrayed" } | { type: "each_investigator_from_bad_to_worse" } | { type: "spawn_two_monsters_on_active_expedition" } | { type: "lead_test_influence_gain_clues" } | { type: "discard_defeated_possessions_then_lead_cursed" } | { type: "each_investigator_burden_of_greed" } | { type: "each_investigator_haunting_nightmares" } | { type: "each_investigator_treacherous_magic" } | { type: "each_city_weapon_investigator_arrests" } | { type: "group_pay_clues_or_return_solved_mystery" } }[];
+   referenceCards?: readonly { playerCount: number; spawnClues: number; monsterSurge?: number; spawnGates?: number }[];
+   map: GameMap;
+@@ -1016,4 +1016,9 @@ function isStrangeSightings(card: NonNullable<GameContent["mythosCards"]>[number
+     && card.icons?.map(icon => icon.type).join(",") === "advance_omen,monster_surge,spawn_clues";
+ }
++function isBankruptcy(card: NonNullable<GameContent["mythosCards"]>[number]): boolean {
++  return card.id === bankruptcyId && card.color === "green" && card.kind === "ongoing"
++    && card.effect?.type === "reserve_bankruptcy" && Object.keys(card.effect).length === 1
++    && card.icons?.map(icon => icon.type).join(",") === "advance_omen,monster_surge,spawn_clues";
++}
+ 
+ /** Validate only revealed physical zones; setup-excluded cards are not assumed to be in the deck. */
+@@ -1026,5 +1031,5 @@ function validateMythosZones(state: GameState, content: GameContent): ReturnType
+   for (const id of ongoing) {
+     const card = content.mythosCards?.find(card => card.id === id);
+-    if (!card || !isStrangeSightings(card)) return failure("RECKONING_UNSUPPORTED", "An Ongoing Mythos source is not executable.");
++    if (!card || !isStrangeSightings(card) && !isBankruptcy(card)) return failure("RECKONING_UNSUPPORTED", "An Ongoing Mythos source is not executable.");
+   }
+   if (discarded.some(id => !content.mythosCards?.some(card => card.id === id))) return failure("MYTHOS_CONTENT_MISSING", "A discarded Mythos card is missing.");
+@@ -1033,5 +1038,5 @@ function validateMythosZones(state: GameState, content: GameContent): ReturnType
+ 
+ /** Internal yellow Reckoning slice; refuses every effect category not yet executable. */
+-export function resolveMythosReckoning(state: GameState, content: GameContent, context: EngineContext): CommandResult {
++export function resolveMythosReckoning(state: GameState, content: GameContent, context: EngineContext, firstSourceId?: string): CommandResult {
+   const invalidZones = validateMythosZones(state, content);
+   if (invalidZones) return invalidZones;
+@@ -1070,7 +1075,23 @@ export function resolveMythosReckoning(state: GameState, content: GameContent, c
+   let next = structuredClone(state);
+   const events: GameEvent[] = [];
+-  for (const cardId of next.ongoingMythosCardIds ?? []) {
++  const sources = [...(next.ongoingMythosCardIds ?? [])];
++  if (firstSourceId && !sources.includes(firstSourceId)) return failure("MYTHOS_CONTENT_MISSING", "The selected Ongoing source is no longer retained.");
++  if (sources.length > 1 && !firstSourceId) {
++    next.pendingDecision = { id: context.createId(), kind: "choose_mythos_reckoning", playerId: state.leadInvestigatorId,
++      visibility: "public", prompt: "Choose the Ongoing Mythos card to resolve first.", optionIds: sources,
++      optionLabels: { [strangeSightingsId]: "Strange Sightings", [bankruptcyId]: "Driven to Bankruptcy" },
++      minSelections: 1, maxSelections: 1, continuation: "mythos_reckoning_order" };
++    return success(next, []);
++  }
++  const sourceOrder = firstSourceId ? [firstSourceId, ...sources.filter(id => id !== firstSourceId)] : sources;
++  for (const cardId of sourceOrder) {
++    next.ongoingMythosCardIds = next.ongoingMythosCardIds!.filter(id => id !== cardId);
+     next.mythosDiscardIds = [...(next.mythosDiscardIds ?? []), cardId];
+     events.push({ type: "MYTHOS_CARD_DISCARDED", cardId });
++    if (cardId === bankruptcyId) {
++      if (!next.privateState.deckOrderById.assets) return failure("ASSET_CONTENT_MISSING", "The Asset deck is not initialized.");
++      if (!refillAssetReserve(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Bankruptcy refill requires valid Asset shuffle input.");
++      events.push({ type: "RESERVE_REFILLED", assetIds: [...next.reserveAssetIds] });
++    }
+   }
+   next.ongoingMythosCardIds = [];
+@@ -1431,9 +1452,17 @@ export function advanceMythosIcon(state: GameState, content: GameContent, contex
+   if (!icon) {
+     if (!card.effect || !state.leadInvestigatorId || state.pendingDecision || state.pendingDefeat || state.activeTest) return failure("MYTHOS_EFFECT_UNSUPPORTED", "The revealed card's printed text is not executable yet.");
+-    if (card.effect.type === "prevent_rest_discard_on_reckoning") {
+-      if (!isStrangeSightings(card) || state.currentMythosIconIndex !== card.icons.length) return failure("MYTHOS_CONTENT_MISSING", "Invalid Ongoing Mythos activation.");
++    if (card.effect.type === "prevent_rest_discard_on_reckoning" || card.effect.type === "reserve_bankruptcy") {
++      if ((!isStrangeSightings(card) && !isBankruptcy(card)) || state.currentMythosIconIndex !== card.icons.length) return failure("MYTHOS_CONTENT_MISSING", "Invalid Ongoing Mythos activation.");
+       const next = structuredClone(state);
++      const events: GameEvent[] = [];
++      if (isBankruptcy(card)) {
++        if (!next.privateState.deckOrderById.assets) return failure("ASSET_CONTENT_MISSING", "The Asset deck is not initialized.");
++        for (const assetId of next.reserveAssetIds) events.push({ type: "RESERVE_ASSET_DISCARDED", assetId });
++        next.assetDiscardIds.push(...next.reserveAssetIds);
++        next.reserveAssetIds = [];
++        if (!recycleEncounterAssets(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Bankruptcy discard requires valid Asset shuffle input.");
++      }
+       next.ongoingMythosCardIds = [...(next.ongoingMythosCardIds ?? []), card.id];
+-      return finishMythosEvent(state, next, [{ type: "MYTHOS_CARD_ACTIVATED", cardId: card.id }], content);
++      return finishMythosEvent(state, next, [...events, { type: "MYTHOS_CARD_ACTIVATED", cardId: card.id }], content);
+     }
+     if (card.effect.type === "group_pay_clues_or_return_solved_mystery") return continueAllForNothing(state, content, context);
+@@ -3180,4 +3209,10 @@ function createAcquireAssetsDecision(state: GameState, test: ActiveTest, content
+   const hasDebt = player?.conditionIds?.some(id => content.conditions?.find(card => card.id === id)?.kind === "debt") ?? false;
+   const bankLoanAvailable = !hasDebt && (state.privateState.tokenPoolById[conditionPoolKey("debt")]?.length ?? 0) > 0;
++  if (!state.reserveAssetIds.length && !bankLoanAvailable) {
++    const events: GameEvent[] = [{ type: "TEST_RESOLVED", testId: test.id, playerId: test.playerId,
++      successes: test.successes, continuation: test.continuation }];
++    completeAction(state, state.players.findIndex(player => player.id === test.playerId), "acquire_assets", events);
++    return events;
++  }
+   state.pendingDecision = {
+     id: context.createId(),
+@@ -3808,4 +3843,19 @@ function executeCommandImpl(
+       return failure("INVALID_DECISION_SELECTION", "The selected options are not legal for this decision.");
+     }
++    if (decision.continuation === "mythos_reckoning_order") {
++      if (!context) return failure("RANDOM_INPUT_REQUIRED", "Ongoing Reckoning requires server context.");
++      const sources = state.ongoingMythosCardIds ?? [];
++      if (actorPlayerId !== state.leadInvestigatorId || decision.kind !== "choose_mythos_reckoning"
++        || decision.minSelections !== 1 || decision.maxSelections !== 1 || selections.length !== 1
++        || sources.length < 2 || decision.optionIds.length !== sources.length
++        || new Set(decision.optionIds).size !== sources.length || sources.some(id => !decision.optionIds.includes(id))) {
++        return failure("MYTHOS_CONTENT_MISSING", "The Ongoing Reckoning choice no longer matches its sources.");
++      }
++      next.pendingDecision = undefined;
++      const resolved = resolveMythosReckoning(next, content, context, selections[0]);
++      if (!resolved.ok) return resolved;
++      resolved.state.stateVersion = state.stateVersion + 1;
++      return { ...resolved, events: [{ type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [...selections] }, ...resolved.events] };
++    }
+     if (decision.continuation === "mythos_omen_choice") {
+       const card = content.mythosCards?.find(candidate => candidate.id === state.currentMythosCardId);
+@@ -4553,4 +4603,9 @@ function executeCommandImpl(
+       }
+       if (assetSelections.length === 0) {
++        if (!next.reserveAssetIds.length) {
++          next.pendingDecision = undefined;
++          completeAction(next, actorIndex, "acquire_assets", events);
++          return success(next, events);
++        }
+         if (!context) return failure("RANDOM_INPUT_REQUIRED", "Continuing the Acquire Assets action requires deterministic ID input.");
+         next.pendingDecision = {

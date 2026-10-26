@@ -107,6 +107,11 @@ const privateAssetDecision = computed(() => {
   return decision && decision.playerId === game.playerId.value && 'optionIds' in decision
     && (decision.kind === 'select_acquired_cards' || decision.kind === 'discard_reserve_card') ? decision : undefined
 })
+const mythosReckoningDecision = computed(() => {
+  const decision = game.pendingDecision.value
+  return decision && decision.playerId === game.playerId.value && 'optionIds' in decision
+    && decision.kind === 'choose_mythos_reckoning' ? decision : undefined
+})
 const privateRerollDecision = computed(() => {
   const decision = game.pendingDecision.value
   return decision && decision.playerId === game.playerId.value && 'optionIds' in decision
@@ -491,8 +496,14 @@ async function copyInvite() {
             <article v-for="card in ongoingMythosCards" :key="card.id">
               <strong>{{ card.title }}</strong>
               <p v-if="card.id === 'mythos_green_10'">Investigators cannot perform Rest actions. Discard at Reckoning.</p>
+              <p v-if="card.id === 'mythos_green_15'">Cards cannot be placed in the Reserve. At Reckoning, discard this card and place the top four Asset cards in the Reserve.</p>
               <img :src="card.imageUrl" :alt="`Ongoing Mythos card: ${card.title}`" />
             </article>
+          </section>
+          <section v-if="mythosReckoningDecision" class="test-dialog" role="dialog" aria-modal="true" aria-label="Ongoing Mythos Reckoning order">
+            <h2>Ongoing Mythos Reckoning order</h2>
+            <p>{{ mythosReckoningDecision.prompt }}</p>
+            <button v-for="id in mythosReckoningDecision.optionIds" :key="id" @click="game.send({ type: 'RESOLVE_DECISION', decisionId: mythosReckoningDecision.id, selectedOptionIds: [id] })">{{ mythosReckoningDecision.optionLabels?.[id] ?? id }}</button>
           </section>
           <section v-if="game.phase.value === 'mythos'" class="encounter-panel mythos-panel" aria-label="Mythos resolution">
             <div><strong>Mythos phase</strong><small v-if="currentMythosCard">{{ currentMythosCard.title }} · {{ game.currentMythosIconIndex.value }}/{{ currentMythosCard.icons.length }} icons resolved</small><small v-else>{{ game.investigatorLifecycle.value.replacementWindow ? 'Card resolved. Finish any investigator replacements.' : 'Waiting for the Lead Investigator to reveal the next card.' }}</small></div>

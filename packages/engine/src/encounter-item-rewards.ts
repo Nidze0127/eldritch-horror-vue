@@ -1,5 +1,6 @@
 import type { CommandResult, EngineContext, GameContent, GameState } from "./index.js";
 import type { LocationEncounterInstruction } from "./encounter-instructions.js";
+import { reservePlacementBlocked } from "./reserve.js";
 
 /** Rewards are terminal: acquiring a card never licenses its future abilities. */
 export function validateItemRewards(state: GameState, nodes: readonly LocationEncounterInstruction[], content: GameContent): string | undefined {
@@ -78,7 +79,7 @@ export function gainEncounterItem(state: GameState, playerId: string, source: "r
     }
     recycle(next, context);
     if (source === "reserve") {
-      const replacement = next.privateState.deckOrderById.assets!.shift();
+      const replacement = reservePlacementBlocked(next) ? undefined : next.privateState.deckOrderById.assets!.shift();
       if (replacement) next.reserveAssetIds.push(replacement);
       recycle(next, context);
       events.push({ type: "RESERVE_REFILLED", assetIds: [...next.reserveAssetIds] });

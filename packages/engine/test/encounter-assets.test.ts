@@ -304,6 +304,7 @@ describe("scoped non-combat encounter Assets", () => {
   });
   it("recounts a free Acquire Assets reroll using Fine Clothes without spending a Clue", () => {
     const before = state(["asset_personal_assistant", "asset_fine_clothes"]);
+    before.reserveAssetIds = ["asset_axe"];
     before.phase = "action"; before.actionsRemaining = 2; before.players[0]!.clues = 0;
     before.privateState.tokenPoolById["held_clues:host"] = [];
     const started = executeCommand(before, "host", { type: "ACQUIRE_ASSETS" }, influenceContent, context());

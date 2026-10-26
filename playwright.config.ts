@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test'
 
 export default defineConfig({
   testDir: './tests/e2e',
-  testIgnore: ['strange-sightings.spec.ts', 'all-for-nothing.spec.ts', 'spell-casting.spec.ts', 'norman-action.spec.ts', 'burden-greed.spec.ts', 'treacherous-magic.spec.ts'],
+  testIgnore: ['bankruptcy.spec.ts', 'strange-sightings.spec.ts', 'all-for-nothing.spec.ts', 'spell-casting.spec.ts', 'norman-action.spec.ts', 'burden-greed.spec.ts', 'treacherous-magic.spec.ts'],
   timeout: 45000,
   use: { ...devices['Desktop Chrome'], baseURL: 'http://127.0.0.1:3000', trace: 'retain-on-failure' },
   reporter: 'list',

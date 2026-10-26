@@ -61,6 +61,7 @@ describe("Lucky Cigarette Case's round-limited die-result modification", () => {
   });
   it("counts a bumped five as six for Fine Clothes during Acquire Assets", () => {
     const state = fixture(); state.phase = "action"; state.actionsRemaining = 2; state.players[0]!.assetIds.push("asset_fine_clothes");
+    state.reserveAssetIds = ["asset_axe"];
     const offered = executeCommand(state, "host", { type: "ACQUIRE_ASSETS" }, rules(), createDeterministicEngineContext({ dice: [5, 1], ids: ["test", "choice"] }));
     if (!offered.ok) throw new Error(offered.error.message);
     const result = choose(offered.state); if (!result.ok) throw new Error(result.error.message);

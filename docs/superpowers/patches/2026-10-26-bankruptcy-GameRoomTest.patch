@@ -1,0 +1,20 @@
+diff --git a/apps/server/test/GameRoom.test.ts b/apps/server/test/GameRoom.test.ts
+index 1a94777..8c91928 100644
+--- a/apps/server/test/GameRoom.test.ts
++++ b/apps/server/test/GameRoom.test.ts
+@@ -53,2 +53,3 @@ import { registerNormanSpellCastingRoomTests } from "./NormanSpellCasting.test.j
+ import assert from "node:assert/strict";
++import { registerBankruptcyTests } from "./Bankruptcy.test.js";
+ import { ColyseusTestServer, boot } from "@colyseus/testing";
+@@ -114,2 +115,3 @@ describe("authoritative game room", () => {
+   registerReserveRecycleTests(() => colyseus);
++  registerBankruptcyTests(() => colyseus);
+   registerRallyRecycleTests(() => colyseus);
+@@ -1608,2 +1610,3 @@ describe("authoritative game room", () => {
+     const state = internal.toEngineState(); state.phase = "action"; state.ancientOneId = "cthulhu"; state.doom = 12; state.actionsRemaining = 2;
++    state.reserveAssetIds = ["asset_axe"];
+     state.activePlayerId = state.leadInvestigatorId = state.players[0]!.id;
+@@ -1830,2 +1833,3 @@ describe("authoritative game room", () => {
+     const state = internal.toEngineState();
++    state.reserveAssetIds = ["asset_axe"];
+     state.phase = "action"; state.ancientOneId = "cthulhu"; state.actionsRemaining = 2;
