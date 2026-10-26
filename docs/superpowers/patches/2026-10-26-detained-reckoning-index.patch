@@ -1,0 +1,50 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index bfb50e8..323385e 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -1060,17 +1060,33 @@ export function resolveMythosReckoning(state: GameState, content: GameContent, c
+   const leadIndex = state.players.findIndex(player => player.id === state.leadInvestigatorId);
+   if (leadIndex < 0) return failure("PLAYER_NOT_FOUND", "The Lead Investigator is missing.");
+   const ordered = [...state.players.slice(leadIndex), ...state.players.slice(0, leadIndex)].filter(player => !player.defeated && !player.eliminated);
++  const conditionTriggers = new Map<string, string[]>();
+   for (const player of ordered) {
+     if (player.assetIds.length) return failure("RECKONING_UNSUPPORTED", "Possession Reckoning effects are not executable yet.");
+     const held = player.conditionIds ?? [];
+-    if (held.length > 1) return failure("RECKONING_UNSUPPORTED", "Multiple Conditions require investigator-selected Reckoning order.");
++    if (new Set(held).size !== held.length) return failure("CONDITION_CONTENT_MISSING", "Duplicate held Condition identity.");
++    const triggers: string[] = [];
++    let detainedCount = 0;
+     for (const id of held) {
+-      const condition = content.conditions?.find(candidate => candidate.id === id);
+-      if (!condition) return failure("CONDITION_CONTENT_MISSING", "A held Condition is missing from content.");
++      const matches = content.conditions?.filter(candidate => candidate.id === id) ?? [];
++      const condition = matches[0];
++      if (!condition || matches.length !== 1) return failure("CONDITION_CONTENT_MISSING", "A held Condition is missing or ambiguous in content.");
++      if (id.startsWith("condition_detained_") && condition.kind !== "detained") return failure("CONDITION_CONTENT_MISSING", "Detained front identity and kind disagree.");
++      if (condition.kind === "detained") {
++        // The verified Detained front has no Reckoning icon; its encounter flip is a separate trigger.
++        const physical = [...state.players.flatMap(p => p.conditionIds ?? []), ...Object.entries(state.privateState.tokenPoolById).filter(([key]) => key.startsWith("condition:")).flatMap(([, pool]) => pool)];
++        if (!/^condition_detained_0[1-3]$/.test(id) || ++detainedCount > 1 || physical.filter(copy => copy === id).length !== 1) {
++          return failure("CONDITION_CONTENT_MISSING", "The nontriggering Detained front is not a unique canonical copy.");
++        }
++        continue;
++      }
+       if (condition.kind !== "blessed" && condition.kind !== "cursed") {
+         return failure("RECKONING_UNSUPPORTED", "A held Condition's Reckoning is not executable yet.");
+       }
++      triggers.push(id);
+     }
++    if (triggers.length > 1) return failure("RECKONING_UNSUPPORTED", "Multiple Condition triggers require investigator-selected Reckoning order.");
++    conditionTriggers.set(player.id, triggers);
+   }
+   let next = structuredClone(state);
+   const events: GameEvent[] = [];
+@@ -1096,7 +1112,7 @@ export function resolveMythosReckoning(state: GameState, content: GameContent, c
+   }
+   next.ongoingMythosCardIds = [];
+   for (const player of ordered) {
+-    const cardId = player.conditionIds?.[0];
++    const cardId = conditionTriggers.get(player.id)?.[0];
+     if (!cardId) continue;
+     const resolved = resolveConditionReckoning(next, player.id, cardId, content, context);
+     if (!resolved.ok) return resolved;
