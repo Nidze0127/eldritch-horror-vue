@@ -12,26 +12,30 @@ Confirmed errata and official FAQ answers can correct or clarify these rules. Th
 
 This means component-specific behavior cannot be declared complete until the corresponding card, sheet, or token text is verified, even when its general rule is documented here.
 
-## Implementation matrix
+## Implementation evidence index
 
-| Rule family | Reference Guide pages | Current implementation |
+Updated 26 October 2026 against the working tree. The former early-development matrix is superseded: its blanket “not implemented” entries did not describe the current engine. The entries below locate executable code and focused tests; they do **not** certify every rule in a family, unrestricted possession interactions or a complete playable session. The page numbers still refer to the supplied Reference Guide.
+
+| Rule family | Pages | Scoped implementation evidence and boundaries |
 | --- | --- | --- |
-| Actions, Acquire Assets, Bank Loan | 2 | Travel, Rest, Prepare for Travel, ending actions, and Acquire Assets implemented; Debt, Trade, and component/local actions remain |
-| Clues and rerolls | 3, 10 | Individual sequential Clue rerolls are authoritative and reconnectable for tests; non-test fixed rolls remain distinct |
-| Combat and Monster damage | 3 | Generic printed-stat Will/Horror and Strength/Damage resolution, simultaneous Health loss, partial Monster damage, and normal-Monster return to the cup are implemented as internal deterministic transitions. Monster-specific text, possession bonuses, encounter sequencing, spawning, and client commands remain unsupported. |
-| Complex encounters | 3 | Decision infrastructure implemented; encounter resolution remains |
-| Component actions and limitations | 3 | Once-per-action tracking foundation exists; component identity and availability rules remain |
-| Conditions, conflicts, defeat, delay, devouring | 4 | Delayed action timing, basic defeat choices, and replacement state are implemented. Their encounter/Mythos trigger wiring, Conditions, devouring, and conflict choices remain pending. |
-| Doom, Epic Monsters, expeditions | 5 | Not implemented |
-| Encounters, possessions, Gates | 6-7 | Not implemented |
-| Health, Sanity, hidden information, skill improvements | 7 | Maximums, capped resource math, state boundaries, skills, and improvements implemented; authoritative loss events and defeat remain |
-| Lead Investigator, local actions, Monsters, surges, Mysteries, Mythos | 8 | Lead Investigator and turn order partially implemented; remaining systems absent |
-| Omen, paths, Prepare for Travel, random spaces, Reckoning | 9 | Path types and Prepare for Travel implemented; remaining systems absent |
-| Reference cards, Reserve, Research, Rumors | 10 | Not implemented; player-count Reference card data is still missing |
-| Spawning, Spells, tests, ties, train/ship rules | 11 | Generic tests and route types implemented; spawning, Spells, and tie handling remain |
-| Trade, traits, Travel, victory/loss, FAQ clarifications | 12 | Travel implemented; remaining systems absent |
-| Investigator ability clarifications | 13 | Display text exists; executable abilities remain |
-| Optional difficulty and solo rules | 14 | Explicitly deferred until the base game is complete |
+| Actions, Acquire Assets, Bank Loan | 2 | Authoritative command handling in [engine index](../../packages/engine/src/index.ts), with [engine tests](../../packages/engine/test/engine.test.ts). Service purchase support has explicit limits; see [Service dependencies](../architecture/service-dependencies.md) and [Agency rejection](../architecture/agency-purchase-guard.md). |
+| Clues and rerolls | 3, 10 | Physical gain/spawn/collection and test rerolls in the engine index; [Clue spawning tests](../../packages/engine/test/clue-spawn.test.ts) and [held Clues](../../packages/engine/src/held-clues.ts). Fixed non-test rolls remain distinct from skill tests. |
+| Combat and Monster damage | 3 | [Combat math](../../packages/engine/src/combat.ts), [board combat](../../packages/engine/src/board-combat.ts), engine encounter orchestration and [combat tests](../../packages/engine/test/combat.test.ts). Monster text, possessions and caller timing remain bounded by specific supported paths. |
+| Complex encounters and possessions | 3, 6-7 | Location, Research and Other World entry points exist in the engine index. [Location tests](../../packages/engine/test/location-encounter.test.ts), [Research tests](../../packages/engine/test/research-encounter.test.ts) and [Other World tests](../../packages/engine/test/other-world-encounter.test.ts) certify their scoped cases, not every encounter/card. |
+| Component actions and limitations | 3 | [Ruby action tests](../../packages/engine/test/ruby-ability.test.ts) and [Norman action](../../packages/engine/src/norman-action.ts) cover specific abilities. Presence of an ability does not establish support for all component/local actions. |
+| Conditions, defeat, delay and replacement | 4 | [Condition lifecycle](../../packages/engine/src/conditions.ts), engine defeat/replacement/Delayed handling, [Condition lifecycle tests](../../packages/engine/test/condition-lifecycle.test.ts) and [No Peace disposition](../architecture/no-peace.md). Condition backs and triggers require caller-specific support. |
+| Doom, Epic Monsters and expeditions | 5 | Engine Omen/Doom and spawn handlers, [Omen tests](../../packages/engine/test/omen.test.ts), [expedition lifecycle](../../packages/engine/src/expeditions.ts) and [expedition tests](../../packages/engine/test/expedition-discard.test.ts). These are distinct partial subsystems; their presence does not establish every Epic Monster or awakening. |
+| Gates and spawning | 6-7, 11 | Engine physical Gate/Monster/Clue handlers; [Gate tests](../../packages/engine/test/gate-open.test.ts), [Monster spawn tests](../../packages/engine/test/monster-spawn.test.ts) and [Mythos Gate tests](../../packages/engine/test/mythos-gates.test.ts). Component conservation and unsupported awakening boundaries still apply. |
+| Health, Sanity, hidden information and skills | 7 | Engine loss/projection functions, [skill tests](../../packages/engine/src/skill-tests.ts) and [ordinary-loss prevention](../../packages/engine/src/mythos-prevention.ts). Supported prevention checkpoints are caller-specific; Sanity payments are costs. |
+| Lead, Monsters, Mysteries and Mythos | 8 | Engine turn/Lead sequencing and applyMysteryProgress exist. For current typed Mythos text, icon order and guarded Reckoning coverage, use [the current Mythos inventory](base-game-mythos.md), not historical dated counts. This is not complete card-specific Mystery support. |
+| Omen, paths, travel and Reckoning | 9 | [Omen logic](../../packages/engine/src/omen.ts), engine Travel/Prepare commands, [surge tests](../../packages/engine/test/monster-surge.test.ts) and [Patrolling lifecycle](../architecture/patrolling.md). Reckoning is guarded, not a general resolver for every category. |
+| Reference cards, Reserve, Research and Rumors | 10 | Player-count Reference data is used by the engine's spawn handlers; see [Mythos Clue/spawn tests](../../packages/engine/test/clue-spawn.test.ts). Reserve and Research have live scoped paths. All 12 Rumor texts remain unsupported in the current Mythos inventory. |
+| Spells and tests | 11 | [Physical Spell lifecycle](../../packages/engine/src/spells.ts), [casting](../../packages/engine/src/spell-casting.ts) and skill-test logic are separate contracts. A physical Spell gain does not enable its printed casting ability. |
+| Trade, traits and victory/loss | 12 | See the engine command boundary for exact accepted commands and terminal transitions. Do not infer unrestricted Trade, card traits, awakening or full-game completion from generic progress/terminal handling. |
+| Investigator abilities | 13 | Selected executable paths exist, including Norman action/substitution and Mark refusal in [Patrolling](../architecture/patrolling.md). Display text alone does not certify an investigator's complete interactions. |
+| Optional difficulty and solo rules | 14 | No new support is claimed by this index; these require separate scope and evidence. |
+
+This index describes the combined working tree, including historical already-applied engine/server prerequisites. It does not certify a clean checkout lacking those prerequisites. Tests listed here identify evidence locations; successful execution must be recorded separately for each iteration.
 
 ## Engineering consequences
 
