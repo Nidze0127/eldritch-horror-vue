@@ -1,0 +1,115 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -1,3 +1,4 @@
+-import { swordId, hasSwordDefinition, hasUniqueSword, swordSource } from "./sword.js";
++import { lightningId, hasLightningDefinition, hasUniqueLightning, combatWeaponSource, combatItemBonuses, beginLightningAction, resumeLightningAction, type LightningActionCheckpoint } from "./lightning-gun.js";
++import { swordId, hasSwordDefinition, hasUniqueSword } from "./sword.js";
+ import { pallidMaskId, hasPallidMaskDefinition, hasUniquePallidMask, monstersBlockEncounterSelection } from "./pallid-mask.js";
+ import { returnDefeatedMonster } from "./monster-defeat-return.js";
+@@ -179,4 +180,5 @@
+   usedStatueIds?: string[];
+   boardCombat?: BoardCombatCheckpoint;
++  lightningAction?: LightningActionCheckpoint;
+   fromBadToWorseLoss?: MythosLossCheckpoint;
+   tideOfDespairLoss?: MythosLossCheckpoint;
+@@ -345,5 +347,5 @@
+   privateSpellCastingRules?: import("./spell-casting.js").PrivateSpellCastingRules;
+   spells?: readonly import("./spells.js").SpellDefinition[];
+-  artifacts?: readonly { id: string; traits?: readonly string[]; engineEffects?: readonly ({ type: "combat_bonus_and_defeat_recovery"; will: 2; strength: 5; sanityRecovery: 1 } | { type: "encounter_selection_ignore_monsters" } | { type: "action_lore_spend_sanity_gain_clues"; amount: 2 } | { type: "action_lore_spend_sanity_improve_skill" } | { type: "action_lore_spend_sanity_gain_spells"; amount: 2 } | { type: "action_phase_spend_sanity_extra_action"; sanityCost: 1; amount: 1 } | { type: "on_gain_from_deck_clues"; amount: 5 } | { type: "once_round_spend_clue_prevent_sanity"; clueCost: 1 })[] }[];
++  artifacts?: readonly { id: string; traits?: readonly string[]; engineEffects?: readonly ({ type: "combat_bonus_and_space_damage"; strength: 6; healthLoss: 1 } | { type: "combat_bonus_and_defeat_recovery"; will: 2; strength: 5; sanityRecovery: 1 } | { type: "encounter_selection_ignore_monsters" } | { type: "action_lore_spend_sanity_gain_clues"; amount: 2 } | { type: "action_lore_spend_sanity_improve_skill" } | { type: "action_lore_spend_sanity_gain_spells"; amount: 2 } | { type: "action_phase_spend_sanity_extra_action"; sanityCost: 1; amount: 1 } | { type: "on_gain_from_deck_clues"; amount: 5 } | { type: "once_round_spend_clue_prevent_sanity"; clueCost: 1 })[] }[];
+   researchEncounters?: readonly { id: string; deck: ResearchEncounterDeckId; sections: Readonly<Record<string, unknown>> }[];
+   researchEncounterSetup?: readonly ResearchSetupCard[];
+@@ -1287,6 +1289,6 @@
+   const input = {
+     will: investigator.skills.will, strength: investigator.skills.strength,
+-    willItemBonuses: hasUniqueSword(state, player, content) ? [2] : [],
+-    strengthItemBonuses: hasUniqueSword(state, player, content) ? [5] : [],
++    willItemBonuses: combatItemBonuses(state, player, content, "will"),
++    strengthItemBonuses: combatItemBonuses(state, player, content, "strength"),
+     willImprovement: player.skillImprovements.will, strengthImprovement: player.skillImprovements.strength,
+     successThreshold: conditionSuccessThreshold(player.conditionIds ?? []),
+@@ -1328,5 +1330,5 @@
+     living: state.players.filter(player => !player.defeated && !player.eliminated).map(player => player.id),
+     monsters: content.monsters,
+-    sword: player && swordSource(state, player, content),
++    sword: player && combatWeaponSource(state, player, content),
+   });
+ }
+@@ -1339,6 +1341,6 @@
+   const player = state.players.find(player => player.id === pending.playerId);
+   return instances.length === 1 && JSON.stringify(instances[0]) === JSON.stringify(pending.instance)
+-    && !!player && JSON.stringify(pending.input.willItemBonuses ?? []) === JSON.stringify(hasUniqueSword(state, player, content) ? [2] : [])
+-    && JSON.stringify(pending.input.strengthItemBonuses ?? []) === JSON.stringify(hasUniqueSword(state, player, content) ? [5] : [])
++    && !!player && JSON.stringify(pending.input.willItemBonuses ?? []) === JSON.stringify(combatItemBonuses(state, player, content, "will"))
++    && JSON.stringify(pending.input.strengthItemBonuses ?? []) === JSON.stringify(combatItemBonuses(state, player, content, "strength"))
+     && boardCombatAssetsSupported(state, player, content)
+     && !spellEffectIsUnsupported(state, pending.playerId, "combat", content)
+@@ -2679,5 +2681,5 @@
+       if (!supportsEncounterAssets(next, player, content, node)) return failure("MONSTER_EFFECT_UNSUPPORTED", "Ambush possession bonuses are not supported.");
+       const result: LocationEncounterInstruction = { kind: "ambush_result", monsterId: node.monsterId, damage: monster.damageCheck.damage, toughness: monster.toughness, defeated: node.defeated, notDefeated: node.notDefeated };
+-      pending.ambushCombat = { schemaVersion: 1, monsterId: node.monsterId, profile: JSON.stringify(monster), source: swordSource(next, player, content), stage: monster.horrorCheck ? "will" : "before_strength" };
++      pending.ambushCombat = { schemaVersion: 1, monsterId: node.monsterId, profile: JSON.stringify(monster), source: combatWeaponSource(next, player, content), stage: monster.horrorCheck ? "will" : "before_strength" };
+       const tests: LocationEncounterInstruction[] = [];
+       if (monster.horrorCheck) {
+@@ -2747,5 +2749,5 @@
+       }
+       const dicePool = calculateDicePool({ skill: node.skill, baseSkill: investigator.skills[node.skill], improvement: player.skillImprovements[node.skill], modifier: node.modifier,
+-        itemBonuses: node.combatStage && hasUniqueSword(next, player, content) ? [node.combatStage === "will" ? 2 : 5] : [],
++        itemBonuses: node.combatStage ? combatItemBonuses(next, player, content, node.combatStage) : [],
+         otherBonuses: [node.diceBonus === "held_clues" ? player.clues : 0, nonCombatEncounterAuraBonus(next, player, content), ...assetEffectsForPlayer(player, content).flatMap(effect => effect.type === "skill_bonus" && effect.skill === node.skill ? [effect.amount] : [])] }).dicePool;
+       const dice = Array.from({ length: dicePool }, () => context.rollDie());
+@@ -3326,5 +3328,6 @@
+ function supportedArtifact(id: string, content: GameContent): boolean {
+   const effects = content.artifacts?.find(card => card.id === id)?.engineEffects;
+-  return id === swordId && hasSwordDefinition(content)
++  return id === lightningId && hasLightningDefinition(content)
++    || id === swordId && hasSwordDefinition(content)
+     || id === pallidMaskId && hasPallidMaskDefinition(content)
+     || id === statueId && hasStatueDefinition(content)
+@@ -3353,5 +3356,5 @@
+  */
+ function validateArtifactTestAssets(state: GameState, player: EnginePlayer, content: GameContent): CommandResult | undefined {
+-  if (player.artifactIds?.some(id => !supportedArtifact(id, content) || id === swordId && !hasUniqueSword(state, player, content) || id === pallidMaskId && !hasUniquePallidMask(state, player, content))
++  if (player.artifactIds?.some(id => !supportedArtifact(id, content) || id === lightningId && !hasUniqueLightning(state, player, content) || id === swordId && !hasUniqueSword(state, player, content) || id === pallidMaskId && !hasUniquePallidMask(state, player, content))
+     || player.assetIds.some(id => {
+       const asset = content.assets.find(card => card.id === id);
+@@ -3523,4 +3526,7 @@
++const lightningAdapters = { damage: damageInvestigator, complete: completeArtifactAction, possessionsSupported: boardCombatAssetsSupported };
+ const spellAdapters = { beginTest: beginSkillTest, damage: damageInvestigator, completeAction };
+ export function executeCommand(state: GameState, actorPlayerId: string, command: GameCommand, content: GameContent, context?: EngineContext): CommandResult {
++  if ((state.privateState.lightningAction || state.pendingDecision?.continuation === "lightning_damage_prevention")
++    && (command.type !== "RESOLVE_DECISION" || !state.privateState.lightningAction || state.pendingDecision?.continuation !== "lightning_damage_prevention")) return failure("ARTIFACT_UNAVAILABLE", "Finish the original Lightning Gun action first.");
+   if (!validAmbushResume(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The original ambush source or checkpoint changed.");
+   return sealAmbushResult(executeCommandUnsealed(state, actorPlayerId, command, content, context), content);
+@@ -3542,5 +3548,5 @@
+   const player = state.players.find(player => player.id === pending!.playerId);
+   return combat.schemaVersion === 1 && !!player && !player.defeated && !player.eliminated
+-    && combat.source === swordSource(state, player, content)
++    && combat.source === combatWeaponSource(state, player, content)
+     && combat.profile === JSON.stringify(namedAmbushStats(state, content, combat.monsterId));
+ }
+@@ -3779,4 +3785,5 @@
+       ...(state.privateState.burdenGreed ? { burdenGreed: structuredClone(state.privateState.burdenGreed) } : {}),
+       ...(state.privateState.heatWaveLoss ? { heatWaveLoss: structuredClone(state.privateState.heatWaveLoss) } : {}),
++      ...(state.privateState.lightningAction ? { lightningAction: structuredClone(state.privateState.lightningAction) } : {}),
+       ...(state.privateState.boardCombat ? { boardCombat: structuredClone(state.privateState.boardCombat) } : {}),
+       ...(state.privateState.bloodFlowsLoss ? { bloodFlowsLoss: structuredClone(state.privateState.bloodFlowsLoss) } : {}),
+@@ -4342,4 +4349,9 @@
+       completeArtifactAction(next, actorPlayerId, events);
+       return success(next, events);
++    }
++    if (decision.continuation === "lightning_damage_prevention") {
++      if (!context) return failure("RANDOM_INPUT_REQUIRED", "Lightning Gun requires server-owned continuation input.");
++      const result = resumeLightningAction(state, decision, selections, content, context, lightningAdapters);
++      return result.ok ? success(result.state, result.events) : result;
+     }
+     if (decision.continuation === "combat_damage_prevention") {
+@@ -5133,3 +5145,8 @@
+   if (command.type === "USE_ARTIFACT_ACTION") {
++    if (command.artifactId === lightningId) {
++      if (!context) return failure("RANDOM_INPUT_REQUIRED", "Lightning Gun requires server-owned continuation input.");
++      const result = beginLightningAction(next, actor.id, content, context, lightningAdapters);
++      return result.ok ? success(result.state, result.events) : result;
++    }
+     const invalid = validateTomeAction(next, actor, content, command.artifactId);
+     if (invalid) return invalid;

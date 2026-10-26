@@ -72,7 +72,7 @@ export const pendingDecisionSchema = z.object({
   minSelections: z.number().int().nonnegative(),
   maxSelections: z.number().int().positive(),
   selectionBudget: z.number().int().nonnegative().optional(),
-  continuation: z.enum(["mythos_reckoning_order", "spell_cast_choice", "test_reroll", "acquire_assets_purchase", "sanctuary_condition", "delivery_recipient", "delivery_items", "wireless_recipient", "wireless_amount", "charter_move", "acquire_assets_discard", "condition_rest_recovery", "witch_doctor_rest", "rest_asset_effect", "mythos_omen_choice", "mythos_world_fights_back", "mythos_debt_trade", "mythos_desperate_times", "mythos_that_which_consumes", "mythos_heat_wave", "mythos_burden_greed", "mythos_nightmares", "mythos_treacherous_magic", "mythos_patrolling", "mythos_arrests", "mythos_all_for_nothing", "mythos_blood_flows", "mythos_tide_of_despair", "mythos_unexpected_betrayal", "location_encounter_choice", "mythos_damage_prevention", "combat_damage_prevention"]).optional(),
+  continuation: z.enum(["mythos_reckoning_order", "spell_cast_choice", "test_reroll", "acquire_assets_purchase", "sanctuary_condition", "delivery_recipient", "delivery_items", "wireless_recipient", "wireless_amount", "charter_move", "acquire_assets_discard", "condition_rest_recovery", "witch_doctor_rest", "rest_asset_effect", "mythos_omen_choice", "mythos_world_fights_back", "mythos_debt_trade", "mythos_desperate_times", "mythos_that_which_consumes", "mythos_heat_wave", "mythos_burden_greed", "mythos_nightmares", "mythos_treacherous_magic", "mythos_patrolling", "mythos_arrests", "mythos_all_for_nothing", "mythos_blood_flows", "mythos_tide_of_despair", "mythos_unexpected_betrayal", "location_encounter_choice", "mythos_damage_prevention", "combat_damage_prevention", "lightning_damage_prevention"]).optional(),
 }).strict().superRefine((decision, context) => {
   if (new Set(decision.optionIds).size !== decision.optionIds.length) {
     context.addIssue({ code: "custom", message: "Decision option IDs must be unique.", path: ["optionIds"] });
@@ -150,7 +150,7 @@ export const gameCommandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("PREPARE_TRAVEL"), ticketType: z.enum(["train", "ship"]) }).strict(),
   z.object({ type: z.literal("ACQUIRE_ASSETS") }).strict(),
   z.object({ type: z.literal("USE_CONDITION_ACTION"), targetPlayerId: z.string().min(1), conditionKind: z.enum(conditionKindIds) }).strict(),
-  z.object({ type: z.literal("USE_ARTIFACT_ACTION"), artifactId: z.enum(["artifact_ttka_halot", "artifact_cultes_des_goules", "artifact_de_vermis_mysteriis", "artifact_necronomicon"]) }).strict(),
+  z.object({ type: z.literal("USE_ARTIFACT_ACTION"), artifactId: z.enum(["artifact_lightning_gun", "artifact_ttka_halot", "artifact_cultes_des_goules", "artifact_de_vermis_mysteriis", "artifact_necronomicon"]) }).strict(),
   z.object({ type: z.literal("USE_ARTIFACT_ABILITY"), artifactId: z.literal("artifact_ruby_of_rlyeh") }).strict(),
   z.object({ type: z.literal("USE_INVESTIGATOR_ACTION"), monsterInstanceId: z.string().min(1).max(128).optional(), useSanity: z.boolean().optional() }).strict(),
   z.object({ type: z.literal("END_ACTIONS") }).strict(),

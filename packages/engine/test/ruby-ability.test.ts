@@ -78,13 +78,13 @@ describe("Ruby of R'lyeh ability", () => {
       const snapshot = structuredClone(s); expect(use(s, variant === "guest" ? "guest" : "host", c).ok).toBe(false); expect(s).toEqual(snapshot);
     });
   }
-  it("gains the supported physical card exactly once, while Statue remains closed", () => {
+  it("gains the supported physical card exactly once, while unsupported cards remain closed", () => {
     const s = state(); s.players[0]!.artifactIds = []; s.privateState.deckOrderById.artifacts!.push(ruby);
     const context = { ...createDeterministicEngineContext({}), shuffle: <T>(items: readonly T[]) => [...items].reverse() };
     const gained = ok(gainNamedArtifact(s, "host", ruby, content, context));
     expect(gained.players[0]!.artifactIds).toEqual([ruby]); expect(gained.privateState.deckOrderById.artifacts).not.toContain(ruby);
     expect(gainNamedArtifact(gained, "guest", ruby, content, context)).toMatchObject({ ok: true, events: [] });
-    expect(gainNamedArtifact(s, "host", "artifact_lightning_gun", content)).toMatchObject({ ok: false, error: { code: "ARTIFACT_EFFECT_UNSUPPORTED" } });
+    expect(gainNamedArtifact(s, "host", "artifact_flute_of_the_outer_gods", content)).toMatchObject({ ok: false, error: { code: "ARTIFACT_EFFECT_UNSUPPORTED" } });
   });
   it("blocks unresolved tests, choices, trades and defeat after restoration", () => {
     for (const kind of ["test", "decision", "trade", "defeat"] as const) {

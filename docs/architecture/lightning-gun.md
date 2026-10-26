@@ -1,0 +1,13 @@
+# Lightning Gun runtime status
+
+Complete printed abilities are implemented: +6 Strength through the highest Item channel in board combat and verified named ambushes, plus the once-per-round component action causing holder and every original-space Monster to lose1Health. Sword retains independent Will/recovery; no bonus on generic tests and no Sword recovery from action defeats.
+
+The user's 26 October 2026 project ruling makes action losses simultaneous even when holder dies. The atomic working copy finishes Monster damage/return before final holder defeat/game-end, and existing RESOLVE_DEFEAT performs seat handoff once. This is a project decision, not an official FAQ ruling. Bandages may prevent holder loss, including private same-space colleague choice. No survival-gated payment, Lore test or target selection.
+
+The private action checkpoint binds exact physical Gun, descriptor, original board/targets/pools, actor resources/action accounting and offered reaction. JSON/reconnect restore revalidates before payment/RNG, including declines. Invalid return shuffle rolls back the command. Normal tokens return to the shuffled cup, set-aside tokens return to their own supply, Epic tokens leave the board without cup insertion. Complete targeted-copy counts are checked across board/cup/set-aside.
+
+Scope remains conservative: any local specialEffect/Ancient-One toughness/malformed or unsupported target rejects the entire action before mutation. No silent omissions, Wraith handler or awakening/Ancient-One victory rules. For supported non-special Epic structured toughness this action uses total seats for the printed player-count coefficient, including defeated seats. Existing combat/Tome living-count predicates remain unchanged. Independent Spell/Other World possession gates remain closed for Gun. Named search and Puzzle Box reuse physical lifecycle with no on-gain effect.
+
+UI labels the combat passive and provides the action intent. Existing trade protocol currently supports Asset cards only; this implementation adds no Artifact-trade protocol. The component usage ledger is physical-card keyed and remains used if ownership changes in an authoritative snapshot; existing round reset clears it.
+
+Admission now9/14 Artifacts; Mythos28/51,Cthulhu24/24 and session readiness unchanged. Spec/plan: docs/superpowers/specs/2026-10-26-lightning-runtime-design.md and docs/superpowers/plans/2026-10-26-lightning-runtime.md. Final reviewer/check evidence is recorded in the plan ledger before commit. Historical dirty prerequisites are required by this workspace and are outside the runtime commit; own index.ts/GameRoom.test.ts changes are delivered as already-applied patches, never reapply them.

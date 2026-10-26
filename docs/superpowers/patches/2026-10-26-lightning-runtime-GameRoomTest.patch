@@ -1,0 +1,14 @@
+--- a/apps/server/test/GameRoom.test.ts
++++ b/apps/server/test/GameRoom.test.ts
+@@ -1,2 +1,4 @@
++import { registerLightningActionTests } from "./LightningGun.test.js";
++import { registerLightningCombatTests } from "./LightningCombat.test.js";
+ import { useFixedCombatDie } from "./fixtures/combat-dice.js";
+ import { registerSwordCombatTests } from "./SwordCombat.test.js";
+@@ -125,4 +127,6 @@
+   registerNecronomiconTests(() => colyseus);
+   registerSwordCombatTests(() => colyseus);
++  registerLightningActionTests(() => colyseus);
++  registerLightningCombatTests(() => colyseus);
+   registerPallidMaskTests(() => colyseus);
+   registerBankruptcyTests(() => colyseus);
