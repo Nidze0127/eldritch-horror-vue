@@ -1,3 +1,4 @@
+import { hasUniqueGlass, countSpellSuccesses, glassBindingIsValid } from "./glass-of-mortlan.js";
 import type { ActiveTest, GameCommand, GameEvent, PendingDecision, SkillId } from "@eldritch/protocol";
 import type { ActionType, CommandResult, EngineContext, EnginePlayer, GameContent, GameState } from "./index.js";
 import { testRerollDecisionIsValid } from "./index.js";
@@ -8,11 +9,11 @@ import { conditionSuccessThreshold } from "./conditions.js";
 
 export type FeedTheMindBackRule = { type: "optional_sanity_loss_or_discard_then_optional_improve" } | { type: "discard_unless_final_four_else_sanity_loss" };
 export interface PrivateSpellCastingRules { feedTheMindByPhysicalId: Readonly<Record<string, FeedTheMindBackRule>> }
-export type SpellCastStage = "test" | "target" | "front_improve" | "reverse_loss_choice" | "reverse_improve";
+export type SpellCastStage = "test" | "target" | "front_improve" | "reverse_loss_choice" | "reverse_improve" | "sanity_prevention";
 export interface PendingSpellCast {
   casterPlayerId: string; sourcePhysicalId: string; startedTurnNumber: number;
   stage: SpellCastStage; actionReserved: true; recipientPlayerId?: string;
-  finalDice?: number[]; finalSuccesses?: number;
+  finalDice?: number[]; finalSuccesses?: number; glassBinding?: string; pendingSanityLoss?: number;
 }
 export interface PrivateSpellCastingState { usedPhysicalIds: string[]; pending?: PendingSpellCast }
 export interface SpellCastingAdapters {
@@ -43,7 +44,7 @@ export function canCastFeedTheMind(state: GameState, playerId: string, content: 
 }
 function decision(state: GameState, stage: SpellCastStage, owner: string, options: [string,string][], context: EngineContext): void {
   state.privateState.spellCasting!.pending!.stage=stage;
-  state.pendingDecision={id:context.createId(),kind:stage==="target"?"spell_target":stage==="reverse_loss_choice"?"spell_reverse_choice":"spell_improvement",playerId:owner,visibility:"owner",prompt:stage==="target"?"Choose an investigator on your space.":stage==="reverse_loss_choice"?"Resolve the Spell effect.":"Choose a skill to improve.",optionIds:options.map(([id])=>id),optionLabels:Object.fromEntries(options),minSelections:1,maxSelections:1,continuation:"spell_cast_choice"};
+  state.pendingDecision={id:context.createId(),kind:stage==="target"?"spell_target":stage==="reverse_loss_choice"||stage==="sanity_prevention"?"spell_reverse_choice":"spell_improvement",playerId:owner,visibility:"owner",prompt:stage==="target"?"Choose an investigator on your space.":stage==="reverse_loss_choice"||stage==="sanity_prevention"?"Resolve the Spell effect.":"Choose a skill to improve.",optionIds:options.map(([id])=>id),optionLabels:Object.fromEntries(options),minSelections:1,maxSelections:1,continuation:"spell_cast_choice"};
 }
 function improvementOptions(player: EnginePlayer, optional=false): [string,string][] {
   const choices: [string,string][]=skills.flatMap(skill=>(player.investigatorId==="lily_chen"?[1,2]:[1]).map(amount=>[`improve:${skill}:${amount}`,`Improve ${skill}${amount===2?" twice (Lily)":" once"}`] as [string,string]));
@@ -57,7 +58,15 @@ function finish(state: GameState, events: GameEvent[], adapters: SpellCastingAda
   else adapters.completeAction(state,index,"component",events);
   return accepted(state,events);
 }
-function applyLoss(state: GameState, amount: number, content: GameContent, adapters: SpellCastingAdapters, events: GameEvent[]): CommandResult {
+function applyLoss(state: GameState, amount: number, content: GameContent, adapters: SpellCastingAdapters, events: GameEvent[], context?: EngineContext): CommandResult {
+  const cast = state.privateState.spellCasting!.pending!;
+  const caster = state.players.find(p => p.id === cast.casterPlayerId)!;
+  if (context && amount > 0 && hasUniqueGlass(state, caster, content)) {
+    cast.pendingSanityLoss = amount;
+    decision(state, "sanity_prevention", caster.id, [["prevent_sanity", "Prevent 1 Sanity loss"], ["decline", "Decline"]], context);
+    return accepted(state, events);
+  }
+  if (amount === 0) return finish(state, events, adapters);
   const result=adapters.damage(state,state.privateState.spellCasting!.pending!.casterPlayerId,0,amount,content);
   if(!result.ok)return result;
   result.state.stateVersion=state.stateVersion;
@@ -71,7 +80,7 @@ function reverse(state: GameState, content: GameContent, context: EngineContext,
     else {const recipient=state.players.find(p=>p.id===cast.recipientPlayerId)!;decision(state,"reverse_improve",recipient.id,improvementOptions(recipient,true),context);}
     return accepted(state,events);
   }
-  if(cast.finalSuccesses!>0)return applyLoss(state,1,content,adapters,events);
+  if(cast.finalSuccesses!>0)return applyLoss(state,1,content,adapters,events,context);
   if(!cast.finalDice!.includes(4)){
     const result=discardSpell(state,cast.casterPlayerId,cast.sourcePhysicalId,content,context);
     if(!result.ok)return result;return finish(result.state,[...events,...result.events],adapters);
@@ -108,6 +117,11 @@ export function resolveSpellCastDecision(state:GameState,actorId:string,command:
   const next=structuredClone(state),cast=next.privateState.spellCasting!.pending!;
   const events:GameEvent[]=[{type:"DECISION_RESOLVED",decisionId:choice.id,playerId:actorId,selectedOptionIds:[selection]}];
   next.pendingDecision=undefined;
+  if (cast.stage === "sanity_prevention") {
+    const amount = cast.pendingSanityLoss! - (selection === "prevent_sanity" ? 1 : 0);
+    delete cast.pendingSanityLoss;
+    return applyLoss(next, amount, content, adapters, events);
+  }
   if(cast.stage==="target"){
     const recipient=next.players.find(p=>p.id===selection),caster=next.players.find(p=>p.id===cast.casterPlayerId)!;
     if(!recipient||recipient.defeated||recipient.eliminated||recipient.locationId!==caster.locationId)return rejected("Invalid Spell recipient.");
@@ -124,7 +138,7 @@ export function resolveSpellCastDecision(state:GameState,actorId:string,command:
     return optional?finish(next,events,adapters):reverse(next,content,context,adapters,events);
   }
   if(cast.stage==="reverse_loss_choice"){
-    if(selection==="lose_sanity")return applyLoss(next,2,content,adapters,events);
+    if(selection==="lose_sanity")return applyLoss(next,2,content,adapters,events,context);
     if(selection!=="discard_spell")return rejected("Invalid reverse choice.");
     const result=discardSpell(next,cast.casterPlayerId,cast.sourcePhysicalId,content,context);
     return result.ok?finish(result.state,[...events,...result.events],adapters):result;
@@ -146,14 +160,15 @@ export function validateSpellCastingState(state: GameState, content: GameContent
     || casting.usedPhysicalIds.some(id => !content.spells?.some(card => card.id === id && card.kind === "feed_the_mind"))) return "Invalid Spell usage.";
   const pending = casting.pending;
   if (!pending) return orphan ? "Missing pending Spell cast." : undefined;
+  if (!glassBindingIsValid(state, content)) return "The original Glass source changed.";
   if(!rulesValid(content)) return "Missing private Spell rules.";
-  if (Object.keys(pending).some(k => !["casterPlayerId", "sourcePhysicalId", "startedTurnNumber", "stage", "actionReserved", "recipientPlayerId", "finalDice", "finalSuccesses"].includes(k))) return "Invalid Spell fields.";
+  if (Object.keys(pending).some(k => !["casterPlayerId", "sourcePhysicalId", "startedTurnNumber", "stage", "actionReserved", "recipientPlayerId", "finalDice", "finalSuccesses", "glassBinding", "pendingSanityLoss"].includes(k))) return "Invalid Spell fields.";
   const caster = state.players.find(player => player.id === pending.casterPlayerId);
   if (!caster || caster.defeated || caster.eliminated || state.gameResult || state.pendingDefeat || state.phase !== "action"
     || state.activePlayerId !== caster.id || pending.startedTurnNumber !== state.turnNumber || pending.actionReserved !== true
     || state.actionsRemaining < 1 || !casting.usedPhysicalIds.includes(pending.sourcePhysicalId)
     || !state.privateState.spells?.heldByPlayer[caster.id]?.includes(pending.sourcePhysicalId)
-    || !["test", "target", "front_improve", "reverse_loss_choice", "reverse_improve"].includes(pending.stage)) return "Invalid Spell source or phase.";
+    || !["test", "target", "front_improve", "reverse_loss_choice", "reverse_improve", "sanity_prevention"].includes(pending.stage)) return "Invalid Spell source or phase.";
   if (state.pendingLocationEncounter || state.pendingRest || state.tradeOffer) return "Conflicting Spell continuation.";
   if (pending.stage === "test") {
     if (pending.finalDice !== undefined || pending.finalSuccesses !== undefined || pending.recipientPlayerId !== undefined
@@ -163,14 +178,14 @@ export function validateSpellCastingState(state: GameState, content: GameContent
       || !Array.isArray(state.activeTest.dice) || !state.activeTest.dice.length || state.activeTest.dice.length !== state.activeTest.dicePool
       || state.activeTest.dice.some(die => !Number.isInteger(die)||die<1||die>6)
       || state.activeTest.successThreshold !== conditionSuccessThreshold(caster.conditionIds??[])
-      || state.activeTest.successes !== state.activeTest.dice.filter(die=>die>=state.activeTest!.successThreshold).length
+      || state.activeTest.successes !== countSpellSuccesses(state.activeTest.dice, state.activeTest.successThreshold, caster, content)
       || !testRerollDecisionIsValid(state, content)) return "Invalid Spell test.";
     return undefined;
   }
   if (state.activeTest || !Array.isArray(pending.finalDice) || !pending.finalDice.length
     || pending.finalDice.some(die => !Number.isInteger(die) || die < 1 || die > 6)
-    || !Number.isInteger(pending.finalSuccesses) || pending.finalSuccesses! < 0 || pending.finalSuccesses! > pending.finalDice.length) return "Invalid final Spell dice.";
-  if(pending.finalSuccesses!==pending.finalDice.filter(die=>die>=conditionSuccessThreshold(caster.conditionIds??[])).length) return "Spell result differs from final dice.";
+    || !Number.isInteger(pending.finalSuccesses) || pending.finalSuccesses! < 0 || pending.finalSuccesses! > pending.finalDice.length * 2) return "Invalid final Spell dice.";
+  if(pending.finalSuccesses!==countSpellSuccesses(pending.finalDice, conditionSuccessThreshold(caster.conditionIds??[]), caster, content)) return "Spell result differs from final dice.";
   const recipient = state.players.find(player => player.id === pending.recipientPlayerId);
   if (pending.stage === "target" ? pending.recipientPlayerId !== undefined || pending.finalSuccesses === 0
     : pending.stage === "front_improve" || pending.stage === "reverse_improve"
@@ -178,12 +193,17 @@ export function validateSpellCastingState(state: GameState, content: GameContent
       : pending.recipientPlayerId !== undefined && (!recipient || recipient.defeated || recipient.eliminated || recipient.locationId !== caster.locationId)) return "Invalid Spell recipient.";
   const decision = state.pendingDecision;
   const owner = pending.stage === "front_improve" || pending.stage === "reverse_improve" ? recipient?.id : caster.id;
-  const kind = pending.stage === "target" ? "spell_target" : pending.stage === "reverse_loss_choice" ? "spell_reverse_choice" : "spell_improvement";
+  const kind = pending.stage === "target" ? "spell_target" : (pending.stage === "reverse_loss_choice" || pending.stage === "sanity_prevention") ? "spell_reverse_choice" : "spell_improvement";
   if (!decision || decision.continuation !== "spell_cast_choice" || decision.kind !== kind || decision.playerId !== owner || decision.visibility !== "owner") return "Invalid Spell decision.";
   const rule=content.privateSpellCastingRules!.feedTheMindByPhysicalId[pending.sourcePhysicalId]!;
   if((pending.stage==="reverse_loss_choice" || pending.stage==="reverse_improve")
     && (rule.type!=="optional_sanity_loss_or_discard_then_optional_improve" || (pending.stage==="reverse_improve" ? pending.finalSuccesses!<3 : pending.finalSuccesses!>=3))) return "Invalid reverse branch.";
-  const expected=pending.stage==="target" ? state.players.filter(p=>!p.defeated&&!p.eliminated&&p.investigatorId&&p.locationId===caster.locationId).map(p=>p.id)
+  if (pending.stage === "sanity_prevention") {
+    const amount = rule.type === "optional_sanity_loss_or_discard_then_optional_improve" && pending.finalSuccesses! < 3 && (pending.finalSuccesses === 0 || recipient) ? 2
+      : rule.type === "discard_unless_final_four_else_sanity_loss" && pending.finalSuccesses! > 0 && recipient ? 1 : undefined;
+    if (!hasUniqueGlass(state, caster, content) || amount === undefined || pending.pendingSanityLoss !== amount) return "Invalid Spell prevention source or loss.";
+  } else if (pending.pendingSanityLoss !== undefined) return "Unexpected Spell loss.";
+  const expected=pending.stage==="sanity_prevention" ? ["prevent_sanity", "decline"] : pending.stage==="target" ? state.players.filter(p=>!p.defeated&&!p.eliminated&&p.investigatorId&&p.locationId===caster.locationId).map(p=>p.id)
     : pending.stage==="reverse_loss_choice" ? ["lose_sanity","discard_spell"] : improvementOptions(recipient!,pending.stage==="reverse_improve").map(([id])=>id);
   if(!Array.isArray(decision.optionIds)||decision.minSelections!==1||decision.maxSelections!==1||decision.optionIds.length!==expected.length||new Set(decision.optionIds).size!==expected.length||decision.optionIds.some(id=>!expected.includes(id)))return "Invalid Spell options.";
   return undefined;

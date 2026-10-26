@@ -1,5 +1,7 @@
 # Glass of Mortlan dependencies
 
+Historical audit: runtime implementation now lives in [Glass of Mortlan runtime](glass-of-mortlan.md), with execution evidence in docs/superpowers/plans/2026-10-27-glass-runtime.md. The unsupported status below describes the audit baseline.
+
 Documentation-only audit after Gate Box6e7ca4a. Glass remains unsupported; Artifacts10/14, Mythos28/51, Cthulhu24/24 and readiness unchanged.
 
 ## Source and scope

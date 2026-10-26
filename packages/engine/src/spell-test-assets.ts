@@ -1,3 +1,4 @@
+import { glassId, hasUniqueGlass, glassSupplyIsValid } from "./glass-of-mortlan.js";
 import { gateBoxId, hasUniqueGateBox } from "./gate-box.js";
 import { pallidMaskId, hasUniquePallidMask } from "./pallid-mask.js";
 import type { CommandResult, GameContent, GameState } from "./index.js";
@@ -11,7 +12,7 @@ export function spellTestItemBonuses(state: GameState, playerId: string, content
 export function validateSpellTestApplicability(state: GameState, playerId: string, content: GameContent): CommandResult | undefined {
   const player = state.players.find(candidate => candidate.id === playerId);
   const reject = (): CommandResult => ({ok:false, error:{code:"SPELL_EFFECT_UNSUPPORTED", message:"An applicable Spell test or loss effect is not supported."}});
-  if (!player) return reject();
+  if (!player || !glassSupplyIsValid(state, content)) return reject();
   const spaceType = player.locationId ? content.map.locationTypes[player.locationId] : undefined;
   if (state.players.some(holder => !holder.defeated && !holder.eliminated && holder.locationId === player.locationId
     && (holder.investigatorId === "lola_hayes" || holder.investigatorId === "leo_anderson" && spaceType === "wilderness"
@@ -30,7 +31,7 @@ export function validateSpellTestApplicability(state: GameState, playerId: strin
   // Pallid Mask only replaces Encounter selection; it cannot affect this Action test.
   // Other Artifact Spell modifiers/reactions remain guarded.
   if (player.artifactIds?.length) {
-    if (player.artifactIds.some(id => id === gateBoxId ? !hasUniqueGateBox(state, player, content) : id !== pallidMaskId || !hasUniquePallidMask(state, player, content))) return reject();
+    if (player.artifactIds.some(id => id === glassId ? !hasUniqueGlass(state, player, content) : id === gateBoxId ? !hasUniqueGateBox(state, player, content) : id !== pallidMaskId || !hasUniquePallidMask(state, player, content))) return reject();
   }
   if (player.clues > 0) {
     const held = state.privateState.tokenPoolById[`held_clues:${playerId}`];

@@ -25,6 +25,7 @@ const artifactSchema = z.object({
   sourceScan: z.string().startsWith("source-assets/artifacts/"), sourceCellIndex: z.number().int().nonnegative(),
   verification: z.literal("artwork_verified_from_scan"), rulesStatus: z.literal("transcribed_pending_execution"),
   engineEffects: z.array(z.union([
+    z.object({ type: z.literal("spell_sixes_and_sanity_prevention"), successes: z.literal(2), sanity: z.literal(1) }).strict(),
     z.object({ type: z.literal("other_world_aura_and_closure_clue"), dice: z.literal(1), clues: z.literal(1) }).strict(),
     z.object({ type: z.literal("combat_bonus_and_space_damage"), strength: z.literal(6), healthLoss: z.literal(1) }).strict(),
     z.object({ type: z.literal("encounter_selection_ignore_monsters") }).strict(),
@@ -43,6 +44,7 @@ export const baseGameArtifacts: readonly ArtifactCardData[] = definitions.map(([
   if (!sheet?.ids) throw new Error(`Artifact scan missing: ${slug}`);
   return artifactSchema.parse({ id: `artifact_${slug}`, name, traits, effectText, imageUrl: `/cards/artifacts/${slug}.webp`, backImageUrl: "/cards/artifacts/back.webp",
     sourceScan: `source-assets/${sheet.file}`, sourceCellIndex: sheet.ids.indexOf(slug), verification: "artwork_verified_from_scan", rulesStatus: "transcribed_pending_execution",
+    ...(slug === "glass_of_mortlan" ? { engineEffects: [{ type: "spell_sixes_and_sanity_prevention", successes: 2, sanity: 1 }] } : {}),
     ...(slug === "gate_box" ? { engineEffects: [{ type: "other_world_aura_and_closure_clue", dice: 1, clues: 1 }] } : {}),
     ...(slug === "lightning_gun" ? { engineEffects: [{ type: "combat_bonus_and_space_damage", strength: 6, healthLoss: 1 }] } : {}),
     ...(slug === "sword_of_saint_jerome" ? { engineEffects: [{ type: "combat_bonus_and_defeat_recovery", will: 2, strength: 5, sanityRecovery: 1 }] } : {}),

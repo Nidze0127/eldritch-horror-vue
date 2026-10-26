@@ -6,6 +6,7 @@ import type config from "../src/app.config.js";
 import { GameRoom } from "../src/rooms/GameRoom.js";
 import { baseGameSpellBacks } from "../src/private-spell-backs.js";
 import { assertNoPrivateSpellBackData } from "../src/spell-back-privacy.js";
+import { baseGameArtifacts, baseGameClues } from "@eldritch/content";
 async function eventually(check:()=>boolean){for(let i=0;i<100;i++){if(check())return;await new Promise(r=>setTimeout(r,20));}assert.ok(check());}
 export function registerSpellCastingRoomTests(getServer:()=>ColyseusTestServer<typeof config>):void {
 describe("Spell casting",()=>{
@@ -23,6 +24,41 @@ describe("Spell casting",()=>{
     internal.createEngineContext=()=>createDeterministicEngineContext({dice:Array(20).fill(6),ids:Array.from({length:30},(_,i)=>`room-${i}`),shuffleIndexes:Array(19).fill(0)});
     return {server,room,host,guest,internal,hostId,guestId,send};
   }
+  for (const prevent of [true,false]) it(`Glass live weighted reroll, prevention ${prevent} and reconnect`,async()=>{
+    const {server,room,host:initialHost,guest,internal,hostId,guestId,send}=await fixture();
+    let host=initialHost;
+    const s=internal.toEngineState();s.players[0]!.assetIds=[];s.players[0]!.skillImprovements={};
+    s.players[0]!.artifactIds=["artifact_glass_of_mortlan"];s.players[0]!.clues=1;
+    s.players[1]!.assetIds=[];
+    s.privateState.deckOrderById.artifacts=baseGameArtifacts.filter(c=>c.id!=="artifact_glass_of_mortlan").map(c=>c.id);
+    s.privateState.tokenPoolById.clues=baseGameClues.slice(1).map(c=>c.id);s.privateState.tokenPoolById.clue_discard=[];
+    s.privateState.tokenPoolById[`held_clues:${hostId}`]=[baseGameClues[0]!.id];
+    s.privateState.tokenPoolById[`held_clues:${guestId}`]=[];
+    internal.applyEngineState(s);
+    let first=true;
+    internal.createEngineContext=()=>createDeterministicEngineContext({dice:first?(first=false,[6,1]):[1],ids:Array.from({length:30},(_,i)=>`glass-${room.state.stateVersion}-${i}`),shuffleIndexes:Array(19).fill(0)});
+    await send(host,{type:"CAST_SPELL",spellId:"spell_feed_the_mind"});
+    let pending=internal.toEngineState();assert.deepEqual(pending.activeTest?.dice,[6,1]);assert.equal(pending.activeTest?.successes,2);
+    assert.equal(room.state.activeTest?.successes,2);
+    const denied=guest.waitForMessage(commandErrorMessageType);
+    await send(guest,{type:"RESOLVE_DECISION",decisionId:pending.pendingDecision!.id,selectedOptionIds:["die-0"]});
+    assert.equal((await denied as {code:string}).code,"NOT_DECISION_OWNER");
+    const token=host.reconnectionToken;host.reconnection.enabled=false;host.connection.close();
+    await eventually(()=>!room.state.players.get(hostId)?.connected);
+    host=await server.sdk.reconnect(token);host.onMessage("seat-token",()=>undefined);
+    const resumed=host.waitForMessage(pendingDecisionMessageType);host.send("request-seat-token");await resumed;
+    await send(host,{type:"RESOLVE_DECISION",decisionId:pending.pendingDecision!.id,selectedOptionIds:["die-0"]});
+    pending=internal.toEngineState();assert.equal(pending.privateState.spellCasting?.pending?.finalSuccesses,0);
+    assert.equal(pending.players[0]!.clues,0);
+    await send(host,{type:"RESOLVE_DECISION",decisionId:pending.pendingDecision!.id,selectedOptionIds:["lose_sanity"]});
+    pending=internal.toEngineState();assert.deepEqual(pending.pendingDecision!.optionIds,["prevent_sanity","decline"]);
+    internal.applyEngineState(JSON.parse(JSON.stringify(pending)));
+    assert.doesNotMatch(JSON.stringify(room.state),/glassBinding|pendingSanityLoss|sourcePhysicalId|feedTheMindByPhysicalId/);
+    const sanity=pending.players[0]!.sanity!;
+    await send(host,{type:"RESOLVE_DECISION",decisionId:pending.pendingDecision!.id,selectedOptionIds:[prevent?"prevent_sanity":"decline"]});
+    const done=internal.toEngineState();assert.equal(done.players[0]!.sanity,sanity-(prevent?1:2));
+    assert.equal(done.privateState.spellCasting?.pending,undefined);assert.equal(done.activePlayerId,guestId);
+  });
   it("detaches decisions and test dice on both snapshot boundaries",async()=>{
     const {host,internal,send}=await fixture();
     await send(host,{type:"CAST_SPELL",spellId:"spell_feed_the_mind"});

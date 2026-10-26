@@ -250,3 +250,8 @@ Lightning Gun contributes +6 Strength in board combat and verified named ambushe
 ### Gate Box complete runtime (2026-10-27)
 
 Gate Box now grants same-space living investigators one additional die for new tests during Other World Encounters and awards its closing holder one physical Clue. Rerolls retain the rolled pool; trusted Item discard removes later effects. Gate/reward conservation, private restored source binding, atomic RNG rollback, named/Puzzle Box acquisition and owner-only multiplayer reconnect are covered. No bonus outside Other Worlds and no new action intent. Current Artifact admission10/14; Mythos28/51,Cthulhu24/24/readiness unchanged. See [Gate Box runtime](../architecture/gate-box.md); earlier audit sections remain historical.
+
+
+## Glass of Mortlan runtime (2026-10-27)
+
+Glass now weights Spell sixes as two successes and offers its caster optional prevention of one Sanity loss from the Spell. Initial/reroll/increment and restored results agree, including totals above dice count. Private source binding covers absence, definition and physical zones; owner-only prevention survives reconnect without repeating loss/action. Named/Puzzle Box conserved acquisition and irrelevant non-Spell classifications are covered. Other applicable protective possessions remain guarded. Artifact admission11/14; Mythos28/51,Cthulhu24/24/readiness unchanged. See [Glass runtime](../architecture/glass-of-mortlan.md); earlier audit sections remain historical.

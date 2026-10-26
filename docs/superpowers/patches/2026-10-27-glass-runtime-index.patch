@@ -1,0 +1,38 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -1 +1,2 @@
++import { glassId, hasGlassDefinition, hasUniqueGlass, countSpellSuccesses, glassBindingIsValid, sealGlassResult } from "./glass-of-mortlan.js";
+ import { gateBoxSupplyIsValid, gateBoxId, hasGateBoxDefinition, hasUniqueGateBox, gateBoxBindingIsValid, sealGateBoxResult, otherWorldGateBoxBonus } from "./gate-box.js";
+@@ -349,3 +350,3 @@
+   spells?: readonly import("./spells.js").SpellDefinition[];
+-  artifacts?: readonly { id: string; traits?: readonly string[]; engineEffects?: readonly ({ type: "other_world_aura_and_closure_clue"; dice: 1; clues: 1 } | { type: "combat_bonus_and_space_damage"; strength: 6; healthLoss: 1 } | { type: "combat_bonus_and_defeat_recovery"; will: 2; strength: 5; sanityRecovery: 1 } | { type: "encounter_selection_ignore_monsters" } | { type: "action_lore_spend_sanity_gain_clues"; amount: 2 } | { type: "action_lore_spend_sanity_improve_skill" } | { type: "action_lore_spend_sanity_gain_spells"; amount: 2 } | { type: "action_phase_spend_sanity_extra_action"; sanityCost: 1; amount: 1 } | { type: "on_gain_from_deck_clues"; amount: 5 } | { type: "once_round_spend_clue_prevent_sanity"; clueCost: 1 })[] }[];
++  artifacts?: readonly { id: string; traits?: readonly string[]; engineEffects?: readonly ({ type: "spell_sixes_and_sanity_prevention"; successes: 2; sanity: 1 } | { type: "other_world_aura_and_closure_clue"; dice: 1; clues: 1 } | { type: "combat_bonus_and_space_damage"; strength: 6; healthLoss: 1 } | { type: "combat_bonus_and_defeat_recovery"; will: 2; strength: 5; sanityRecovery: 1 } | { type: "encounter_selection_ignore_monsters" } | { type: "action_lore_spend_sanity_gain_clues"; amount: 2 } | { type: "action_lore_spend_sanity_improve_skill" } | { type: "action_lore_spend_sanity_gain_spells"; amount: 2 } | { type: "action_phase_spend_sanity_extra_action"; sanityCost: 1; amount: 1 } | { type: "on_gain_from_deck_clues"; amount: 5 } | { type: "once_round_spend_clue_prevent_sanity"; clueCost: 1 })[] }[];
+   researchEncounters?: readonly { id: string; deck: ResearchEncounterDeckId; sections: Readonly<Record<string, unknown>> }[];
+@@ -2943,3 +2944,3 @@
+   return !state.players.some(holder => holder.locationId === player.locationId && !holder.defeated && !holder.eliminated &&
+-    (holder.artifactIds?.some(id => id === gateBoxId ? !hasUniqueGateBox(state, holder, content) : id !== pallidMaskId || !hasUniquePallidMask(state, holder, content)) || holder.assetIds.some(id => content.assets.find(card => card.id === id)?.nonCombatEncounterSupport !== "irrelevant" || !physicalAssetIsUnique(state, id))));
++    (holder.artifactIds?.some(id => id === glassId ? !hasUniqueGlass(state, holder, content) : id === gateBoxId ? !hasUniqueGateBox(state, holder, content) : id !== pallidMaskId || !hasUniquePallidMask(state, holder, content)) || holder.assetIds.some(id => content.assets.find(card => card.id === id)?.nonCombatEncounterSupport !== "irrelevant" || !physicalAssetIsUnique(state, id))));
+ }
+@@ -3218,2 +3219,3 @@
+ export function countActiveTestSuccesses(test: ActiveTest, player: EnginePlayer, content: GameContent): number {
++  if (test.continuation === "spell_cast") return countSpellSuccesses(test.dice, test.successThreshold, player, content);
+   const doubleSixes = test.continuation === "acquire_assets"
+@@ -3343,3 +3345,4 @@
+   const effects = content.artifacts?.find(card => card.id === id)?.engineEffects;
+-  return id === gateBoxId && hasGateBoxDefinition(content)
++  return id === glassId && hasGlassDefinition(content)
++    || id === gateBoxId && hasGateBoxDefinition(content)
+     || id === lightningId && hasLightningDefinition(content)
+@@ -3372,3 +3375,3 @@
+ function validateArtifactTestAssets(state: GameState, player: EnginePlayer, content: GameContent): CommandResult | undefined {
+-  if (player.artifactIds?.some(id => !supportedArtifact(id, content) || id === lightningId && !hasUniqueLightning(state, player, content) || id === swordId && !hasUniqueSword(state, player, content) || id === pallidMaskId && !hasUniquePallidMask(state, player, content))
++  if (player.artifactIds?.some(id => !supportedArtifact(id, content) || id === glassId && !hasUniqueGlass(state, player, content) || id === lightningId && !hasUniqueLightning(state, player, content) || id === swordId && !hasUniqueSword(state, player, content) || id === pallidMaskId && !hasUniquePallidMask(state, player, content))
+     || player.assetIds.some(id => {
+@@ -3545,5 +3548,6 @@
+     && (command.type !== "RESOLVE_DECISION" || !state.privateState.lightningAction || state.pendingDecision?.continuation !== "lightning_damage_prevention")) return failure("ARTIFACT_UNAVAILABLE", "Finish the original Lightning Gun action first.");
++  if (!glassBindingIsValid(state, content)) return failure("SPELL_CAST_INVALID", "The original Glass source changed.");
+   if (!gateBoxBindingIsValid(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The original Gate Box source changed.");
+   if (!validAmbushResume(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The original ambush source or checkpoint changed.");
+-  return sealGateBoxResult(sealAmbushResult(executeCommandUnsealed(state, actorPlayerId, command, content, context), content), content);
++  return sealGlassResult(sealGateBoxResult(sealAmbushResult(executeCommandUnsealed(state, actorPlayerId, command, content, context), content), content), content);
+ }
