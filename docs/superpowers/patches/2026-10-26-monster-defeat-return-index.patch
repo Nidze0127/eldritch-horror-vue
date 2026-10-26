@@ -1,0 +1,42 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -1,3 +1,4 @@
++import { returnDefeatedMonster } from "./monster-defeat-return.js";
+ import { advancePatrolling, validatePatrollingState, patrollingId, isPatrolling, type PatrollingCheckpoint } from "./patrolling.js";
+ import { bankruptcyId, refillAssetReserve } from "./reserve.js";
+ import { advanceAllForNothing, validateAllForNothing, allForNothingId, type AllForNothingCheckpoint } from "./all-for-nothing.js";
+@@ -372,7 +373,7 @@
+   | "CONDITION_ACTION_INVALID" | "CONDITION_RESTRICTED"
+   | "CONDITION_CONTENT_MISSING" | "CONDITION_UNAVAILABLE" | "CONDITION_NOT_HELD" | "CONDITION_EFFECT_UNSUPPORTED"
+   | "RECKONING_UNSUPPORTED"
+-  | "INVALID_COMBAT" | "MONSTER_CONTENT_MISSING" | "MONSTER_EFFECT_UNSUPPORTED" | "MONSTER_UNAVAILABLE"
++  | "INVALID_COMBAT" | "MONSTER_CONTENT_MISSING" | "MONSTER_EFFECT_UNSUPPORTED" | "MONSTER_UNAVAILABLE" | "MONSTER_RANDOM_INPUT_INVALID"
+   | "GATE_UNAVAILABLE" | "GATE_CONTENT_MISSING"
+   | "REFERENCE_CARD_MISSING"
+   | "CLUE_CONTENT_MISSING" | "CLUE_UNAVAILABLE"
+@@ -1402,10 +1403,8 @@
+     next.monsters = next.monsters!.filter(monster => monster.id !== target.id);
+     next.monsterLocationIds = [...new Set(next.monsters.map(monster => monster.locationId))];
+     const definition = content.monsters!.find(monster => monster.id === target.monsterId)!;
+-    if (definition.type === "normal") {
+-      const poolKey = target.setAside ? `set_aside:${target.monsterId}` : "monsters";
+-      next.privateState.tokenPoolById[poolKey] = [...(next.privateState.tokenPoolById[poolKey] ?? []), target.monsterId];
+-    }
++    const returnError = returnDefeatedMonster(next, target, definition.type, context);
++    if (returnError) return failure("MONSTER_RANDOM_INPUT_INVALID", returnError);
+     events.push({ type: "MONSTER_DEFEATED", monsterInstanceId: target.id, monsterId: target.monsterId });
+   }
+   next.privateState.boardCombat = undefined;
+@@ -4261,10 +4260,8 @@
+         if (instance.damage >= toughness) {
+           next.monsters = next.monsters!.filter(monster => monster.id !== instance.id);
+           next.monsterLocationIds = [...new Set(next.monsters.map(monster => monster.locationId))];
+-          if (definition.type === "normal") {
+-            const poolKey = instance.setAside ? `set_aside:${instance.monsterId}` : "monsters";
+-            next.privateState.tokenPoolById[poolKey] = [...(next.privateState.tokenPoolById[poolKey] ?? []), instance.monsterId];
+-          }
++          const returnError = returnDefeatedMonster(next, instance, definition.type, context);
++          if (returnError) return failure("MONSTER_RANDOM_INPUT_INVALID", returnError);
+           events.push({ type: "MONSTER_DEFEATED", monsterInstanceId: instance.id, monsterId: instance.monsterId });
+         }
+       }
