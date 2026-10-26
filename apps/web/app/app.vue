@@ -53,6 +53,8 @@ const selectedByInvestigator = computed(() => new Map(game.players.value
 const isMyTurn = computed(() => game.phase.value === 'action' && game.activePlayerId.value === game.playerId.value && !game.pendingDecision.value && !game.gameResult.value)
 const isMyEncounter = computed(() => game.phase.value === 'encounter' && game.activePlayerId.value === game.playerId.value && !game.pendingDecision.value && !game.gameResult.value)
 const myEncounterMonsters = computed(() => game.monsters.value.filter(monster => monster.locationId === me.value?.locationId))
+const hasPallidMask = computed(() => (me.value?.artifactIds?.split(',') ?? []).includes('artifact_pallid_mask') && !me.value?.defeated && !me.value?.eliminated)
+const canChooseEncounter = computed(() => isMyEncounter.value && (!myEncounterMonsters.value.length || hasPallidMask.value))
 const encounterDecks = computed(() => {
   const location = me.value?.locationId as LocationId | undefined
   if (!location || !locationById[location]) return [] as { id: 'general' | 'america' | 'europe' | 'asia_australia'; label: string }[]
@@ -485,11 +487,11 @@ async function copyInvite() {
     <EncounterChoicePanel />
     <InvestigatorActionPanel />
           <section v-if="game.phase.value === 'encounter'" class="encounter-panel" aria-label="Location encounter">
-            <div><strong>Encounter phase</strong><small v-if="isMyEncounter">{{ myEncounterMonsters.length ? 'Fight each Monster on your space before taking another encounter.' : 'Choose a location deck. Many card effects remain unsupported.' }}</small><small v-else>Waiting for the active investigator.</small></div>
+            <div><strong>Encounter phase</strong><small v-if="isMyEncounter">{{ myEncounterMonsters.length && hasPallidMask ? 'Pallid Mask lets you choose an encounter without fighting the Monsters.' : myEncounterMonsters.length ? 'Fight each Monster on your space before taking another encounter.' : 'Choose a location deck. Many card effects remain unsupported.' }}</small><small v-else>Waiting for the active investigator.</small></div>
             <template v-if="isMyEncounter && myEncounterMonsters.length"><button v-for="monster in myEncounterMonsters" :key="monster.id" :disabled="game.encounteredMonsterInstanceIds.value.includes(monster.id)" @click="game.send({ type: 'FIGHT_MONSTER', monsterInstanceId: monster.id })">{{ monsterById[monster.monsterId]?.name ?? monster.monsterId }} · {{ monster.damage }} damage{{ game.encounteredMonsterInstanceIds.value.includes(monster.id) ? ' · fought' : '' }}</button></template>
-            <template v-if="isMyEncounter && !myEncounterMonsters.length"><button v-for="deck in encounterDecks" :key="deck.id" @click="game.send({ type: 'RESOLVE_LOCATION_ENCOUNTER', deck: deck.id })">{{ deck.label }}</button></template>
-            <template v-if="isMyEncounter && !myEncounterMonsters.length"><button v-for="(clue, index) in researchClues" :key="clue.id" @click="game.send({ type: 'RESOLVE_RESEARCH_ENCOUNTER', clueId: clue.id })">Research Clue {{ index + 1 }}</button></template>
-            <template v-if="isMyEncounter && !myEncounterMonsters.length"><button v-for="(gateId, index) in otherWorldGates" :key="gateId" @click="game.send({ type: 'RESOLVE_OTHER_WORLD_ENCOUNTER', gateId })">Other World · Gate {{ index + 1 }}</button></template>
+            <template v-if="canChooseEncounter"><button v-for="deck in encounterDecks" :key="deck.id" @click="game.send({ type: 'RESOLVE_LOCATION_ENCOUNTER', deck: deck.id })">{{ deck.label }}</button></template>
+            <template v-if="canChooseEncounter"><button v-for="(clue, index) in researchClues" :key="clue.id" @click="game.send({ type: 'RESOLVE_RESEARCH_ENCOUNTER', clueId: clue.id })">Research Clue {{ index + 1 }}</button></template>
+            <template v-if="canChooseEncounter"><button v-for="(gateId, index) in otherWorldGates" :key="gateId" @click="game.send({ type: 'RESOLVE_OTHER_WORLD_ENCOUNTER', gateId })">Other World · Gate {{ index + 1 }}</button></template>
             <img v-if="latestEncounterCard" :src="latestEncounterCard.imageUrl" :alt="`${game.currentLocationEncounterCardId.value ? 'Active' : 'Last resolved'} encounter: ${latestEncounterCard.id}`" />
           </section>
           <section v-if="ongoingMythosCards.length" class="encounter-panel" aria-label="Ongoing Mythos">
@@ -713,7 +715,7 @@ async function copyInvite() {
               <article v-for="artifact in ownedArtifacts" :key="artifact.id">
                 <img :src="artifact.imageUrl" :alt="artifact.name">
                 <div>
-                  <p class="chapter">{{ artifact.traits.join(', ') }} · {{ artifact.id === 'artifact_ruby_of_rlyeh' ? 'Ability available' : artifact.id === 'artifact_ttka_halot' || artifact.id === 'artifact_cultes_des_goules' || artifact.id === 'artifact_de_vermis_mysteriis' || artifact.id === 'artifact_necronomicon' ? 'Action available' : 'Effects pending' }}</p>
+                  <p class="chapter">{{ artifact.traits.join(', ') }} · {{ artifact.id === 'artifact_pallid_mask' ? 'Passive available' : artifact.id === 'artifact_ruby_of_rlyeh' ? 'Ability available' : artifact.id === 'artifact_ttka_halot' || artifact.id === 'artifact_cultes_des_goules' || artifact.id === 'artifact_de_vermis_mysteriis' || artifact.id === 'artifact_necronomicon' ? 'Action available' : 'Effects pending' }}</p>
                   <h3>{{ artifact.name }}</h3><p>{{ artifact.effectText }}</p>
                   <button v-if="artifact.id === 'artifact_ruby_of_rlyeh'" :disabled="!canUseNormalActions || me?.delayed || me?.defeated || me?.eliminated || Boolean(game.activeTest.value) || Boolean(game.tradeOffer.value) || Boolean(game.investigatorLifecycle.value.pendingDefeat) || game.actionsRemaining.value < 1 || (me?.sanity ?? 0) < 2 || game.usedArtifactActionIds.value.includes(artifact.id)" @click="game.send({ type: 'USE_ARTIFACT_ABILITY', artifactId: 'artifact_ruby_of_rlyeh' })">Spend 1 Sanity · gain 1 action</button>
                   <button v-if="artifact.id === 'artifact_ttka_halot' || artifact.id === 'artifact_cultes_des_goules' || artifact.id === 'artifact_de_vermis_mysteriis' || artifact.id === 'artifact_necronomicon'" :disabled="!canUseNormalActions || game.usedArtifactActionIds.value.includes(artifact.id)" @click="game.send({ type: 'USE_ARTIFACT_ACTION', artifactId: artifact.id })">Use {{ artifact.name }} · 1 action</button>

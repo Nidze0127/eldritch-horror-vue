@@ -1,5 +1,7 @@
 # Pallid Mask: complete encounter-selection dependency
 
+Historical audit. The complete passive is now implemented; see [Pallid Mask](pallid-mask.md) and the 2026-10-26 implementation plan for current support and verification. The pre-implementation counts below are retained as audit evidence.
+
 Audit at bc230d1 plus existing historical applied workspace prerequisites. No gameplay support is added by this document. Admitted Artifacts remain6/14, Mythos28/51, Cthulhu24/24. Heart of Corruption remains closed; do not filter its random Artifact reward to admitted cards.
 
 ## Printed source and current content

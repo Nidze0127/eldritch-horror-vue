@@ -1,0 +1,31 @@
+import { test, expect } from '@playwright/test'
+
+test('Mask offers three encounter choices alongside fighting only to its holder', async ({ browser }) => {
+  const a = await browser.newContext(), b = await browser.newContext()
+  try {
+    const host = await a.newPage(), guest = await b.newPage()
+    await host.goto('/'); await host.waitForLoadState('networkidle')
+    await host.getByLabel('Display name').fill('Necronomicon owner')
+    await host.getByRole('button', { name: 'Create game' }).click()
+    await expect(host.getByText('Investigator roster')).toBeVisible()
+    await guest.goto(host.url()); await expect(guest.getByText('Investigator roster')).toBeVisible()
+    await host.getByRole('button', { name: /Mark Harrigan/i }).click()
+    await expect(guest.locator('.roster article').filter({ hasText: 'Mark Harrigan' })).toBeVisible()
+    await guest.getByRole('button', { name: /Jim Culver/i }).click()
+    await expect(host.locator('.roster article').filter({ hasText: 'Jim Culver' })).toBeVisible()
+    await host.getByRole('button', { name: /Azathoth.*Doom 15/i }).click()
+    await host.getByRole('button', { name: 'Start game' }).click()
+    await expect(host.getByRole('button', { name: 'General', exact: true })).toBeVisible()
+    await expect(host.getByRole('button', { name: 'Research Clue 1', exact: true })).toBeVisible()
+    await expect(host.getByRole('button', { name: 'Other World · Gate 1', exact: true })).toBeVisible()
+    await expect(host.getByRole('button', { name: /Deep One · 0 damage/ })).toBeVisible()
+    await expect(host.getByText('Pallid Mask lets you choose an encounter without fighting the Monsters.')).toBeVisible()
+    await host.reload()
+    await expect(host.getByRole('button', { name: 'General', exact: true })).toBeVisible()
+    await expect(guest.getByRole('button', { name: 'General', exact: true })).toHaveCount(0)
+    await expect(guest.getByRole('button', { name: 'Other World · Gate 1', exact: true })).toHaveCount(0)
+    await host.getByRole('button', { name: 'General', exact: true }).click()
+    await expect(guest.getByRole('button', { name: /Deep One · 0 damage/ })).toBeVisible()
+    await expect(guest.getByRole('button', { name: 'General', exact: true })).toHaveCount(0)
+  } finally { await a.close(); await b.close() }
+})

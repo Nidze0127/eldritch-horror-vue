@@ -1,0 +1,43 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index 0dd0f0c..8bbec83 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -1 +1,2 @@
++import { pallidMaskId, hasPallidMaskDefinition, hasUniquePallidMask, monstersBlockEncounterSelection } from "./pallid-mask.js";
+ import { returnDefeatedMonster } from "./monster-defeat-return.js";
+@@ -344,3 +345,3 @@ export interface GameContent {
+   spells?: readonly import("./spells.js").SpellDefinition[];
+-  artifacts?: readonly { id: string; traits?: readonly string[]; engineEffects?: readonly ({ type: "action_lore_spend_sanity_gain_clues"; amount: 2 } | { type: "action_lore_spend_sanity_improve_skill" } | { type: "action_lore_spend_sanity_gain_spells"; amount: 2 } | { type: "action_phase_spend_sanity_extra_action"; sanityCost: 1; amount: 1 } | { type: "on_gain_from_deck_clues"; amount: 5 } | { type: "once_round_spend_clue_prevent_sanity"; clueCost: 1 })[] }[];
++  artifacts?: readonly { id: string; traits?: readonly string[]; engineEffects?: readonly ({ type: "encounter_selection_ignore_monsters" } | { type: "action_lore_spend_sanity_gain_clues"; amount: 2 } | { type: "action_lore_spend_sanity_improve_skill" } | { type: "action_lore_spend_sanity_gain_spells"; amount: 2 } | { type: "action_phase_spend_sanity_extra_action"; sanityCost: 1; amount: 1 } | { type: "on_gain_from_deck_clues"; amount: 5 } | { type: "once_round_spend_clue_prevent_sanity"; clueCost: 1 })[] }[];
+   researchEncounters?: readonly { id: string; deck: ResearchEncounterDeckId; sections: Readonly<Record<string, unknown>> }[];
+@@ -2309,3 +2310,3 @@ export function legalLocationEncounterDecks(state: GameState, playerId: string,
+   const player = state.players.find(candidate => candidate.id === playerId);
+-  if (!player?.locationId || player.defeated || player.eliminated || state.monsters?.some(monster => monster.locationId === player.locationId)) return [];
++  if (!player?.locationId || player.defeated || player.eliminated || monstersBlockEncounterSelection(state, player, content)) return [];
+   const spaceType = content.map.locationTypes[player.locationId];
+@@ -2906,3 +2907,3 @@ function otherWorldPossessionsAreSupported(state: GameState, player: EnginePlaye
+   return !state.players.some(holder => holder.locationId === player.locationId && !holder.defeated && !holder.eliminated &&
+-    (holder.artifactIds?.length || holder.assetIds.some(id => content.assets.find(card => card.id === id)?.nonCombatEncounterSupport !== "irrelevant" || !physicalAssetIsUnique(state, id))));
++    (holder.artifactIds?.some(id => id !== pallidMaskId || !hasUniquePallidMask(state, holder, content)) || holder.assetIds.some(id => content.assets.find(card => card.id === id)?.nonCombatEncounterSupport !== "irrelevant" || !physicalAssetIsUnique(state, id))));
+ }
+@@ -2934,3 +2935,3 @@ function resolveOtherWorldEncounterImpl(state: GameState, playerId: string, gate
+   const player = state.players.find(player => player.id === playerId)!;
+-  if (state.monsterLocationIds.includes(player.locationId!) || state.monsters?.some(monster => monster.locationId === player.locationId)) return failure("ENCOUNTER_UNSUPPORTED", "Monsters must be encountered before Other Worlds.");
++  if (monstersBlockEncounterSelection(state, player, content)) return failure("ENCOUNTER_UNSUPPORTED", "Monsters must be encountered before Other Worlds.");
+   if (!state.activeGateIds?.includes(gateId) || !content.gates?.some(gate => gate.id === gateId && gate.locationId === player.locationId)) return failure("GATE_UNAVAILABLE", "No such Gate is on this investigator's space.");
+@@ -3296,3 +3297,4 @@ function supportedArtifact(id: string, content: GameContent): boolean {
+   const effects = content.artifacts?.find(card => card.id === id)?.engineEffects;
+-  return id === statueId && hasStatueDefinition(content)
++  return id === pallidMaskId && hasPallidMaskDefinition(content)
++    || id === statueId && hasStatueDefinition(content)
+     || id === "artifact_ttka_halot"
+@@ -3321,3 +3323,3 @@ function validateTomeAction(state: GameState, player: EnginePlayer, content: Gam
+ function validateArtifactTestAssets(state: GameState, player: EnginePlayer, content: GameContent): CommandResult | undefined {
+-  if (player.artifactIds?.some(id => !supportedArtifact(id, content))
++  if (player.artifactIds?.some(id => !supportedArtifact(id, content) || id === pallidMaskId && !hasUniquePallidMask(state, player, content))
+     || player.assetIds.some(id => {
+@@ -5046,3 +5048,3 @@ function executeCommandImpl(
+     const physical = artifactPhysicalIds(next);
+-    if (!supportedArtifact(id, content) || !actor.artifactIds?.includes(id) || physical.filter(source => source === id).length !== 1) {
++    if (id !== "artifact_ruby_of_rlyeh" || !supportedArtifact(id, content) || !actor.artifactIds?.includes(id) || physical.filter(source => source === id).length !== 1) {
+       return failure("ARTIFACT_UNAVAILABLE", "The original Ruby is not uniquely held or its printed ability is unsupported.");
