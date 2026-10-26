@@ -1,6 +1,6 @@
 # Gate Box complete runtime design
 
-Status: self-reviewed and self-approved for implementation under the automation instruction. This is a prospective design, not shipped support. Baseline: 7742d7d plus preserved historical dirty prerequisites. The completed dependency audit is docs/architecture/gate-box-dependencies.md; do not repeat it.
+Status: implemented and verified in the continuation recorded by the matching plan (2026-10-27 local date). Original design was self-reviewed and self-approved under the automation instruction. Baseline: 7742d7d plus preserved historical dirty prerequisites. The completed dependency audit is docs/architecture/gate-box-dependencies.md; do not repeat it.
 
 ## Intent and source
 

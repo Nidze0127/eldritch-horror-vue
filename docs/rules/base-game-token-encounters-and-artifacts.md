@@ -246,3 +246,7 @@ Sword of Saint Jerome now contributes its printed +2 Will/+5 Strength through th
 ### Lightning Gun complete runtime (2026-10-26)
 
 Lightning Gun contributes +6 Strength in board combat and verified named ambushes, and its component action causes ordinary holder Health loss plus damage to every supported Monster on the original space. Under the explicit user project ruling, lethal holder loss cannot cancel Monster damage. Private colleague Bandages choices, JSON/reconnect, source/target binding, all-target atomic rejection and physical normal/set-aside/Epic disposition are covered. Special-effect targets remain guarded; independent Spell/Other World Gun gates remain closed. Named search/Puzzle Box have no on-gain damage. Artifacts9/14,Mythos28/51,Cthulhu24/24; readiness unchanged. See ../architecture/lightning-gun.md and the runtime plan for final verification.
+
+### Gate Box complete runtime (2026-10-27)
+
+Gate Box now grants same-space living investigators one additional die for new tests during Other World Encounters and awards its closing holder one physical Clue. Rerolls retain the rolled pool; trusted Item discard removes later effects. Gate/reward conservation, private restored source binding, atomic RNG rollback, named/Puzzle Box acquisition and owner-only multiplayer reconnect are covered. No bonus outside Other Worlds and no new action intent. Current Artifact admission10/14; Mythos28/51,Cthulhu24/24/readiness unchanged. See [Gate Box runtime](../architecture/gate-box.md); earlier audit sections remain historical.

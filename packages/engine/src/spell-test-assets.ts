@@ -1,3 +1,4 @@
+import { gateBoxId, hasUniqueGateBox } from "./gate-box.js";
 import { pallidMaskId, hasUniquePallidMask } from "./pallid-mask.js";
 import type { CommandResult, GameContent, GameState } from "./index.js";
 import { physicalAssetIsUnique, encounterDamagePreventions } from "./encounter-assets.js";
@@ -29,7 +30,7 @@ export function validateSpellTestApplicability(state: GameState, playerId: strin
   // Pallid Mask only replaces Encounter selection; it cannot affect this Action test.
   // Other Artifact Spell modifiers/reactions remain guarded.
   if (player.artifactIds?.length) {
-    if (player.artifactIds.some(id => id !== pallidMaskId || !hasUniquePallidMask(state, player, content))) return reject();
+    if (player.artifactIds.some(id => id === gateBoxId ? !hasUniqueGateBox(state, player, content) : id !== pallidMaskId || !hasUniquePallidMask(state, player, content))) return reject();
   }
   if (player.clues > 0) {
     const held = state.privateState.tokenPoolById[`held_clues:${playerId}`];

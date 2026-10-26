@@ -1,0 +1,85 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -1,2 +1,3 @@
++import { gateBoxSupplyIsValid, gateBoxId, hasGateBoxDefinition, hasUniqueGateBox, gateBoxBindingIsValid, sealGateBoxResult, otherWorldGateBoxBonus } from "./gate-box.js";
+ import { lightningId, hasLightningDefinition, hasUniqueLightning, combatWeaponSource, combatItemBonuses, beginLightningAction, resumeLightningAction, type LightningActionCheckpoint } from "./lightning-gun.js";
+ import { swordId, hasSwordDefinition, hasUniqueSword } from "./sword.js";
+@@ -237,5 +238,5 @@
+   /** Private continuation: every Rest trigger resolves at most once before one action is charged. */
+   pendingRest?: { playerId: string; remainingAssetIds: string[]; testingAssetId?: string };
+-  pendingLocationEncounter?: { ambushCombat?: { schemaVersion: 1; monsterId: string; profile: string; source: string; stage: "will" | "horror" | "before_strength" | "strength" | "result"; binding?: string }; playerId: string; cardId: string; deck: EncounterDeckId; queue: LocationEncounterInstruction[]; dice: number[]; successes: number; gateId?: string; gateLocationId?: LocationId; gateClosed?: boolean; researchMarkerBinding?: { markerId: string; clueId: string }; cardRemovedFromDeck?: true };
++  pendingLocationEncounter?: { ambushCombat?: { schemaVersion: 1; monsterId: string; profile: string; source: string; stage: "will" | "horror" | "before_strength" | "strength" | "result"; binding?: string }; playerId: string; cardId: string; deck: EncounterDeckId; queue: LocationEncounterInstruction[]; dice: number[]; successes: number; gateId?: string; gateLocationId?: LocationId; gateClosed?: boolean; gateBoxBinding?: string; researchMarkerBinding?: { markerId: string; clueId: string }; cardRemovedFromDeck?: true };
+   boxedInvestigatorIds?: InvestigatorId[];
+   defeatedInvestigators?: { investigatorId: InvestigatorId; locationId: LocationId; cause: "health" | "sanity"; assetIds: string[]; artifactIds?: string[]; clues: number; travelTickets: TravelTicketType[] }[];
+@@ -347,5 +348,5 @@
+   privateSpellCastingRules?: import("./spell-casting.js").PrivateSpellCastingRules;
+   spells?: readonly import("./spells.js").SpellDefinition[];
+-  artifacts?: readonly { id: string; traits?: readonly string[]; engineEffects?: readonly ({ type: "combat_bonus_and_space_damage"; strength: 6; healthLoss: 1 } | { type: "combat_bonus_and_defeat_recovery"; will: 2; strength: 5; sanityRecovery: 1 } | { type: "encounter_selection_ignore_monsters" } | { type: "action_lore_spend_sanity_gain_clues"; amount: 2 } | { type: "action_lore_spend_sanity_improve_skill" } | { type: "action_lore_spend_sanity_gain_spells"; amount: 2 } | { type: "action_phase_spend_sanity_extra_action"; sanityCost: 1; amount: 1 } | { type: "on_gain_from_deck_clues"; amount: 5 } | { type: "once_round_spend_clue_prevent_sanity"; clueCost: 1 })[] }[];
++  artifacts?: readonly { id: string; traits?: readonly string[]; engineEffects?: readonly ({ type: "other_world_aura_and_closure_clue"; dice: 1; clues: 1 } | { type: "combat_bonus_and_space_damage"; strength: 6; healthLoss: 1 } | { type: "combat_bonus_and_defeat_recovery"; will: 2; strength: 5; sanityRecovery: 1 } | { type: "encounter_selection_ignore_monsters" } | { type: "action_lore_spend_sanity_gain_clues"; amount: 2 } | { type: "action_lore_spend_sanity_improve_skill" } | { type: "action_lore_spend_sanity_gain_spells"; amount: 2 } | { type: "action_phase_spend_sanity_extra_action"; sanityCost: 1; amount: 1 } | { type: "on_gain_from_deck_clues"; amount: 5 } | { type: "once_round_spend_clue_prevent_sanity"; clueCost: 1 })[] }[];
+   researchEncounters?: readonly { id: string; deck: ResearchEncounterDeckId; sections: Readonly<Record<string, unknown>> }[];
+   researchEncounterSetup?: readonly ResearchSetupCard[];
+@@ -2377,5 +2378,13 @@
+       }
+       pending.gateClosed = true;
++      if (validateOtherWorldState(next, content)) return failure("ENCOUNTER_CONTENT_MISSING", "Gate closure must conserve the original physical Gate supply.");
+       events.push({ type: "GATE_CLOSED", playerId, gateId: pending.gateId });
++      if (hasUniqueGateBox(next, player, content)) {
++        const reward = gainCluesFromPool(next, playerId, 1, content, context);
++        if (!reward.ok) return reward;
++        const invalidReward = validateArtifactClues(reward.state, content, playerId);
++        if (invalidReward) return invalidReward;
++        next = reward.state; events.push(...reward.events);
++      }
+       continue;
+     }
+@@ -2593,4 +2602,8 @@
+   if (actor && !supportsEncounterArtifacts(state, actor, content, nodes)) return failure("ARTIFACT_EFFECT_UNSUPPORTED", "Held Artifacts are unsupported or physically inconsistent for the remaining encounter.");
+   for (const node of nodes) {
++    if (node.kind === "effects" && node.effects.some(effect => effect.kind === "close_encountered_gate") && actor && hasUniqueGateBox(state, actor, content)) {
++      const invalid = validateArtifactClues(state, content, actor.id);
++      if (invalid) return invalid;
++    }
+     if ((node.kind === "ambush" || node.kind === "ambush_result") && actor && !supportsEncounterAssets(state, actor, content, node)) return failure("MONSTER_EFFECT_UNSUPPORTED", "Ambush possession effects are unsupported.");
+     if (node.kind === "effects") {
+@@ -2750,5 +2763,5 @@
+       const dicePool = calculateDicePool({ skill: node.skill, baseSkill: investigator.skills[node.skill], improvement: player.skillImprovements[node.skill], modifier: node.modifier,
+         itemBonuses: node.combatStage ? combatItemBonuses(next, player, content, node.combatStage) : [],
+-        otherBonuses: [node.diceBonus === "held_clues" ? player.clues : 0, nonCombatEncounterAuraBonus(next, player, content), ...assetEffectsForPlayer(player, content).flatMap(effect => effect.type === "skill_bonus" && effect.skill === node.skill ? [effect.amount] : [])] }).dicePool;
++        otherBonuses: [otherWorldGateBoxBonus(next, player, content), node.diceBonus === "held_clues" ? player.clues : 0, nonCombatEncounterAuraBonus(next, player, content), ...assetEffectsForPlayer(player, content).flatMap(effect => effect.type === "skill_bonus" && effect.skill === node.skill ? [effect.amount] : [])] }).dicePool;
+       const dice = Array.from({ length: dicePool }, () => context.rollDie());
+       const successes = countTestSuccesses(dice, conditionSuccessThreshold(player.conditionIds ?? []));
+@@ -2929,4 +2942,4 @@
+ function otherWorldPossessionsAreSupported(state: GameState, player: EnginePlayer, content: GameContent): boolean {
+   return !state.players.some(holder => holder.locationId === player.locationId && !holder.defeated && !holder.eliminated &&
+-    (holder.artifactIds?.some(id => id !== pallidMaskId || !hasUniquePallidMask(state, holder, content)) || holder.assetIds.some(id => content.assets.find(card => card.id === id)?.nonCombatEncounterSupport !== "irrelevant" || !physicalAssetIsUnique(state, id))));
++    (holder.artifactIds?.some(id => id === gateBoxId ? !hasUniqueGateBox(state, holder, content) : id !== pallidMaskId || !hasUniquePallidMask(state, holder, content)) || holder.assetIds.some(id => content.assets.find(card => card.id === id)?.nonCombatEncounterSupport !== "irrelevant" || !physicalAssetIsUnique(state, id))));
+ }
+@@ -2948,4 +2961,5 @@
+ /** Draw the actual private top card, binding every continuation to a physical Gate. */
+ export function resolveOtherWorldEncounter(state: GameState, playerId: string, gateId: string, content: GameContent, context: EngineContext): CommandResult {
+-  return sealAmbushResult(withOtherWorldRandomTransaction(context, () => resolveOtherWorldEncounterImpl(state, playerId, gateId, content, context)), content);
++  if (!gateBoxBindingIsValid(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The original Gate Box source changed.");
++  return sealGateBoxResult(sealAmbushResult(withOtherWorldRandomTransaction(context, () => resolveOtherWorldEncounterImpl(state, playerId, gateId, content, context)), content), content);
+ }
+@@ -2953,4 +2967,4 @@
+ function resolveOtherWorldEncounterImpl(state: GameState, playerId: string, gateId: string, content: GameContent, context: EngineContext): CommandResult {
+-  if (validateOtherWorldState(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "Other World state is inconsistent.");
++  if (!gateBoxSupplyIsValid(state, content) || validateOtherWorldState(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "Other World state is inconsistent.");
+   if (spellEffectIsUnsupported(state, playerId, "encounter", content)) return failure("SPELL_EFFECT_UNSUPPORTED", "Spell encounter effects are not implemented.");
+   if (state.gameResult) return failure("GAME_ENDED", "The game has ended.");
+@@ -3328,5 +3342,6 @@
+ function supportedArtifact(id: string, content: GameContent): boolean {
+   const effects = content.artifacts?.find(card => card.id === id)?.engineEffects;
+-  return id === lightningId && hasLightningDefinition(content)
++  return id === gateBoxId && hasGateBoxDefinition(content)
++    || id === lightningId && hasLightningDefinition(content)
+     || id === swordId && hasSwordDefinition(content)
+     || id === pallidMaskId && hasPallidMaskDefinition(content)
+@@ -3529,5 +3544,6 @@
+   if ((state.privateState.lightningAction || state.pendingDecision?.continuation === "lightning_damage_prevention")
+     && (command.type !== "RESOLVE_DECISION" || !state.privateState.lightningAction || state.pendingDecision?.continuation !== "lightning_damage_prevention")) return failure("ARTIFACT_UNAVAILABLE", "Finish the original Lightning Gun action first.");
++  if (!gateBoxBindingIsValid(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The original Gate Box source changed.");
+   if (!validAmbushResume(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The original ambush source or checkpoint changed.");
+-  return sealAmbushResult(executeCommandUnsealed(state, actorPlayerId, command, content, context), content);
++  return sealGateBoxResult(sealAmbushResult(executeCommandUnsealed(state, actorPlayerId, command, content, context), content), content);
+ }

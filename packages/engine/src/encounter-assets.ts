@@ -1,3 +1,4 @@
+import { gateBoxId, hasUniqueGateBox } from "./gate-box.js";
 import { lightningId, hasUniqueLightning } from "./lightning-gun.js";
 import { swordId, hasUniqueSword } from "./sword.js";
 import { artifactPhysicalIds, artifactSupplyIsValid } from "./artifact-lifecycle.js";
@@ -80,6 +81,7 @@ export function supportsEncounterArtifacts(state: GameState, player: EnginePlaye
   if (held.some(id => {
     const definitions = content.artifacts?.filter(card => card.id === id) ?? [];
     const effects = definitions[0]?.engineEffects;
+    if (id === gateBoxId) return !hasUniqueGateBox(state, player, content);
     if (id === lightningId) return !hasUniqueLightning(state, player, content);
     if (id === swordId) return !hasUniqueSword(state, player, content);
     if (id === pallidMaskId) return !hasUniquePallidMask(state, player, content);
