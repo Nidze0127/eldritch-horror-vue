@@ -93,7 +93,7 @@ describe("Cultes des Goules", () => {
       if (variant === "used") state.usedArtifactActionIds = [tome];
       if (variant === "actions") state.actionsRemaining = 0;
       if (variant === "assets") state.players[0]!.assetIds = ["unknown"];
-      if (variant === "unsupported") state.players[0]!.artifactIds!.push("artifact_necronomicon");
+      if (variant === "unsupported") state.players[0]!.artifactIds!.push("artifact_gate_box");
     }
     const state = fixture(); invalidate(state); const snapshot = structuredClone(state);
     expect(executeCommand(state, "host", { type: "USE_ARTIFACT_ACTION", artifactId: tome }, content, context([])).ok).toBe(false); expect(state).toEqual(snapshot);

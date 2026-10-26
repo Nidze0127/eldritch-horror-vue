@@ -29,6 +29,7 @@ const artifactSchema = z.object({
     z.object({ type: z.literal("once_round_spend_clue_prevent_sanity"), clueCost: z.literal(1) }).strict(),
     z.object({ type: z.literal("action_lore_spend_sanity_gain_clues"), amount: z.literal(2) }).strict(),
     z.object({ type: z.literal("action_lore_spend_sanity_improve_skill") }).strict(),
+    z.object({ type: z.literal("action_lore_spend_sanity_gain_spells"), amount: z.literal(2) }).strict(),
     z.object({ type: z.literal("action_phase_spend_sanity_extra_action"), sanityCost: z.literal(1), amount: z.literal(1) }).strict(),
   ])).optional(),
 }).strict();
@@ -41,6 +42,7 @@ export const baseGameArtifacts: readonly ArtifactCardData[] = definitions.map(([
     ...(slug === "grotesque_statue" ? { engineEffects: [{ type: "on_gain_from_deck_clues", amount: 5 }, { type: "once_round_spend_clue_prevent_sanity", clueCost: 1 }] } : {}),
     ...(slug === "cultes_des_goules" ? { engineEffects: [{ type: "action_lore_spend_sanity_gain_clues", amount: 2 }] } : {}),
     ...(slug === "de_vermis_mysteriis" ? { engineEffects: [{ type: "action_lore_spend_sanity_improve_skill" }] } : {}),
+    ...(slug === "necronomicon" ? { engineEffects: [{ type: "action_lore_spend_sanity_gain_spells", amount: 2 }] } : {}),
     ...(slug === "ruby_of_rlyeh" ? { engineEffects: [{ type: "action_phase_spend_sanity_extra_action", sanityCost: 1, amount: 1 }] } : {}) });
 });
 

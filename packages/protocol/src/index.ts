@@ -150,7 +150,7 @@ export const gameCommandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("PREPARE_TRAVEL"), ticketType: z.enum(["train", "ship"]) }).strict(),
   z.object({ type: z.literal("ACQUIRE_ASSETS") }).strict(),
   z.object({ type: z.literal("USE_CONDITION_ACTION"), targetPlayerId: z.string().min(1), conditionKind: z.enum(conditionKindIds) }).strict(),
-  z.object({ type: z.literal("USE_ARTIFACT_ACTION"), artifactId: z.enum(["artifact_ttka_halot", "artifact_cultes_des_goules", "artifact_de_vermis_mysteriis"]) }).strict(),
+  z.object({ type: z.literal("USE_ARTIFACT_ACTION"), artifactId: z.enum(["artifact_ttka_halot", "artifact_cultes_des_goules", "artifact_de_vermis_mysteriis", "artifact_necronomicon"]) }).strict(),
   z.object({ type: z.literal("USE_ARTIFACT_ABILITY"), artifactId: z.literal("artifact_ruby_of_rlyeh") }).strict(),
   z.object({ type: z.literal("USE_INVESTIGATOR_ACTION"), monsterInstanceId: z.string().min(1).max(128).optional(), useSanity: z.boolean().optional() }).strict(),
   z.object({ type: z.literal("END_ACTIONS") }).strict(),

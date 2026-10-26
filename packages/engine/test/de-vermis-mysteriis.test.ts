@@ -83,7 +83,7 @@ describe("De Vermis Mysteriis", () => {
       if (variant === "used") state.usedArtifactActionIds = [tome];
       if (variant === "actions") state.actionsRemaining = 0;
       if (variant === "assets") state.players[0]!.assetIds = ["unknown"];
-      if (variant === "unsupported") state.players[0]!.artifactIds!.push("artifact_necronomicon");
+      if (variant === "unsupported") state.players[0]!.artifactIds!.push("artifact_gate_box");
       if (variant === "defeated") state.players[0]!.defeated = true;
     }
     const state = fixture(); invalidate(state); const snapshot = structuredClone(state);

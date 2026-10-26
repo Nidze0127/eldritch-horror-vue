@@ -1,0 +1,12 @@
+--- a/apps/server/test/GameRoom.test.ts
++++ b/apps/server/test/GameRoom.test.ts
+@@ -1,2 +1,3 @@
++import { registerNecronomiconTests } from "./Necronomicon.test.js";
+ import { registerPatrollingTests } from "./Patrolling.test.js";
+ import { registerReserveRecycleTests } from "./ReserveRecycle.test.js";
+@@ -117,4 +118,5 @@
+   registerReserveRecycleTests(() => colyseus);
+   registerPatrollingTests(() => colyseus);
++  registerNecronomiconTests(() => colyseus);
+   registerBankruptcyTests(() => colyseus);
+   registerDetainedReckoningTests(() => colyseus);

@@ -36,3 +36,7 @@ The next design must cover all of these together:
 Required future RED cases must reach the missing action behavior rather than fail only on a malformed fixture. A full next design/plan and RED/GREEN implementation remain outstanding. This audit makes no Mythos/readiness promotion: Mythos28/51, all24 Cthulhu Research sections already bind. Pending green09/yellow19 rulings remain independent. Do not repeat this audit without changed evidence; proceed to the complete action if its design confirms these boundaries.
 
 Verification of these documents uses the combined dirty workspace. Historical source foundations and their already-applied patches remain outside this iteration's commit; never reapply them.
+
+## Subsequent implementation
+
+The complete Necronomicon action is tracked in [necronomicon.md](necronomicon.md). The audit above records the pre-implementation boundary; admission is now six of fourteen Artifacts, with eight other printed effects still unsupported. Heart of Corruption remains closed. Its two fallible gains occur in the optional-payment CommandResult handler, so the existing event-only test finalizer requires no conversion.

@@ -1,0 +1,11 @@
+# Necronomicon action
+
+The printed front at apps/web/public/cards/artifacts/necronomicon.webp was visually checked. Its complete scoped action now uses USE_ARTIFACT_ACTION: test Lore; success offers optional spend1 Sanity to gain2 random physical Spells. Failure, decline or only1Sanity finishes one component action without payment. Source remains held and once-round action usage resets normally. Public tray exposes the action; server supplies all randomness.
+
+Content admits only one exact action_lore_spend_sanity_gain_spells descriptor with amount2 and a unique canonical Artifact ID. Original physical source, active owner/phase/action availability and applicability are revalidated on start, restored Lore rerolls and payment. Sanity is a cost, never ordinary-loss prevention.
+
+The payment branch chains two gainSpell calls, using the first inventory in the second. Complete catalog and physical inventory validation, bottom draws, duplicate-kind retry/shuffle, finite/no-new-kind supply and private copies use existing spells.ts. Both results must succeed before copying the final inventory and spending Sanity/completing the action. An invalid second shuffle preserves the pre-payment inventory, Sanity, action and pending choice. Version increments once in the containing command. Decline needs no reward RNG; global active-game inventory validation still applies.
+
+No Spell casting or other possession applicability guards are expanded. This is the sixth admitted Artifact; eight remain unsupported. Heart of Corruption and general random Artifact rewards remain closed; Mythos28/51 and Cthulhu24/24 unchanged. Next iteration should inspect another complete printed Artifact ability (for example Flute of the Outer Gods) against ordinary costs, Monster special-defeat rules, physical conservation and action lifecycle before selecting/designing it; do not filter generic rewards to admitted IDs.
+
+Tests: packages/engine/test/necronomicon.test.ts, apps/server/test/Necronomicon.test.ts, tests/necronomicon-e2e/necronomicon.spec.ts and existing protocol/Tome/Spell suites. Exact own index.ts and GameRoom.test.ts deltas are stored as already-applied patches in docs/superpowers/patches/2026-10-26-necronomicon-*.patch; never apply twice. Full checks certify the combined dirty workspace, not a clean checkout missing those historical prerequisites.

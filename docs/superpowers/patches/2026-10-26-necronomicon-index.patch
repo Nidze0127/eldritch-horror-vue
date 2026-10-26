@@ -1,0 +1,63 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -342,5 +342,5 @@
+   privateSpellCastingRules?: import("./spell-casting.js").PrivateSpellCastingRules;
+   spells?: readonly import("./spells.js").SpellDefinition[];
+-  artifacts?: readonly { id: string; traits?: readonly string[]; engineEffects?: readonly ({ type: "action_lore_spend_sanity_gain_clues"; amount: 2 } | { type: "action_lore_spend_sanity_improve_skill" } | { type: "action_phase_spend_sanity_extra_action"; sanityCost: 1; amount: 1 } | { type: "on_gain_from_deck_clues"; amount: 5 } | { type: "once_round_spend_clue_prevent_sanity"; clueCost: 1 })[] }[];
++  artifacts?: readonly { id: string; traits?: readonly string[]; engineEffects?: readonly ({ type: "action_lore_spend_sanity_gain_clues"; amount: 2 } | { type: "action_lore_spend_sanity_improve_skill" } | { type: "action_lore_spend_sanity_gain_spells"; amount: 2 } | { type: "action_phase_spend_sanity_extra_action"; sanityCost: 1; amount: 1 } | { type: "on_gain_from_deck_clues"; amount: 5 } | { type: "once_round_spend_clue_prevent_sanity"; clueCost: 1 })[] }[];
+   researchEncounters?: readonly { id: string; deck: ResearchEncounterDeckId; sections: Readonly<Record<string, unknown>> }[];
+   researchEncounterSetup?: readonly ResearchSetupCard[];
+@@ -3301,4 +3301,6 @@
+       && effects[0]?.type === "action_phase_spend_sanity_extra_action" && effects[0].sanityCost === 1 && effects[0].amount === 1
+     || id === "artifact_cultes_des_goules" && !!effects?.some(effect => effect.type === "action_lore_spend_sanity_gain_clues" && effect.amount === 2)
++    || id === "artifact_necronomicon" && content.artifacts?.filter(card => card.id === id).length === 1 && effects?.length === 1
++      && effects[0]?.type === "action_lore_spend_sanity_gain_spells" && effects[0].amount === 2
+     || id === "artifact_de_vermis_mysteriis" && !!effects?.some(effect => effect.type === "action_lore_spend_sanity_improve_skill");
+ }
+@@ -3307,5 +3309,5 @@
+ function validateTomeAction(state: GameState, player: EnginePlayer, content: GameContent, source: string): CommandResult | undefined {
+   const physical = artifactPhysicalIds(state);
+-  if (!["artifact_ttka_halot", "artifact_cultes_des_goules", "artifact_de_vermis_mysteriis"].includes(source)
++  if (!["artifact_ttka_halot", "artifact_cultes_des_goules", "artifact_de_vermis_mysteriis", "artifact_necronomicon"].includes(source)
+     || !supportedArtifact(source, content) || !player.artifactIds?.includes(source) || physical.filter(id => id === source).length !== 1
+     || state.phase !== "action" || state.activePlayerId !== player.id || state.actionsRemaining < 1 || player.defeated || player.eliminated || player.delayed
+@@ -3395,4 +3397,10 @@
+         const options = [...vermisImprovementOptions(player), ["vermis:skip", "Decline"] as [string, string]];
+         state.pendingDecision = { id: context.createId(), kind: "artifact_payment", playerId: player.id, visibility: "owner", prompt: "De Vermis Mysteriis: spend 1 Sanity to improve a skill of your choice, or decline.", optionIds: options.map(([id]) => id), optionLabels: Object.fromEntries(options), minSelections: 1, maxSelections: 1 };
++      } else completeArtifactAction(state, player.id, events, test.sourceArtifactId);
++      return events;
++    }
++    if (test.sourceArtifactId === "artifact_necronomicon") {
++      if (test.successes > 0 && (player.sanity ?? 0) > 1) {
++        state.pendingDecision = { id: context.createId(), kind: "artifact_payment", playerId: player.id, visibility: "owner", prompt: "Necronomicon: spend 1 Sanity to gain 2 Spells, or decline.", optionIds: ["necronomicon:accept", "necronomicon:skip"], optionLabels: { "necronomicon:accept": "Spend 1 Sanity: gain 2 Spells", "necronomicon:skip": "Decline" }, minSelections: 1, maxSelections: 1 };
+       } else completeArtifactAction(state, player.id, events, test.sourceArtifactId);
+       return events;
+@@ -4183,7 +4191,27 @@
+       const selected = selections[0]!;
+       const isVermis = decision.optionIds.every(id => id.startsWith("vermis:"));
+-      const source = isVermis ? "artifact_de_vermis_mysteriis" : "artifact_cultes_des_goules";
++      const isNecronomicon = decision.optionIds.length === 2 && decision.optionIds[0] === "necronomicon:accept" && decision.optionIds[1] === "necronomicon:skip";
++      const source = isVermis ? "artifact_de_vermis_mysteriis" : isNecronomicon ? "artifact_necronomicon" : "artifact_cultes_des_goules";
+       const invalid = validateTomeAction(next, actor, content, source);
+       if (invalid) return invalid;
++      if (isNecronomicon) {
++        const events: GameEvent[] = [{ type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [...selections] }];
++        if (selected === "necronomicon:accept") {
++          if ((actor.sanity ?? 0) <= 1) return failure("INVALID_DECISION_SELECTION", "Not enough spendable Sanity.");
++          if (!context) return failure("RANDOM_INPUT_REQUIRED", "Spell gain requires server randomness.");
++          // Each request validates the evolving inventory. Keep both gains on their
++          // own copies until successful so a failed second shuffle cannot partly pay.
++          const first = gainSpell(next, actor.id, { type: "random" }, content, context);
++          if (!first.ok) return first;
++          const second = gainSpell(first.state, actor.id, { type: "random" }, content, context);
++          if (!second.ok) return second;
++          next.privateState.spells = second.state.privateState.spells;
++          actor.sanity = actor.sanity! - 1;
++          events.push(...first.events, ...second.events);
++        }
++        next.pendingDecision = undefined;
++        completeArtifactAction(next, actor.id, events, source);
++        return success(next, events);
++      }
+       if (isVermis) {
+         const events: GameEvent[] = [{ type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [...selections] }];
