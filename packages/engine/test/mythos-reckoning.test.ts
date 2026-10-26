@@ -749,14 +749,14 @@ describe("typed Mythos card text", () => {
     return before;
   }
 
-  it("grants the first shuffled Ally in the private deck, removes its physical copy, and reshuffles", () => {
+  it("grants the bottommost Ally in the private deck, removes its physical copy, and reshuffles", () => {
     const before = rallyReady();
     const result = executeCommand(before, "guest", { type: "ADVANCE_MYTHOS" }, rallyContent, createDeterministicEngineContext({ shuffleIndexes: [0] }));
     if (!result.ok) throw new Error(result.error.message);
-    expect(result.state.players[1]?.assetIds).toEqual(["ally_first"]);
+    expect(result.state.players[1]?.assetIds).toEqual(["ally_second"]);
     expect(result.state.players[0]?.assetIds).toEqual([]);
-    expect(result.state.privateState.deckOrderById.assets).toEqual(["ally_second", "item"]);
-    expect(result.events).toContainEqual({ type: "ASSET_GAINED", playerId: "guest", assetId: "ally_first", source: "mythos" });
+    expect(result.state.privateState.deckOrderById.assets).toEqual(["ally_first", "item"]);
+    expect(result.events).toContainEqual({ type: "ASSET_GAINED", playerId: "guest", assetId: "ally_second", source: "mythos" });
     expect(result.state.currentMythosCardId).toBeUndefined();
     expect(result.state.replacementWindow).toBe(true);
     expect(before.privateState.deckOrderById.assets).toEqual(["item", "ally_first", "ally_second"]);

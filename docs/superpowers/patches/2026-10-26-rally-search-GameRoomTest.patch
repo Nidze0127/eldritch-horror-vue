@@ -1,0 +1,15 @@
+--- a/apps/server/test/GameRoom.test.ts
++++ b/apps/server/test/GameRoom.test.ts
+@@ -1,3 +1,4 @@
++import { registerRallySearchTests } from "./RallySearch.test.js";
+ import { registerAllForNothingTests } from "./AllForNothing.test.js";
+ import { registerArrestsTests } from "./Arrests.test.js";
+ import { registerTreacherousMagicTests } from "./TreacherousMagic.test.js";
+@@ -105,6 +106,7 @@
+   beforeEach(async () => colyseus.cleanup());
+   registerBurdenGreedTests(() => colyseus);
+   registerNightmaresTests(() => colyseus);
++  registerRallySearchTests(() => colyseus);
+   registerAllForNothingTests(() => colyseus);
+   registerArrestsTests(() => colyseus);
+   registerTreacherousMagicTests(() => colyseus);
