@@ -86,7 +86,7 @@ function inventoryValid(
     )
   );
 }
-function detainedValid(state: GameState, content: GameContent): boolean {
+export function detainedValid(state: GameState, content: GameContent): boolean {
   const ids = [
     "condition_detained_01",
     "condition_detained_02",

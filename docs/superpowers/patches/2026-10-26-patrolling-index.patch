@@ -1,0 +1,162 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -1,3 +1,4 @@
++import { advancePatrolling, validatePatrollingState, patrollingId, isPatrolling, type PatrollingCheckpoint } from "./patrolling.js";
+ import { bankruptcyId, refillAssetReserve } from "./reserve.js";
+ import { advanceAllForNothing, validateAllForNothing, allForNothingId, type AllForNothingCheckpoint } from "./all-for-nothing.js";
+ import { advanceArrests, arrestsId, validateArrestsState, type ArrestsCheckpoint } from "./arrests.js";
+@@ -180,6 +181,7 @@
+   burdenGreed?: BurdenGreedCheckpoint;
+   allForNothing?: AllForNothingCheckpoint;
+   arrests?: ArrestsCheckpoint;
++  patrolling?: PatrollingCheckpoint;
+   treacherousMagic?: TreacherousMagicCheckpoint;
+   nightmares?: NightmaresCheckpoint;
+   unexpectedBetrayalLoss?: MythosLossCheckpoint & { allyAssetId: string };
+@@ -351,7 +353,7 @@
+   conditions?: readonly { id: string; kind: string; trait?: "deal" | "injury" | "madness" | "restriction" | "bane" | "boon"; backEffect?: ConditionBackEffect }[];
+   monsters?: readonly MonsterCombatDefinition[];
+   ancientOnes?: Readonly<Partial<Record<AncientOneId, AncientSetup>>>;
+-  mythosCards?: readonly { id: string; color: MythosColor; kind?: "event" | "ongoing" | "rumor"; icons?: readonly { type: string }[]; effect?: { type: "reserve_bankruptcy" } | { type: "prevent_rest_discard_on_reckoning" } | { type: "lead_gain_condition"; kind: "blessed" } | { type: "move_omen_counterclockwise_then_advance_doom_for_gates" } | { type: "lead_choose_omen_without_doom" } | { type: "each_investigator_choose_world_fights_back" } | { type: "lead_gain_ally_asset" } | { type: "each_investigator_trade_debt_for_condition" } | { type: "discard_matching_gates_and_advance_doom" } | { type: "doom_two_unless_lead_gains_dark_pact" } | { type: "spawn_monster_on_each_cultist_space" } | { type: "roll_each_investigator_for_bermuda_triangle" } | { type: "group_discard_gate_then_advance_doom_if_nonmatching" } | { type: "torn_asunder" } | { type: "each_investigator_choose_heat_wave" } | { type: "lead_discard_monster_lose_toughness_health" } | { type: "each_investigator_tide_of_despair" } | { type: "each_investigator_with_ally_betrayed" } | { type: "each_investigator_from_bad_to_worse" } | { type: "spawn_two_monsters_on_active_expedition" } | { type: "lead_test_influence_gain_clues" } | { type: "discard_defeated_possessions_then_lead_cursed" } | { type: "each_investigator_burden_of_greed" } | { type: "each_investigator_haunting_nightmares" } | { type: "each_investigator_treacherous_magic" } | { type: "each_city_weapon_investigator_arrests" } | { type: "group_pay_clues_or_return_solved_mystery" } }[];
++  mythosCards?: readonly { id: string; color: MythosColor; kind?: "event" | "ongoing" | "rumor"; icons?: readonly { type: string }[]; effect?: { type: "patrolling_the_border" } | { type: "reserve_bankruptcy" } | { type: "prevent_rest_discard_on_reckoning" } | { type: "lead_gain_condition"; kind: "blessed" } | { type: "move_omen_counterclockwise_then_advance_doom_for_gates" } | { type: "lead_choose_omen_without_doom" } | { type: "each_investigator_choose_world_fights_back" } | { type: "lead_gain_ally_asset" } | { type: "each_investigator_trade_debt_for_condition" } | { type: "discard_matching_gates_and_advance_doom" } | { type: "doom_two_unless_lead_gains_dark_pact" } | { type: "spawn_monster_on_each_cultist_space" } | { type: "roll_each_investigator_for_bermuda_triangle" } | { type: "group_discard_gate_then_advance_doom_if_nonmatching" } | { type: "torn_asunder" } | { type: "each_investigator_choose_heat_wave" } | { type: "lead_discard_monster_lose_toughness_health" } | { type: "each_investigator_tide_of_despair" } | { type: "each_investigator_with_ally_betrayed" } | { type: "each_investigator_from_bad_to_worse" } | { type: "spawn_two_monsters_on_active_expedition" } | { type: "lead_test_influence_gain_clues" } | { type: "discard_defeated_possessions_then_lead_cursed" } | { type: "each_investigator_burden_of_greed" } | { type: "each_investigator_haunting_nightmares" } | { type: "each_investigator_treacherous_magic" } | { type: "each_city_weapon_investigator_arrests" } | { type: "group_pay_clues_or_return_solved_mystery" } }[];
+   referenceCards?: readonly { playerCount: number; spawnClues: number; monsterSurge?: number; spawnGates?: number }[];
+   map: GameMap;
+   investigators: Readonly<Partial<Record<InvestigatorId, InvestigatorSetup>>>;
+@@ -1030,7 +1032,7 @@
+   if (ids.some(id => typeof id !== "string") || new Set(ids).size !== ids.length) return failure("MYTHOS_CONTENT_MISSING", "Mythos physical identities overlap.");
+   for (const id of ongoing) {
+     const card = content.mythosCards?.find(card => card.id === id);
+-    if (!card || !isStrangeSightings(card) && !isBankruptcy(card)) return failure("RECKONING_UNSUPPORTED", "An Ongoing Mythos source is not executable.");
++    if (!card || !isStrangeSightings(card) && !isBankruptcy(card) && !isPatrolling(card)) return failure("RECKONING_UNSUPPORTED", "An Ongoing Mythos source is not executable.");
+   }
+   if (discarded.some(id => !content.mythosCards?.some(card => card.id === id))) return failure("MYTHOS_CONTENT_MISSING", "A discarded Mythos card is missing.");
+   return undefined;
+@@ -1095,12 +1097,18 @@
+   if (sources.length > 1 && !firstSourceId) {
+     next.pendingDecision = { id: context.createId(), kind: "choose_mythos_reckoning", playerId: state.leadInvestigatorId,
+       visibility: "public", prompt: "Choose the Ongoing Mythos card to resolve first.", optionIds: sources,
+-      optionLabels: { [strangeSightingsId]: "Strange Sightings", [bankruptcyId]: "Driven to Bankruptcy" },
++      optionLabels: { [strangeSightingsId]: "Strange Sightings", [bankruptcyId]: "Driven to Bankruptcy", [patrollingId]: "Patrolling the Border" },
+       minSelections: 1, maxSelections: 1, continuation: "mythos_reckoning_order" };
+     return success(next, []);
+   }
+-  const sourceOrder = firstSourceId ? [firstSourceId, ...sources.filter(id => id !== firstSourceId)] : sources;
++  const sourceOrder = firstSourceId ? [firstSourceId] : sources;
+   for (const cardId of sourceOrder) {
++    if (cardId === patrollingId) {
++      const resolved = continuePatrolling(next, content, context, "reckoning");
++      if (!resolved.ok) return resolved;
++      resolved.state.stateVersion = state.stateVersion + 1;
++      return { ...resolved, events: [...events, ...resolved.events] };
++    }
+     next.ongoingMythosCardIds = next.ongoingMythosCardIds!.filter(id => id !== cardId);
+     next.mythosDiscardIds = [...(next.mythosDiscardIds ?? []), cardId];
+     events.push({ type: "MYTHOS_CARD_DISCARDED", cardId });
+@@ -1110,7 +1118,12 @@
+       events.push({ type: "RESERVE_REFILLED", assetIds: [...next.reserveAssetIds] });
+     }
+   }
+-  next.ongoingMythosCardIds = [];
++  if (next.ongoingMythosCardIds?.length) {
++    const resolved = resolveMythosReckoning(next, content, context);
++    if (!resolved.ok) return resolved;
++    resolved.state.stateVersion = state.stateVersion + 1;
++    return { ...resolved, events: [...events, ...resolved.events] };
++  }
+   for (const player of ordered) {
+     const cardId = conditionTriggers.get(player.id)?.[0];
+     if (!cardId) continue;
+@@ -1467,6 +1480,7 @@
+   const icon = card.icons[state.currentMythosIconIndex ?? 0];
+   if (!icon) {
+     if (!card.effect || !state.leadInvestigatorId || state.pendingDecision || state.pendingDefeat || state.activeTest) return failure("MYTHOS_EFFECT_UNSUPPORTED", "The revealed card's printed text is not executable yet.");
++    if (card.effect.type === "patrolling_the_border") return continuePatrolling(state, content, context, "entry");
+     if (card.effect.type === "prevent_rest_discard_on_reckoning" || card.effect.type === "reserve_bankruptcy") {
+       if ((!isStrangeSightings(card) && !isBankruptcy(card)) || state.currentMythosIconIndex !== card.icons.length) return failure("MYTHOS_CONTENT_MISSING", "Invalid Ongoing Mythos activation.");
+       const next = structuredClone(state);
+@@ -2188,6 +2202,26 @@
+   const result = advanceAllForNothing(state, content, context, decision, selections);
+   if (!result.ok || result.state.privateState.allForNothing || result.state.gameResult) return result;
+   return finishMythosEvent(state, result.state, result.events, content);
++}
++
++function continuePatrolling(state: GameState, content: GameContent, context: EngineContext | undefined, mode: "entry" | "reckoning", decision?: PendingDecision, selections?: readonly string[], finishedTest = false): CommandResult {
++  if (!context) return failure("RANDOM_INPUT_REQUIRED", "Patrolling requires server randomness.");
++  const result = advancePatrolling(state, content, context, beginSkillTest, mode, decision, selections, finishedTest);
++  if (!result.ok) return result;
++  if (result.state.privateState.patrolling) { result.state.stateVersion = state.stateVersion + 1; return result; }
++  const next = result.state;
++  const events = [...result.events];
++  if (mode === "entry") {
++    next.ongoingMythosCardIds = [...(next.ongoingMythosCardIds ?? []), patrollingId];
++    return finishMythosEvent(state, next, [...events, { type: "MYTHOS_CARD_ACTIVATED", cardId: patrollingId }], content);
++  }
++  next.ongoingMythosCardIds = next.ongoingMythosCardIds!.filter(id => id !== patrollingId);
++  next.mythosDiscardIds = [...(next.mythosDiscardIds ?? []), patrollingId];
++  events.push({ type: "MYTHOS_CARD_DISCARDED", cardId: patrollingId });
++  const resolved = resolveMythosReckoning(next, content, context);
++  if (!resolved.ok) return resolved;
++  resolved.state.stateVersion = state.stateVersion + 1;
++  return { ...resolved, events: [...events, ...resolved.events] };
+ }
+ 
+ function continueArrests(state: GameState, content: GameContent, context?: EngineContext, decision?: PendingDecision, selections?: readonly string[], finishedTest = false): CommandResult {
+@@ -3442,7 +3476,7 @@
+     dice: [...test.dice],
+     successes: test.successes,
+   }];
+-  if (!createTestRerollDecision(state, test, content, context) && test.continuation !== "spell_cast" && test.continuation !== "rest_asset" && test.continuation !== "mythos_buying_information" && test.continuation !== "mythos_arrests") events.push(...finishSkillTest(state, test, content, context));
++  if (!createTestRerollDecision(state, test, content, context) && test.continuation !== "spell_cast" && test.continuation !== "rest_asset" && test.continuation !== "mythos_buying_information" && test.continuation !== "mythos_arrests" && test.continuation !== "mythos_patrolling") events.push(...finishSkillTest(state, test, content, context));
+   return events;
+ }
+ 
+@@ -3455,7 +3489,10 @@
+   }
+ 
+ 
+-  if (state.privateState.arrests || state.activeTest?.continuation === "mythos_arrests" || state.activeTest?.sourceMythosCardId === arrestsId
++  if (state.currentMythosCardId === patrollingId && Boolean(state.pendingDecision || state.activeTest) || state.phase === "mythos" && state.currentMythosIconIndex === 1 && state.ongoingMythosCardIds?.includes(patrollingId) && Boolean(state.activeTest) || state.privateState.patrolling || state.activeTest?.continuation === "mythos_patrolling" || state.activeTest?.sourceMythosCardId === patrollingId || state.pendingDecision?.continuation === "mythos_patrolling") {
++    const invalid = validateMythosZones(state, content) ?? validatePatrollingState(state, content);
++    if (invalid) return invalid;
++  } else if (state.privateState.arrests || state.activeTest?.continuation === "mythos_arrests" || state.activeTest?.sourceMythosCardId === arrestsId
+     || state.currentMythosCardId === arrestsId && (state.activeTest || state.pendingDecision)) {
+     const invalid = validateArrestsState(state, content);
+     if (invalid) return invalid;
+@@ -3482,6 +3519,10 @@
+   }
+   if (context && (command.type === "ADVANCE_MYTHOS" && state.currentMythosCardId === buyingInformationId
+     || command.type === "RESOLVE_DECISION" && state.activeTest?.continuation === "mythos_buying_information")) {
++    return withExpeditionSetupRandomTransaction(context, () => executeCommandImpl(state, actorPlayerId, command, content, context));
++  }
++  if (context && (command.type === "ADVANCE_MYTHOS" && (state.currentMythosCardId === patrollingId || state.ongoingMythosCardIds?.includes(patrollingId))
++    || command.type === "RESOLVE_DECISION" && (Boolean(state.privateState.patrolling) || state.pendingDecision?.continuation === "mythos_reckoning_order"))) {
+     return withExpeditionSetupRandomTransaction(context, () => executeCommandImpl(state, actorPlayerId, command, content, context));
+   }
+   if (context && (command.type === "ADVANCE_MYTHOS" && state.currentMythosCardId === arrestsId
+@@ -3651,6 +3692,7 @@
+       ...(state.privateState.purchaseGain ? { purchaseGain: structuredClone(state.privateState.purchaseGain) } : {}),
+       ...(state.privateState.usedStatueIds ? { usedStatueIds: [...state.privateState.usedStatueIds] } : {}),
+       ...(state.privateState.allForNothing ? { allForNothing: structuredClone(state.privateState.allForNothing) } : {}),
++      ...(state.privateState.patrolling ? { patrolling: structuredClone(state.privateState.patrolling) } : {}),
+       ...(state.privateState.arrests ? { arrests: structuredClone(state.privateState.arrests) } : {}),
+       ...(state.privateState.treacherousMagic ? { treacherousMagic: structuredClone(state.privateState.treacherousMagic) } : {}),
+       ...(state.privateState.nightmares ? { nightmares: structuredClone(state.privateState.nightmares) } : {}),
+@@ -4224,6 +4266,7 @@
+       return continued.ok ? { ...continued, events: [...events, ...continued.events] } : continued;
+     }
+     if (decision.continuation === "mythos_all_for_nothing") return continueAllForNothing(state, content, context, decision, selections);
++    if (decision.continuation === "mythos_patrolling") return continuePatrolling(next, content, context, state.privateState.patrolling!.mode, decision, selections);
+     if (decision.continuation === "mythos_arrests") return continueArrests(next, content, context, decision, selections);
+     if (decision.continuation === "mythos_treacherous_magic") return continueTreacherousMagic(next, content, context, decision, selections);
+     if (decision.continuation === "mythos_nightmares") return continueNightmares(next, content, context, decision, selections);
+@@ -4446,6 +4489,10 @@
+         );
+       }
+       if (selectedDie && createTestRerollDecision(next, activeTest, content, context)) { /* Keep the authoritative test open. */ }
++      else if (activeTest.continuation === "mythos_patrolling") {
++        const result = continuePatrolling(next, content, context, "reckoning", undefined, undefined, true);
++        return result.ok ? { ...result, events: [...events, ...result.events] } : result;
++      }
+       else if (activeTest.continuation === "mythos_arrests") {
+         const result = continueArrests(next, content, context, undefined, undefined, true);
+         return result.ok ? { ...result, events: [...events, ...result.events] } : result;

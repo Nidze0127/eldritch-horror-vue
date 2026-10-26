@@ -497,6 +497,7 @@ async function copyInvite() {
               <strong>{{ card.title }}</strong>
               <p v-if="card.id === 'mythos_green_10'">Investigators cannot perform Rest actions. Discard at Reckoning.</p>
               <p v-if="card.id === 'mythos_green_15'">Cards cannot be placed in the Reserve. At Reckoning, discard this card and place the top four Asset cards in the Reserve.</p>
+              <p v-if="card.id === 'mythos_green_17'">At Reckoning, each investigator on a City space tests Observation. Failure: become Delayed and gain Detained. Then discard this card.</p>
               <img :src="card.imageUrl" :alt="`Ongoing Mythos card: ${card.title}`" />
             </article>
           </section>

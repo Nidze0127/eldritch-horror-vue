@@ -49,9 +49,11 @@ export function validateMythosInfluenceTest(
   effectType: string,
   continuation: string,
   restored = false,
+  retainedObservation = false,
 ): CommandResult | undefined {
+  const skill = retainedObservation ? "observation" : "influence";
   const card = content.mythosCards?.find(
-    (card) => card.id === state.currentMythosCardId,
+    (card) => card.id === (retainedObservation ? cardId : state.currentMythosCardId),
   );
   const player = state.players.find((player) => player.id === playerId);
   if (
@@ -59,9 +61,10 @@ export function validateMythosInfluenceTest(
     state.gameResult ||
     state.replacementWindow ||
     state.pendingDefeat ||
-    state.currentMythosCardId !== cardId ||
+    (retainedObservation
+      ? !state.ongoingMythosCardIds?.includes(cardId) || state.currentMythosIconIndex !== 1 || !content.mythosCards?.some(c => c.id === state.currentMythosCardId && c.icons?.[1]?.type === "resolve_reckoning")
+      : state.currentMythosCardId !== cardId || state.currentMythosIconIndex !== card?.icons?.length) ||
     card?.effect?.type !== effectType ||
-    state.currentMythosIconIndex !== card.icons?.length ||
     !player?.investigatorId ||
     player.defeated ||
     player.eliminated ||
@@ -133,7 +136,7 @@ export function validateMythosInfluenceTest(
   if (
     !supportsEncounterAssets(state, player, content, {
       kind: "test",
-      skill: "influence",
+      skill,
       modifier: 0,
       pass: empty,
       fail: empty,
@@ -156,9 +159,9 @@ export function validateMythosInfluenceTest(
       : undefined;
   const test = state.activeTest;
   const expectedPool = calculateDicePool({
-    skill: "influence",
-    baseSkill: content.investigators[player.investigatorId]!.skills.influence,
-    improvement: player.skillImprovements.influence,
+    skill,
+    baseSkill: content.investigators[player.investigatorId]!.skills[skill],
+    improvement: player.skillImprovements[skill],
     otherBonuses: [
       nonCombatEncounterAuraBonus(state, player, content),
       ...player.assetIds.flatMap(
@@ -166,7 +169,7 @@ export function validateMythosInfluenceTest(
           content.assets
             .find((asset) => asset.id === id)
             ?.engineEffects.flatMap((effect) =>
-              effect.type === "skill_bonus" && effect.skill === "influence"
+              effect.type === "skill_bonus" && effect.skill === skill
                 ? [effect.amount]
                 : [],
             ) ?? [],
@@ -183,7 +186,7 @@ export function validateMythosInfluenceTest(
           .find((asset) => asset.id === id)
           ?.engineEffects.some(
             (effect) =>
-              (effect.type === "test_reroll" && effect.skill === "influence") ||
+              (effect.type === "test_reroll" && effect.skill === skill) ||
               (effect.type === "round_test_reroll" &&
                 state.usedAssetRerollIds?.includes(id)),
           ),
@@ -195,7 +198,7 @@ export function validateMythosInfluenceTest(
     test.continuation !== continuation ||
     test.sourceMythosCardId !== cardId ||
     test.playerId !== player.id ||
-    test.skill !== "influence" ||
+    test.skill !== skill ||
     test.modifier !== 0 ||
     test.sourceConditionId ||
     test.sourceArtifactId ||

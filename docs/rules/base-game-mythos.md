@@ -2,13 +2,13 @@
 
 Current implementation reference, 26 October 2026, reconciled against `packages/content/src/mythos.ts`, `packages/engine/src/index.ts` and server content wiring in `apps/server/src/rooms/GameRoom.ts`.
 
-There are **27 typed texts out of 51 cards (25 Events and two Ongoing); 24 printed texts remain unsupported**. Typed text does not certify unrestricted execution of the preceding icons, every possession interaction, or a complete game. The `mythos_cards` readiness family remains `needs_review`. Dated architecture/iteration records describe their own historical scope; this document is the current inventory.
+There are **28 typed texts out of 51 cards (25 Events and three Ongoing); 23 printed texts remain unsupported**. Typed text does not certify unrestricted execution of the preceding icons, every possession interaction, or a complete game. The `mythos_cards` readiness family remains `needs_review`. Dated architecture/iteration records describe their own historical scope; this document is the current inventory.
 
 ## Scans and structured content
 
 Four supplied source sheets under `source-assets/mythos` contain all 51 base-game fronts: 18 green, 21 yellow and 12 blue Rumors. `pnpm mythos:generate` reproduces the WebP fronts under `apps/web/public/cards/mythos` from verified 6-by-3, 3-by-1 and 6-by-2 grids, assigning stable color-sequence IDs.
 
-`packages/content/src/mythos.ts` records stable ID, title, color, card kind, printed left-to-right icon sequence, source coordinates, image path, scan verification and executable-effect status. All fronts, kinds and icon sequences are scan-backed; only the 27 texts below have typed effect descriptors. Rules execute descriptors, never OCR or display text. `packages/content/test/mythos.test.ts` checks composition, unique identities, generated fronts, icon operands and the typed count.
+`packages/content/src/mythos.ts` records stable ID, title, color, card kind, printed left-to-right icon sequence, source coordinates, image path, scan verification and executable-effect status. All fronts, kinds and icon sequences are scan-backed; only the 28 texts below have typed effect descriptors. Rules execute descriptors, never OCR or display text. `packages/content/test/mythos.test.ts` checks composition, unique identities, generated fronts, icon operands and the typed count.
 
 ## Live authoritative flow
 
@@ -30,9 +30,9 @@ Clue icons use the player-count Reference card and the finite physical pool, rec
 
 Monster Surge spawns the Reference-card count at every active Gate matching the current Omen; with no matching Gate, it opens one Gate with its normal Monster spawn. A depleted normal Monster cup stops further spawns. Spawn Gates uses its Reference-card count and each Gate's normal Monster spawn, with the existing stack/discard recycling lifecycle. Failed supported spawning rejects the whole icon.
 
-The guarded yellow Reckoning requires an unawakened Ancient One with an explicitly empty Reckoning effect list and no on-board Monster with a Reckoning effect. It rejects living investigators holding any Asset, multiple actual Condition triggers, or an unsupported Condition trigger. Exact verified Detained fronts have no Reckoning icon and remain untouched, including alongside one Blessed/Cursed. In the permitted state it resolves each living investigator's single Blessed/Cursed trigger in Lead order and advances the cursor to Spawn Gates. See ../architecture/detained-reckoning.md. This is not a general Condition/possession/Monster Reckoning implementation; Debt and forced-one Condition events remain unsupported.
+The guarded yellow Reckoning requires an unawakened Ancient One with an explicitly empty Reckoning effect list and no on-board Monster with a Reckoning effect. It rejects living investigators holding any Asset, multiple actual Condition triggers, or an unsupported Condition trigger. Exact verified Detained fronts have no Reckoning icon and remain untouched, including alongside one Blessed/Cursed. In the permitted state it first resolves retained Ongoing sources, offering successive Lead choices when more than one remain, then resolves each living investigator's single Blessed/Cursed trigger in Lead order and advances the cursor to Spawn Gates. See ../architecture/detained-reckoning.md. This is not a general Condition/possession/Monster Reckoning implementation; Debt and forced-one Condition events remain unsupported.
 
-See ../architecture/bankruptcy.md and ../architecture/strange-sightings.md for retained public Ongoing/discard identity, JSON/reconnect and no-recycling lifecycle. Completed Events now enter explicit public Mythos discard; legacy absent arrays do not reconstruct past history.
+See ../architecture/patrolling.md, ../architecture/bankruptcy.md and ../architecture/strange-sightings.md for retained public Ongoing/discard identity, JSON/reconnect and no-recycling lifecycle. Completed Events now enter explicit public Mythos discard; legacy absent arrays do not reconstruct past history.
 
 ## Current typed text inventory
 
@@ -50,6 +50,7 @@ These rows identify printed-text execution after icons, under existing caller/co
 | mythos_green_14 | Dimensional Instability | Discard matching active Gates and advance Doom 1 per discarded Gate |
 | mythos_green_15 | Driven to Bankruptcy | Discard Reserve on entry, prohibit all runtime placements, then discard itself and place top four Assets at Mythos Reckoning; Lead chooses order among supported Ongoing sources |
 | mythos_green_16 | Blood Flows | Lead discards one non-Epic Monster anywhere and loses Health equal to its full toughness at current player count |
+| mythos_green_17 | Patrolling the Border | Lead chooses one investigator to become Delayed on entry; at Reckoning every living City investigator tests Observation, failure delays and gains Detained with independent Mark refusals; discard after all seats |
 | mythos_green_18 | Calling the Elder Things | Spawn one normal Monster on each distinct Cultist space, stopping at cup exhaustion |
 | mythos_yellow_01 | Burden of Greed | Each investigator may discard any number of Item Assets/Artifacts, then loses fixed Health equal to Items retained immediately after selection |
 | mythos_yellow_02 | Haunting Nightmares | Each may spend 1 Clue or available Norman substitution to avoid both effects; otherwise lose 2 Sanity, then gain Madness if living |
@@ -68,7 +69,7 @@ These rows identify printed-text execution after icons, under existing caller/co
 | mythos_yellow_20 | The Bermuda Triangle | Roll 1 die per surviving investigator in Lead order; 1–2 moves them to space 8 and Delays them |
 | mythos_yellow_21 | Ancient Guardians | Spawn up to 2 physical normal Monsters on the validated Active Expedition; deck and marker do not advance |
 
-The remaining 24 texts are green02/05/06/07/09/13/17, yellow04/09/11/18/19, and all 12 blue cards. The other ongoing green card and all Rumors remain untyped. In particular, the dependency audits for Eyes Everywhere, The World Shakes and Legitimate Banking are not execution support.
+The remaining 23 texts are green02/05/06/07/09/13, yellow04/09/11/18/19, and all 12 blue cards. All three green Ongoing texts are typed; all Rumors remain untyped. In particular, the dependency audits for Eyes Everywhere, The World Shakes and Legitimate Banking are not execution support.
 
 ## Choices, ordinary losses and completion
 
