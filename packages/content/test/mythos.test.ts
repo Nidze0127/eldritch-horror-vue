@@ -21,6 +21,7 @@ describe("base-game Mythos cards", () => {
   });
 
   it("types only Mythos texts verified for execution", () => {
+    expect(baseGameMythosCards.find(card => card.id === "mythos_green_10")?.effect).toEqual({ type: "prevent_rest_discard_on_reckoning" });
     expect(baseGameMythosCards.find(card => card.id === "mythos_yellow_15")?.effect).toEqual({ type: "each_city_weapon_investigator_arrests" });
     expect(baseGameMythosCards.find(card => card.id === "mythos_green_04")?.effect).toEqual({ type: "lead_gain_condition", kind: "blessed" });
     expect(baseGameMythosCards.find(card => card.id === "mythos_yellow_13")?.effect).toEqual({ type: "move_omen_counterclockwise_then_advance_doom_for_gates" });
@@ -42,7 +43,7 @@ describe("base-game Mythos cards", () => {
     expect(baseGameMythosCards.find(card => card.id === "mythos_yellow_21")?.effect).toEqual({ type: "spawn_two_monsters_on_active_expedition" });
     expect(baseGameMythosCards.find(card => card.id === "mythos_yellow_02")?.effect).toEqual({ type: "each_investigator_haunting_nightmares" });
     expect(baseGameMythosCards.find(card => card.id === "mythos_yellow_01")?.effect).toEqual({ type: "each_investigator_burden_of_greed" });
-    expect(baseGameMythosCards.filter(card => card.effectModelStatus === "typed")).toHaveLength(25);
+    expect(baseGameMythosCards.filter(card => card.effectModelStatus === "typed")).toHaveLength(26);
     expect(baseGameMythosCards.find(card => card.id === "mythos_yellow_12")?.effect).toEqual({ type: "group_pay_clues_or_return_solved_mystery" });
     expect(baseGameMythosCards.find(card => card.id === "mythos_green_12")?.effect).toEqual({ type: "discard_defeated_possessions_then_lead_cursed" });
     expect(baseGameMythosCards.find(card => card.id === "mythos_green_01")?.effect).toEqual({ type: "lead_test_influence_gain_clues" });
@@ -72,5 +73,13 @@ describe("base-game Mythos cards", () => {
     expect(() => validateMythosContent(baseGameMythosCards.slice(1))).toThrow(/exactly 51/);
     expect(() => validateMythosContent([...baseGameMythosCards.slice(0, -1), baseGameMythosCards[0]!])).toThrow(/duplicate IDs/);
     expect(() => validateMythosContent([baseGameMythosCards[0]!, { ...baseGameMythosCards[1]!, icons: [{ type: "spawn_clues" }] }, ...baseGameMythosCards.slice(2)])).toThrow(/Invalid icon sequence/);
+  });
+
+  it("rejects a substituted Ongoing identity, kind or printed icons", () => {
+    const mutate = (id: string, change: Record<string, unknown>) => baseGameMythosCards.map(card => card.id === id ? { ...card, ...change } : card);
+    expect(() => validateMythosContent(mutate("mythos_green_10", { kind: "event" }))).toThrow();
+    expect(() => validateMythosContent(mutate("mythos_green_10", { effect: undefined, effectModelStatus: "transcription_pending" }))).toThrow();
+    expect(() => validateMythosContent(mutate("mythos_green_09", { effect: { type: "prevent_rest_discard_on_reckoning" }, effectModelStatus: "typed" }))).toThrow();
+    expect(() => validateMythosContent(mutate("mythos_green_10", { icons: [{ type: "resolve_reckoning" }] }))).toThrow();
   });
 });

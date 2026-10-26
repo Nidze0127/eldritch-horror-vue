@@ -77,6 +77,8 @@ export const GameRoomState = schema({
   leadInvestigatorId: t.string().default(""),
   ancientOneId: t.string().default(""),
   currentMythosCardId: t.string().default(""),
+  ongoingMythosCardIds: t.string().default("[]"),
+  mythosDiscardIds: t.string().default("[]"),
   currentMythosIconIndex: t.uint8().default(0),
   lastLocationEncounterCardId: t.string().default(""),
   currentLocationEncounterCardId: t.string().default(""),

@@ -1,0 +1,13 @@
+# Strange Sightings Ongoing lifecycle
+
+Green10 is executable: 26/51 typed Mythos texts (25 Events and one Ongoing). Overall readiness and unsupported Rumor/other Ongoing categories are unchanged. Actual front visually inspected; SHA256 `84a2761fb1af22857048c1b76c8302fea39649e0121e97d152bd2f54c99bbe35`. Printed text forbids Rest actions; its Reckoning discards this card. Publisher Reference Guide p9/p16 timing was established by the preceding dependency audit.
+
+`ongoingMythosCardIds` retains public physical sources independently of `currentMythosCardId`/icon cursor. `mythosDiscardIds` explicitly records revealed physical discards, including completed Events from this point onward. Legacy saves with absent arrays normalize to empty history; past discards are not reconstructed. Setup-excluded cards are not assumed to belong to the staged deck. There is no Mythos recycling.
+
+Exact green10/green/ongoing/descriptor/icon validation precedes activation after all icons. Existing authenticated Lead command and pending-resolution guards apply; completion opens replacement timing normally. REST checks the active source before recovery, action spending or recovery choices for any seat. Ordinary independent recovery remains unchanged. On yellow Reckoning, all existing unsupported category preflights finish before green10 is discarded at Mythos timing, ahead of Condition rolls. Current yellow identity and cursor survive; repeat/restored commands cannot dispose twice.
+
+Duplicate/overlapping current/deck/ongoing/discard identities and unsupported retained sources reject atomically. Public engine snapshots copy arrays; schema uses JSON strings consistent with existing public collections. Server conversions preserve them on every command. Client initial attach, patches, reconnect and empty room-switch snapshot share `readMythosLifecycle`; UI renders the retained front/restriction in all phases and removes it on authoritative disposal. Hidden staged order is never sent.
+
+Tests: engine `strange-sightings.test.ts`; content `mythos.test.ts`; real room `StrangeSightings.test.ts`; client snapshot `ClientMythosLifecycle.test.ts`; browser `strange-sightings.spec.ts` with dedicated fixture/config. Full certification and reviewer results are recorded in docs/superpowers/plans/2026-10-26-strange-sightings.md.
+
+Dirty engine index and room test registration predate this iteration. Their own exact deltas are stored as already-applied docs/superpowers/patches/2026-10-26-strange-sightings-{index,GameRoomTest}.patch. Never apply twice. Certification covers combined workspace, not a clean checkout without earlier prerequisites.

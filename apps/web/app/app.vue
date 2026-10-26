@@ -45,6 +45,7 @@ const visibleSpellSupplyTop = computed(() => baseGameSpellFronts.find(card => ca
 const displayedPlayer = computed(() => game.players.value.find((player) => player.id === selectedPlayerId.value) ?? me.value ?? game.players.value[0])
 const displayedInvestigator = computed(() => displayedPlayer.value?.investigatorId ? investigatorById[displayedPlayer.value.investigatorId] : undefined)
 const activeMystery = computed(() => baseGameMysteries.find((mystery) => mystery.id === game.activeMysteryId.value))
+const ongoingMythosCards = computed(() => baseGameMythosCards.filter(card => game.ongoingMythosCardIds.value.includes(card.id)))
 const currentMythosCard = computed(() => baseGameMythosCards.find(card => card.id === game.currentMythosCardId.value))
 const selectedByInvestigator = computed(() => new Map(game.players.value
   .filter((player) => player.investigatorId)
@@ -485,6 +486,13 @@ async function copyInvite() {
             <template v-if="isMyEncounter && !myEncounterMonsters.length"><button v-for="(clue, index) in researchClues" :key="clue.id" @click="game.send({ type: 'RESOLVE_RESEARCH_ENCOUNTER', clueId: clue.id })">Research Clue {{ index + 1 }}</button></template>
             <template v-if="isMyEncounter && !myEncounterMonsters.length"><button v-for="(gateId, index) in otherWorldGates" :key="gateId" @click="game.send({ type: 'RESOLVE_OTHER_WORLD_ENCOUNTER', gateId })">Other World · Gate {{ index + 1 }}</button></template>
             <img v-if="latestEncounterCard" :src="latestEncounterCard.imageUrl" :alt="`${game.currentLocationEncounterCardId.value ? 'Active' : 'Last resolved'} encounter: ${latestEncounterCard.id}`" />
+          </section>
+          <section v-if="ongoingMythosCards.length" class="encounter-panel" aria-label="Ongoing Mythos">
+            <article v-for="card in ongoingMythosCards" :key="card.id">
+              <strong>{{ card.title }}</strong>
+              <p v-if="card.id === 'mythos_green_10'">Investigators cannot perform Rest actions. Discard at Reckoning.</p>
+              <img :src="card.imageUrl" :alt="`Ongoing Mythos card: ${card.title}`" />
+            </article>
           </section>
           <section v-if="game.phase.value === 'mythos'" class="encounter-panel mythos-panel" aria-label="Mythos resolution">
             <div><strong>Mythos phase</strong><small v-if="currentMythosCard">{{ currentMythosCard.title }} · {{ game.currentMythosIconIndex.value }}/{{ currentMythosCard.icons.length }} icons resolved</small><small v-else>{{ game.investigatorLifecycle.value.replacementWindow ? 'Card resolved. Finish any investigator replacements.' : 'Waiting for the Lead Investigator to reveal the next card.' }}</small></div>

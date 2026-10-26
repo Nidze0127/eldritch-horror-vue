@@ -1,6 +1,6 @@
 # Strange Sightings: missing Ongoing lifecycle
 
-Audit date: 26 October 2026. **Not implemented.** Mythos remains 25 typed Event texts out of 51. Green10 remains transcription_pending. This audit is a prerequisite map, not permission to whitelist the ID.
+Audit date: 26 October 2026. Historical prerequisite map: the complete lifecycle is now implemented; see [current status](strange-sightings.md) and the implementation ledger. Mythos now has 26 typed texts (25 Events plus green10 Ongoing). The table below records the pre-implementation boundaries, not current missing work.
 
 ## Printed behavior and timing
 Actual `apps/web/public/cards/mythos/mythos_green_10.webp` says investigators cannot perform Rest actions and its Reckoning discards the card. Author visually checked the front, SHA256 `84a2761fb1af22857048c1b76c8302fea39649e0121e97d152bd2f54c99bbe35`.

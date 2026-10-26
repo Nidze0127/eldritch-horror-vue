@@ -2,13 +2,13 @@
 
 Current implementation reference, 26 October 2026, reconciled against `packages/content/src/mythos.ts`, `packages/engine/src/index.ts` and server content wiring in `apps/server/src/rooms/GameRoom.ts`.
 
-There are **25 typed Event texts out of 51 cards; 26 printed texts remain unsupported**. Typed text does not certify unrestricted execution of the preceding icons, every possession interaction, or a complete game. The `mythos_cards` readiness family remains `needs_review`. Dated architecture/iteration records describe their own historical scope; this document is the current inventory.
+There are **26 typed texts out of 51 cards (25 Events and one Ongoing); 25 printed texts remain unsupported**. Typed text does not certify unrestricted execution of the preceding icons, every possession interaction, or a complete game. The `mythos_cards` readiness family remains `needs_review`. Dated architecture/iteration records describe their own historical scope; this document is the current inventory.
 
 ## Scans and structured content
 
 Four supplied source sheets under `source-assets/mythos` contain all 51 base-game fronts: 18 green, 21 yellow and 12 blue Rumors. `pnpm mythos:generate` reproduces the WebP fronts under `apps/web/public/cards/mythos` from verified 6-by-3, 3-by-1 and 6-by-2 grids, assigning stable color-sequence IDs.
 
-`packages/content/src/mythos.ts` records stable ID, title, color, card kind, printed left-to-right icon sequence, source coordinates, image path, scan verification and executable-effect status. All fronts, kinds and icon sequences are scan-backed; only the 25 texts below have typed effect descriptors. Rules execute descriptors, never OCR or display text. `packages/content/test/mythos.test.ts` checks composition, unique identities, generated fronts, icon operands and the typed count.
+`packages/content/src/mythos.ts` records stable ID, title, color, card kind, printed left-to-right icon sequence, source coordinates, image path, scan verification and executable-effect status. All fronts, kinds and icon sequences are scan-backed; only the 26 texts below have typed effect descriptors. Rules execute descriptors, never OCR or display text. `packages/content/test/mythos.test.ts` checks composition, unique identities, generated fronts, icon operands and the typed count.
 
 ## Live authoritative flow
 
@@ -32,7 +32,9 @@ Monster Surge spawns the Reference-card count at every active Gate matching the 
 
 The guarded yellow Reckoning requires an unawakened Ancient One with an explicitly empty Reckoning effect list and no on-board Monster with a Reckoning effect. It rejects living investigators holding any Asset, more than one Condition, or a Condition other than Blessed/Cursed. In the permitted state it resolves each living investigator's single Blessed/Cursed Condition in Lead order and advances the cursor to Spawn Gates. This is not a general Condition/possession/Monster Reckoning implementation; Debt and forced-one Condition events remain unsupported.
 
-## Current typed Event inventory
+See ../architecture/strange-sightings.md for retained public Ongoing/discard identity, JSON/reconnect and no-recycling lifecycle. Completed Events now enter explicit public Mythos discard; legacy absent arrays do not reconstruct past history.
+
+## Current typed text inventory
 
 These rows identify printed-text execution after icons, under existing caller/content/possession/awakening guards. They do not make arbitrary green/yellow draws fully playable. Physical supplies may be exhausted; missing content and unsupported applicable effects reject rather than inventing rewards.
 
@@ -42,6 +44,7 @@ These rows identify printed-text execution after icons, under existing caller/co
 | mythos_green_03 | That Which Consumes | Group chooses one active Gate to discard; advance Doom 1 only for a nonmatching symbol |
 | mythos_green_04 | Support of the Church | Lead gains a physical Blessed through the existing Condition lifecycle |
 | mythos_green_08 | Torn Asunder | Each investigator loses Health equal to matching Gates; with none, advance Omen once |
+| mythos_green_10 | Strange Sightings | Retain Ongoing source after icons; forbid all Rest actions until discarded at next Mythos Reckoning, before Conditions |
 | mythos_green_11 | Unexpected Betrayal | Each Ally holder loses 3 Health, then discards one selected physical Ally before defeat continuation |
 | mythos_green_12 | No Peace for the Fallen | Dispose of defeated sheets' possessions and box their sheets/tokens while retaining unavailable identities; Lead gains Cursed |
 | mythos_green_14 | Dimensional Instability | Discard matching active Gates and advance Doom 1 per discarded Gate |
@@ -64,7 +67,7 @@ These rows identify printed-text execution after icons, under existing caller/co
 | mythos_yellow_20 | The Bermuda Triangle | Roll 1 die per surviving investigator in Lead order; 1–2 moves them to space 8 and Delays them |
 | mythos_yellow_21 | Ancient Guardians | Spawn up to 2 physical normal Monsters on the validated Active Expedition; deck and marker do not advance |
 
-The remaining 26 texts are green02/05/06/07/09/10/13/15/17, yellow04/09/11/18/19, and all 12 blue cards. All three ongoing green cards and all Rumors remain untyped. In particular, the dependency audits for Eyes Everywhere, The World Shakes and Legitimate Banking are not execution support.
+The remaining 25 texts are green02/05/06/07/09/13/15/17, yellow04/09/11/18/19, and all 12 blue cards. The other two ongoing green cards and all Rumors remain untyped. In particular, the dependency audits for Eyes Everywhere, The World Shakes and Legitimate Banking are not execution support.
 
 ## Choices, ordinary losses and completion
 

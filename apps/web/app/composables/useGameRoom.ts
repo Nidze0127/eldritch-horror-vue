@@ -1,3 +1,4 @@
+import { readMythosLifecycle } from '../game/mythos-lifecycle'
 import { Client, type Room } from '@colyseus/sdk'
 import { createPrivateDecisionInbox } from '../game/private-decision-inbox'
 import { retireRoom } from '../game/retire-room'
@@ -65,6 +66,8 @@ interface ClientGameState {
   phase?: string
   ancientOneId?: string
   currentMythosCardId?: string
+  ongoingMythosCardIds?: string
+  mythosDiscardIds?: string
   currentMythosIconIndex?: number
   activeMysteryId?: string
   lastLocationEncounterCardId?: string
@@ -122,6 +125,8 @@ const researchDiscardIds = ref<string[]>([])
 const locationDiscardIdsByDeck = ref<Record<string, string[]>>({})
 const ancientOneId = ref('')
 const currentMythosCardId = ref('')
+const ongoingMythosCardIds = ref<string[]>([])
+const mythosDiscardIds = ref<string[]>([])
 const currentMythosIconIndex = ref(0)
 const activeMysteryId = ref('')
 const lastLocationEncounterCardId = ref('')
@@ -174,6 +179,9 @@ export function useGameRoom() {
     activeGateIds.value = state.activeGateIds ? state.activeGateIds.split(',') : []
     ancientOneId.value = state.ancientOneId ?? ''
     currentMythosCardId.value = state.currentMythosCardId ?? ''
+    const mythosLifecycle = readMythosLifecycle(state)
+    ongoingMythosCardIds.value = mythosLifecycle.ongoingMythosCardIds
+    mythosDiscardIds.value = mythosLifecycle.mythosDiscardIds
     currentMythosIconIndex.value = state.currentMythosIconIndex ?? 0
     activeMysteryId.value = state.activeMysteryId ?? ''
     lastLocationEncounterCardId.value = state.lastLocationEncounterCardId ?? ''
@@ -346,7 +354,7 @@ export function useGameRoom() {
     usedArtifactActionIds: readonly(usedArtifactActionIds),
     doom: readonly(doom), omen: readonly(omen),
     tradeOffer: readonly(tradeOffer),
-    players: readonly(players), stateVersion: readonly(stateVersion), phase: readonly(phase), ancientOneId: readonly(ancientOneId), currentMythosCardId: readonly(currentMythosCardId), currentMythosIconIndex: readonly(currentMythosIconIndex), activeMysteryId: readonly(activeMysteryId), lastLocationEncounterCardId: readonly(lastLocationEncounterCardId), currentLocationEncounterCardId: readonly(currentLocationEncounterCardId), mysteryProgress: readonly(mysteryProgress), mysteryTarget: readonly(mysteryTarget), completedMysteryIds: readonly(completedMysteryIds), gameResult: readonly(gameResult), activePlayerId: readonly(activePlayerId),
+    players: readonly(players), stateVersion: readonly(stateVersion), phase: readonly(phase), ancientOneId: readonly(ancientOneId), currentMythosCardId: readonly(currentMythosCardId), ongoingMythosCardIds: readonly(ongoingMythosCardIds), mythosDiscardIds: readonly(mythosDiscardIds), currentMythosIconIndex: readonly(currentMythosIconIndex), activeMysteryId: readonly(activeMysteryId), lastLocationEncounterCardId: readonly(lastLocationEncounterCardId), currentLocationEncounterCardId: readonly(currentLocationEncounterCardId), mysteryProgress: readonly(mysteryProgress), mysteryTarget: readonly(mysteryTarget), completedMysteryIds: readonly(completedMysteryIds), gameResult: readonly(gameResult), activePlayerId: readonly(activePlayerId),
     turnNumber: readonly(turnNumber), actionsRemaining: readonly(actionsRemaining), performedActions: readonly(performedActions), usedConditionActionIds: readonly(usedConditionActionIds), reserveAssetIds: readonly(reserveAssetIds), assetDiscardIds: readonly(assetDiscardIds), boardClues: readonly(boardClues), monsters: readonly(monsters), encounteredMonsterInstanceIds: readonly(encounteredMonsterInstanceIds), activeTest: readonly(activeTest), pendingDecision: readonly(pendingDecision), playerId: readonly(playerId), roomId: readonly(roomId),
     status: readonly(status), errorMessage: readonly(errorMessage), createGame, joinGame, reconnect, send
   }

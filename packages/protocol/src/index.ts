@@ -183,6 +183,8 @@ export type GameEvent =
   | { type: "OTHER_WORLD_ENCOUNTER_RESOLVED"; playerId: string; cardId: string; gateId: string; dice: number[]; successes: number }
   | { type: "GATE_CLOSED"; playerId: string; gateId: string }
   | { type: "MYTHOS_CARD_REVEALED"; cardId: string }
+  | { type: "MYTHOS_CARD_ACTIVATED"; cardId: string }
+  | { type: "MYTHOS_CARD_DISCARDED"; cardId: string }
   | { type: "BERMUDA_TRIANGLE_ROLLED"; playerId: string; die: number; moved: boolean }
   | { type: "CONDITION_BACK_RESOLVED"; playerId: string; conditionId: string; effect: "discard" | "recover_health_and_sanity_then_flip_front" | "gain_clues_then_flip_front" | "become_delayed_then_flip_front" | "discard_all_clues_then_discard" }
   | { type: "CONDITION_RECKONING_ROLLED"; playerId: string; conditionId: string; die: number; discarded: boolean }
@@ -269,6 +271,8 @@ export interface PublicGameState {
   turnNumber: number;
   ancientOneId?: AncientOneId;
   currentMythosCardId?: string;
+  ongoingMythosCardIds?: string[];
+  mythosDiscardIds?: string[];
   lastLocationEncounterCardId?: string;
   currentLocationEncounterCardId?: string;
   activeMysteryId?: string;

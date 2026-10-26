@@ -256,6 +256,8 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
       leadInvestigatorId: this.state.leadInvestigatorId || undefined,
       ancientOneId: (this.state.ancientOneId || undefined) as AncientOneId | undefined,
       currentMythosCardId: this.state.currentMythosCardId || undefined,
+      ongoingMythosCardIds: JSON.parse(this.state.ongoingMythosCardIds) as string[],
+      mythosDiscardIds: JSON.parse(this.state.mythosDiscardIds) as string[],
       currentMythosIconIndex: this.state.currentMythosIconIndex,
       lastLocationEncounterCardId: this.state.lastLocationEncounterCardId || undefined,
       currentLocationEncounterCardId: this.state.currentLocationEncounterCardId || undefined,
@@ -386,6 +388,8 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
     this.state.leadInvestigatorId = engineState.leadInvestigatorId ?? "";
     this.state.ancientOneId = engineState.ancientOneId ?? "";
     this.state.currentMythosCardId = engineState.currentMythosCardId ?? "";
+    this.state.ongoingMythosCardIds = JSON.stringify(engineState.ongoingMythosCardIds ?? []);
+    this.state.mythosDiscardIds = JSON.stringify(engineState.mythosDiscardIds ?? []);
     this.state.currentMythosIconIndex = engineState.currentMythosIconIndex ?? 0;
     this.state.lastLocationEncounterCardId = engineState.lastLocationEncounterCardId ?? "";
     this.state.currentLocationEncounterCardId = engineState.currentLocationEncounterCardId ?? "";

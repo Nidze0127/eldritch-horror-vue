@@ -1,0 +1,89 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -252,2 +252,4 @@
+   currentMythosCardId?: string;
++  ongoingMythosCardIds?: string[];
++  mythosDiscardIds?: string[];
+   currentMythosIconIndex?: number;
+@@ -350,3 +352,3 @@
+   ancientOnes?: Readonly<Partial<Record<AncientOneId, AncientSetup>>>;
+-  mythosCards?: readonly { id: string; color: MythosColor; icons?: readonly { type: string }[]; effect?: { type: "lead_gain_condition"; kind: "blessed" } | { type: "move_omen_counterclockwise_then_advance_doom_for_gates" } | { type: "lead_choose_omen_without_doom" } | { type: "each_investigator_choose_world_fights_back" } | { type: "lead_gain_ally_asset" } | { type: "each_investigator_trade_debt_for_condition" } | { type: "discard_matching_gates_and_advance_doom" } | { type: "doom_two_unless_lead_gains_dark_pact" } | { type: "spawn_monster_on_each_cultist_space" } | { type: "roll_each_investigator_for_bermuda_triangle" } | { type: "group_discard_gate_then_advance_doom_if_nonmatching" } | { type: "torn_asunder" } | { type: "each_investigator_choose_heat_wave" } | { type: "lead_discard_monster_lose_toughness_health" } | { type: "each_investigator_tide_of_despair" } | { type: "each_investigator_with_ally_betrayed" } | { type: "each_investigator_from_bad_to_worse" } | { type: "spawn_two_monsters_on_active_expedition" } | { type: "lead_test_influence_gain_clues" } | { type: "discard_defeated_possessions_then_lead_cursed" } | { type: "each_investigator_burden_of_greed" } | { type: "each_investigator_haunting_nightmares" } | { type: "each_investigator_treacherous_magic" } | { type: "each_city_weapon_investigator_arrests" } | { type: "group_pay_clues_or_return_solved_mystery" } }[];
++  mythosCards?: readonly { id: string; color: MythosColor; kind?: "event" | "ongoing" | "rumor"; icons?: readonly { type: string }[]; effect?: { type: "prevent_rest_discard_on_reckoning" } | { type: "lead_gain_condition"; kind: "blessed" } | { type: "move_omen_counterclockwise_then_advance_doom_for_gates" } | { type: "lead_choose_omen_without_doom" } | { type: "each_investigator_choose_world_fights_back" } | { type: "lead_gain_ally_asset" } | { type: "each_investigator_trade_debt_for_condition" } | { type: "discard_matching_gates_and_advance_doom" } | { type: "doom_two_unless_lead_gains_dark_pact" } | { type: "spawn_monster_on_each_cultist_space" } | { type: "roll_each_investigator_for_bermuda_triangle" } | { type: "group_discard_gate_then_advance_doom_if_nonmatching" } | { type: "torn_asunder" } | { type: "each_investigator_choose_heat_wave" } | { type: "lead_discard_monster_lose_toughness_health" } | { type: "each_investigator_tide_of_despair" } | { type: "each_investigator_with_ally_betrayed" } | { type: "each_investigator_from_bad_to_worse" } | { type: "spawn_two_monsters_on_active_expedition" } | { type: "lead_test_influence_gain_clues" } | { type: "discard_defeated_possessions_then_lead_cursed" } | { type: "each_investigator_burden_of_greed" } | { type: "each_investigator_haunting_nightmares" } | { type: "each_investigator_treacherous_magic" } | { type: "each_city_weapon_investigator_arrests" } | { type: "group_pay_clues_or_return_solved_mystery" } }[];
+   referenceCards?: readonly { playerCount: number; spawnClues: number; monsterSurge?: number; spawnGates?: number }[];
+@@ -401,2 +403,3 @@
+   | "REST_BLOCKED_BY_MONSTER"
++  | "REST_BLOCKED_BY_MYTHOS"
+   | "CITY_REQUIRED"
+@@ -465,2 +468,4 @@
+     ...publicState,
++    ongoingMythosCardIds: [...(state.ongoingMythosCardIds ?? [])],
++    mythosDiscardIds: [...(state.mythosDiscardIds ?? [])],
+     otherWorldDiscardIds: [...(publicState.otherWorldDiscardIds ?? [])],
+@@ -1006,3 +1011,27 @@
++const strangeSightingsId = "mythos_green_10";
++function isStrangeSightings(card: NonNullable<GameContent["mythosCards"]>[number]): boolean {
++  return card.id === strangeSightingsId && card.color === "green" && card.kind === "ongoing"
++    && card.effect?.type === "prevent_rest_discard_on_reckoning"
++    && card.icons?.map(icon => icon.type).join(",") === "advance_omen,monster_surge,spawn_clues";
++}
++
++/** Validate only revealed physical zones; setup-excluded cards are not assumed to be in the deck. */
++function validateMythosZones(state: GameState, content: GameContent): ReturnType<typeof failure> | undefined {
++  const ongoing = state.ongoingMythosCardIds ?? [];
++  const discarded = state.mythosDiscardIds ?? [];
++  if (!Array.isArray(ongoing) || !Array.isArray(discarded)) return failure("MYTHOS_CONTENT_MISSING", "Invalid Mythos physical zones.");
++  const ids = [...ongoing, ...discarded, ...(state.currentMythosCardId ? [state.currentMythosCardId] : []), ...(state.privateState.deckOrderById.mythos ?? [])];
++  if (ids.some(id => typeof id !== "string") || new Set(ids).size !== ids.length) return failure("MYTHOS_CONTENT_MISSING", "Mythos physical identities overlap.");
++  for (const id of ongoing) {
++    const card = content.mythosCards?.find(card => card.id === id);
++    if (!card || !isStrangeSightings(card)) return failure("RECKONING_UNSUPPORTED", "An Ongoing Mythos source is not executable.");
++  }
++  if (discarded.some(id => !content.mythosCards?.some(card => card.id === id))) return failure("MYTHOS_CONTENT_MISSING", "A discarded Mythos card is missing.");
++  return undefined;
++}
++
+ /** Internal yellow Reckoning slice; refuses every effect category not yet executable. */
+ export function resolveMythosReckoning(state: GameState, content: GameContent, context: EngineContext): CommandResult {
++  const invalidZones = validateMythosZones(state, content);
++  if (invalidZones) return invalidZones;
+   if (state.gameResult) return failure("GAME_ENDED", "The game has ended.");
+@@ -1041,2 +1070,7 @@
+   const events: GameEvent[] = [];
++  for (const cardId of next.ongoingMythosCardIds ?? []) {
++    next.mythosDiscardIds = [...(next.mythosDiscardIds ?? []), cardId];
++    events.push({ type: "MYTHOS_CARD_DISCARDED", cardId });
++  }
++  next.ongoingMythosCardIds = [];
+   for (const player of ordered) {
+@@ -1348,2 +1382,4 @@
+ export function drawMythosCard(state: GameState, content: GameContent, context?: EngineContext): CommandResult {
++  const invalidZones = validateMythosZones(state, content);
++  if (invalidZones) return invalidZones;
+   if (state.players.some(player => spellEffectIsUnsupported(state, player.id, "health_loss", content) || spellEffectIsUnsupported(state, player.id, "sanity_loss", content))) return failure("SPELL_EFFECT_UNSUPPORTED", "Spell Mythos reactions are not implemented.");
+@@ -1385,2 +1421,4 @@
+ export function advanceMythosIcon(state: GameState, content: GameContent, context: EngineContext): CommandResult {
++  const invalidZones = validateMythosZones(state, content);
++  if (invalidZones) return invalidZones;
+   if (state.players.some(player => spellEffectIsUnsupported(state, player.id, "health_loss", content) || spellEffectIsUnsupported(state, player.id, "sanity_loss", content))) return failure("SPELL_EFFECT_UNSUPPORTED", "Spell Mythos reactions are not implemented.");
+@@ -1393,2 +1431,8 @@
+     if (!card.effect || !state.leadInvestigatorId || state.pendingDecision || state.pendingDefeat || state.activeTest) return failure("MYTHOS_EFFECT_UNSUPPORTED", "The revealed card's printed text is not executable yet.");
++    if (card.effect.type === "prevent_rest_discard_on_reckoning") {
++      if (!isStrangeSightings(card) || state.currentMythosIconIndex !== card.icons.length) return failure("MYTHOS_CONTENT_MISSING", "Invalid Ongoing Mythos activation.");
++      const next = structuredClone(state);
++      next.ongoingMythosCardIds = [...(next.ongoingMythosCardIds ?? []), card.id];
++      return finishMythosEvent(state, next, [{ type: "MYTHOS_CARD_ACTIVATED", cardId: card.id }], content);
++    }
+     if (card.effect.type === "group_pay_clues_or_return_solved_mystery") return continueAllForNothing(state, content, context);
+@@ -2132,2 +2176,6 @@
+ function finishMythosEvent(previous: GameState, resolved: GameState, events: GameEvent[], content: GameContent): CommandResult {
++  if (resolved.currentMythosCardId && !resolved.ongoingMythosCardIds?.includes(resolved.currentMythosCardId)) {
++    resolved.mythosDiscardIds = [...(resolved.mythosDiscardIds ?? []), resolved.currentMythosCardId];
++    events = [...events, { type: "MYTHOS_CARD_DISCARDED", cardId: resolved.currentMythosCardId }];
++  }
+   resolved.currentMythosCardId = undefined;
+@@ -4922,2 +4970,5 @@
+   if (command.type === "REST") {
++    const invalidZones = validateMythosZones(state, content);
++    if (invalidZones) return invalidZones;
++    if (state.ongoingMythosCardIds?.includes(strangeSightingsId)) return failure("REST_BLOCKED_BY_MYTHOS", "Strange Sightings prevents Rest actions.");
+     if (state.performedActions.includes("rest")) return failure("ACTION_ALREADY_PERFORMED", "Rest can be performed only once per round.");
