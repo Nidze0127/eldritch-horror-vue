@@ -81,6 +81,23 @@ describe("conserved Clue payments", () => {
     expect(consumeCluePayment(state, payment, content)).toBe(false);
     expect(state).toEqual(snapshot);
   });
+  it.each(["clues", "norman"] as const)("rejects an older %s quote after a conserved gain without a version change", mode => {
+    const state = fixture(), nominal = mode === "norman" ? 2 : 1;
+    const payment = quote(state, nominal, mode);
+    state.privateState.tokenPoolById["held_clues:payer"]!.push(state.privateState.tokenPoolById.clues!.shift()!);
+    state.players[0]!.clues++;
+    const snapshot = structuredClone(state);
+    const refreshed = quote(state, nominal, mode);
+    expect(refreshed).toMatchObject({ round: payment.round, stateVersion: payment.stateVersion,
+      cluesSpent: payment.cluesSpent, sanitySpent: payment.sanitySpent, heldClueIds: ["a", "b"] });
+    expect(consumeCluePayment(state, payment, content)).toBe(false);
+    expect(state).toEqual(snapshot);
+    expect(consumeCluePayment(state, refreshed, content)).toBe(true);
+    expect(state.players[0]!.clues).toBe(1);
+    expect(state.privateState.tokenPoolById["held_clues:payer"]).toEqual(["b"]);
+    expect(state.privateState.tokenPoolById.clue_discard).toEqual(["a"]);
+    expect(state.players[0]!.sanity).toBe(mode === "norman" ? 4 : 5);
+  });
   it("validates complete physical inventory even for zero-token Norman payment", () => {
     const state = fixture();
     state.privateState.tokenPoolById.clues = [];

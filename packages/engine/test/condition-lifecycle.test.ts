@@ -184,7 +184,7 @@ describe("front-side Condition Reckoning", () => {
     before.privateState.tokenPoolById.clues = [];
     before.privateState.tokenPoolById.clue_discard = [];
     before.privateState.tokenPoolById["held_clues:investigator"] = ["clue_arkham", "clue_london"];
-    const started = resolveConditionReckoning(before, "investigator", "condition_hallucinations_01", testContent,
+    const started = resolveConditionReckoning(before, "investigator", "condition_hallucinations_01", physicalContent,
       createDeterministicEngineContext({ dice: [1, 2], ids: ["will-test", "reroll-1"] }));
     expect(started).toMatchObject({ ok: true, state: { pendingDecision: { kind: "select_rerolls", playerId: "investigator" }, activeTest: { continuation: "condition_reckoning", skill: "will" } } });
     if (!started.ok) return;
@@ -192,7 +192,7 @@ describe("front-side Condition Reckoning", () => {
       createDeterministicEngineContext({ dice: [1], ids: ["reroll-2"] }));
     expect(rerolled).toMatchObject({ ok: true, state: { pendingDecision: { id: "reroll-2" }, players: [{ clues: 1 }] } });
     if (!rerolled.ok) return;
-    const kept = executeCommand(rerolled.state, "investigator", { type: "RESOLVE_DECISION", decisionId: "reroll-2", selectedOptionIds: [] }, testContent,
+    const kept = executeCommand(rerolled.state, "investigator", { type: "RESOLVE_DECISION", decisionId: "reroll-2", selectedOptionIds: [] }, physicalContent,
       createDeterministicEngineContext({}));
     expect(kept).toMatchObject({ ok: true, events: [{ type: "DECISION_RESOLVED" }, { type: "TEST_RESOLVED", continuation: "condition_reckoning" }, { type: "CONDITION_BACK_RESOLVED", effect: "discard_all_clues_then_discard" }, { type: "CONDITION_DISCARDED", conditionId: "condition_hallucinations" }] });
     if (!kept.ok) return;

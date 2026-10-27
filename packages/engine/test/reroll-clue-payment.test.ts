@@ -69,6 +69,17 @@ describe("shared paid reroll physical conservation", () => {
     expect(result.state.players[0]!.clues).toBe(0);
     expect(result.state.privateState.tokenPoolById).toEqual({});
   });
+  it.each(["clues", "clue_discard", "held_clues:host", "board_clue:marker", "defeated_clues:sheet"])(
+    "does not treat a sole empty %s zone as count-only legacy payment", zone => {
+      const { state, content } = fixture();
+      delete content.clues;
+      state.privateState.tokenPoolById = { [zone]: [] };
+      const before = structuredClone(state), { result, random } = pay(state, content);
+      expect(result).toMatchObject({ ok: false, error: { code: "CLUE_CONTENT_MISSING" } });
+      expect(state).toEqual(before);
+      expect(random.rollDie()).toBe(6);
+    },
+  );
   it("rejects another player's selection before payment and RNG", () => {
     const { state, content } = fixture(), before = structuredClone(state);
     const { result, random } = pay(state, content, "guest");

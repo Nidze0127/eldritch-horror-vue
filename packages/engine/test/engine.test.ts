@@ -963,7 +963,7 @@ describe("Acquire Assets", () => {
       state,
       "host",
       { type: "ACQUIRE_ASSETS" },
-      testContent,
+      physicalContent,
       createDeterministicEngineContext({ dice: [1, 5, 2], ids: ["influence-test", "reroll-one"] }),
     );
     expect(initiated.ok).toBe(true);
@@ -974,7 +974,7 @@ describe("Acquire Assets", () => {
     const invalidHoldings = structuredClone(initiated.state);
     invalidHoldings.privateState.tokenPoolById["held_clues:host"] = [];
     const invalidSnapshot = structuredClone(invalidHoldings);
-    expect(executeCommand(invalidHoldings, "host", { type: "RESOLVE_DECISION", decisionId: "reroll-one", selectedOptionIds: ["die-0"] }, testContent,
+    expect(executeCommand(invalidHoldings, "host", { type: "RESOLVE_DECISION", decisionId: "reroll-one", selectedOptionIds: ["die-0"] }, physicalContent,
       createDeterministicEngineContext({ dice: [6], ids: ["unused"] })))
       .toMatchObject({ ok: false, error: { code: "CLUE_CONTENT_MISSING" } });
     expect(invalidHoldings).toEqual(invalidSnapshot);
@@ -998,10 +998,12 @@ describe("Acquire Assets", () => {
       type: "RESOLVE_DECISION",
       decisionId: "reroll-two",
       selectedOptionIds: [],
-    }, testContent, createDeterministicEngineContext({ ids: ["buy-assets"] }));
+    }, physicalContent, createDeterministicEngineContext({ ids: ["buy-assets"] }));
     expect(kept.ok).toBe(true);
     if (!kept.ok) return;
     expect(kept.state.players[0]!.clues).toBe(1);
+    expect(kept.state.privateState.tokenPoolById["held_clues:host"]).toEqual(["clue_london"]);
+    expect(kept.state.privateState.tokenPoolById.clue_discard).toEqual(["clue_arkham"]);
     expect(kept.state.activeTest).toBeUndefined();
     expect(kept.state.pendingDecision).toMatchObject({ id: "buy-assets", selectionBudget: 2, continuation: "acquire_assets_purchase" });
     expect(kept.events.at(-1)).toEqual({ type: "TEST_RESOLVED", testId: "influence-test", playerId: "host", successes: 2, continuation: "acquire_assets" });

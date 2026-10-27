@@ -15,8 +15,8 @@ function state(): GameState {
   value.monsters = [{ id: "target", monsterId: "monster", locationId: "arkham", damage: 0 }];
   return value;
 }
-function begin(value = state(), die = 6) {
-  const result = executeCommand(value, "host", { type: "USE_ARTIFACT_ACTION", artifactId: "artifact_ttka_halot" }, content, createDeterministicEngineContext({ dice: [die], ids: ["test", "choice"] }));
+function begin(value = state(), die = 6, data = content) {
+  const result = executeCommand(value, "host", { type: "USE_ARTIFACT_ACTION", artifactId: "artifact_ttka_halot" }, data, createDeterministicEngineContext({ dice: [die], ids: ["test", "choice"] }));
   if (!result.ok) throw new Error(result.error.message);
   return result.state;
 }
@@ -76,11 +76,20 @@ describe("T'tka Halot component action", () => {
     const before = state(); before.players[0]!.clues = 1; before.privateState.tokenPoolById["held_clues:host"] = ["clue_arkham"];
     before.privateState.tokenPoolById.clues = [];
     const physicalContent = { ...content, clues: [{ id: "clue_arkham", locationId: "arkham" }] };
-    const pending = begin(before, 1);
+    const pending = begin(before, 1, physicalContent);
     const result = executeCommand(pending, "host", { type: "RESOLVE_DECISION", decisionId: pending.pendingDecision!.id, selectedOptionIds: ["die-0"] }, physicalContent, createDeterministicEngineContext({ dice: [6], ids: ["target-choice"] }));
     if (!result.ok) throw new Error(result.error.message);
     expect(result.state.players[0]?.clues).toBe(0); expect(result.state.pendingDecision?.kind).toBe("artifact_target");
     expect(result.state.players[0]?.sanity).toBe(7);
+    expect(result.state.privateState.tokenPoolById["held_clues:host"]).toEqual([]);
+    expect(result.state.privateState.tokenPoolById.clue_discard).toEqual(["clue_arkham"]);
+    const finished = executeCommand(result.state, "host", { type: "RESOLVE_DECISION",
+      decisionId: result.state.pendingDecision!.id, selectedOptionIds: ["skip"] }, physicalContent);
+    if (!finished.ok) throw new Error(finished.error.message);
+    expect(finished.state.actionsRemaining).toBe(1);
+    expect(finished.state.pendingDecision).toBeUndefined();
+    expect(finished.state.players[0]).toMatchObject({ clues: 0, sanity: 7 });
+    expect(finished.state.privateState.tokenPoolById.clue_discard).toEqual(["clue_arkham"]);
   });
   it("guards phase, ownership, delay, possessions and action availability before rolling", () => {
     for (const variant of ["phase", "owner", "delay", "assets", "actions", "used"] as const) {
