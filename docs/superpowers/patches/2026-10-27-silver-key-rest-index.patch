@@ -1,0 +1,47 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -1 +1,2 @@
++import { keyRestCheckpointValid, sealKeyRestResult } from "./silver-key-rest.js";
+ import { keyTomeCheckpointValid, sealKeyTomeResult } from "./silver-key-tome.js";
+@@ -55,2 +56,3 @@
+ export * from "./norman-clue-substitution.js";
++export { keyRestCheckpointValid } from "./silver-key-rest.js";
+ export { keyTomeCheckpointValid } from "./silver-key-tome.js";
+@@ -194,2 +196,3 @@
+   silverKeyTome?: string;
++  silverKeyRest?: string;
+   boardCombat?: BoardCombatCheckpoint;
+@@ -3169,2 +3172,5 @@
+   }
++  if (keyAcquireSourcePresent(state, content) && (!silverKeyStateBinding(state, content) || !artifactCluesAreValid(state, content))) return failure("ARTIFACT_UNAVAILABLE", "The Silver Key source or physical Clues are invalid.");
++  const pool = state.activeTest?.continuation === "rest_asset" ? state.activeTest.dicePool : calculateDicePool({ skill: "observation", baseSkill: content.investigators[actor.investigatorId!]!.skills.observation, improvement: actor.skillImprovements.observation, modifier: -2, otherBonuses: [nonCombatEncounterAuraBonus(state, actor, content)] }).dicePool;
++  if (keyAcquireTrishUnsupported(state, actor.id, pool, content)) return failure("ARTIFACT_EFFECT_UNSUPPORTED", "Trish's applicable Clue reroll interaction is not executable yet.");
+   const auraSources = content.map.locationTypes[actor.locationId!] === "city"
+@@ -3175,3 +3181,3 @@
+   if (actor.assetIds.some(id => !content.assets.find(card => card.id === id)?.nonCombatEncounterSupport || content.assets.find(card => card.id === id)?.nonCombatEncounterSupport === "unsupported")
+-    || actor.artifactIds?.some(id => !supportedArtifact(id, content))) return failure("ARTIFACT_EFFECT_UNSUPPORTED", "Carried possessions have unsupported test effects.");
++    || actor.artifactIds?.some(id => !(id === silverKeyId ? !!silverKeyStateBinding(state, content) : supportedArtifact(id, content)))) return failure("ARTIFACT_EFFECT_UNSUPPORTED", "Carried possessions have unsupported test effects.");
+   const catalog = content.artifacts?.map(card => card.id);
+@@ -3262,3 +3268,3 @@
+   const optionLabels: Record<string, string> = Object.fromEntries(optionIds.map((id, index) => [id, `Spend 1 Clue: reroll die ${index + 1}`]));
+-  if ((test.continuation === "acquire_assets" || test.continuation === "spell_cast" || test.continuation === "artifact_action") && quoteCluePayment(state, player.id, 1, "silver-key", content)) {
++  if ((test.continuation === "acquire_assets" || test.continuation === "spell_cast" || test.continuation === "artifact_action" || test.continuation === "rest_asset") && quoteCluePayment(state, player.id, 1, "silver-key", content)) {
+     test.dice.forEach((_, index) => {
+@@ -3578,2 +3584,3 @@
+     && (command.type !== "RESOLVE_DECISION" || !state.privateState.lightningAction || state.pendingDecision?.continuation !== "lightning_damage_prevention")) return failure("ARTIFACT_UNAVAILABLE", "Finish the original Lightning Gun action first.");
++  if (!keyRestCheckpointValid(state, content)) return failure("ARTIFACT_UNAVAILABLE", "The original Silver Key Rest source changed.");
+   if (!keyTomeCheckpointValid(state, content)) return failure("ARTIFACT_UNAVAILABLE", "The original Silver Key Tome source changed.");
+@@ -3584,3 +3591,3 @@
+   if (!validAmbushResume(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The original ambush source or checkpoint changed.");
+-  return sealKeyTomeResult(sealKeySpellResult(sealKeyAcquireResult(sealGlassResult(sealGateBoxResult(sealAmbushResult(executeCommandUnsealed(state, actorPlayerId, command, content, context), content), content), content), content), content), content);
++  return sealKeyRestResult(sealKeyTomeResult(sealKeySpellResult(sealKeyAcquireResult(sealGlassResult(sealGateBoxResult(sealAmbushResult(executeCommandUnsealed(state, actorPlayerId, command, content, context), content), content), content), content), content), content), content);
+ }
+@@ -3832,2 +3839,3 @@
+     privateState: {
++      ...(state.privateState.silverKeyRest ? { silverKeyRest: state.privateState.silverKeyRest } : {}),
+       ...(state.privateState.silverKey ? { silverKey: structuredClone(state.privateState.silverKey) } : {}),
+@@ -4635,3 +4643,3 @@
+         if (keyPayment) {
+-          const payment = (activeTest.continuation === "acquire_assets" || activeTest.continuation === "spell_cast" || activeTest.continuation === "artifact_action") && quoteCluePayment(next, actorPlayerId, 1, "silver-key", content);
++          const payment = (activeTest.continuation === "acquire_assets" || activeTest.continuation === "spell_cast" || activeTest.continuation === "artifact_action" || activeTest.continuation === "rest_asset") && quoteCluePayment(next, actorPlayerId, 1, "silver-key", content);
+           if (!payment || !consumeCluePayment(next, payment, content)) return failure("CLUE_CONTENT_MISSING", "The Silver Key reroll payment is unavailable.");

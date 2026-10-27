@@ -19,6 +19,7 @@ function fixture(): GameState {
   Object.assign(state.players[1]!, { investigatorId: "akachi_onyele", locationId: "arkham", health: 5, sanity: 7, assetIds: [] });
   state.privateState.deckOrderById.artifacts = [tome, ...baseGameArtifacts.filter(card => card.id !== tome).map(card => card.id)];
   state.privateState.tokenPoolById = { clues: ["clue_arkham"], clue_discard: [], "held_clues:host": [], "condition:cursed": ["condition_cursed_01"], "condition:blessed": ["condition_blessed_01"], "condition:paranoia": ["condition_paranoia_01"] };
+  state.turnNumber = 1; state.privateState.silverKey = { schemaVersion: 1, round: 1 };
   return state;
 }
 function context(dice: number[] = []) { return createDeterministicEngineContext({ dice, ids: Array.from({ length: 20 }, (_, i) => `decision-${i}`) }); }
@@ -141,9 +142,9 @@ describe("Puzzle Box Rest test", () => {
     if (change === "duplicate") paused.players[1]!.artifactIds = [tome];
     if (change === "missing-card") paused.privateState.deckOrderById.artifacts!.pop();
     const before = structuredClone(paused), result = attempt(paused, []);
-    expect(result).toMatchObject({ ok: false, error: { code: change === "unknown-top" ? "ARTIFACT_EFFECT_UNSUPPORTED" : "ARTIFACT_CONTENT_MISSING" } });
+    expect(result).toMatchObject({ ok: false, error: { code: "ARTIFACT_UNAVAILABLE" } });
     expect(JSON.stringify(result)).not.toContain("mi_go_brain_case"); expect(paused).toEqual(before);
-    if (change === "unknown-top") expect(unwrap(resolve(paused, [`${box}:skip`])).actionsRemaining).toBe(1);
+    if (change === "unknown-top") expect(resolve(paused, [`${box}:skip`]).ok).toBe(false);
   });
   it.each(["box-lost", "duplicate-box", "deck-changed", "rest-missing", "wrong-player", "monster"])("rejects %s during restored rerolls before spending a Clue", change => {
     const paused = unwrap(attempt(rest(withClue()), [1]));
@@ -165,9 +166,9 @@ describe("Puzzle Box Rest test", () => {
     expect(after.activePlayerId).toBe("guest"); expect(after.actionsRemaining).toBe(2); expect(after.pendingRest).toBeUndefined();
     expect(attempt({ ...after, pendingDecision: paused.pendingDecision }, [])).toMatchObject({ ok: false });
   });
-  it("accepts an older Witch Doctor checkpoint without the new private Rest continuation", () => {
+  it("rejects a production Witch Doctor checkpoint missing its bound Rest continuation", () => {
     const state = fixture(); state.players[0]!.assetIds = []; state.players[1]!.assetIds = ["asset_witch_doctor"];
     const paused = rest(state); paused.pendingRest = undefined; paused.pendingDecision!.continuation = "witch_doctor_rest";
-    const after = unwrap(resolve(paused, ["asset_witch_doctor:health"])); expect(after.actionsRemaining).toBe(1);
+    expect(resolve(paused, ["asset_witch_doctor:health"]).ok).toBe(false);
   });
 });

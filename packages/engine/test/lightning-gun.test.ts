@@ -574,6 +574,9 @@ it.each([false, true])(
       );
       s.privateState.deckOrderById.artifacts = [];
     }
+  s.turnNumber = 1; s.privateState.silverKey = { schemaVersion: 1, round: 1 };
+  Object.assign(s.privateState.tokenPoolById, { clues: [], clue_discard: [], "held_clues:host": [], "held_clues:guest": [] });
+  c.clues = [];
     const paused = ok(executeCommand(s, "host", { type: "REST" }, c, rng));
     const a = ok(choose(paused, "asset_puzzle_box:attempt", "host", c));
     expect(a.players[0]!.artifactIds).toEqual([gun]);

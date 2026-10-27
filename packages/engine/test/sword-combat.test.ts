@@ -246,6 +246,9 @@ it.each([false, true])("Puzzle Box acquires complete Sword (recycle=%s)", recycl
   s.players[0]!.artifactIds = []; s.players[0]!.assetIds = ["asset_puzzle_box"];
   s.privateState.deckOrderById.artifacts = [sword, ...s.privateState.deckOrderById.artifacts!];
   if (recycle) { s.artifactDiscardIds = [sword]; s.players[1]!.artifactIds = s.privateState.deckOrderById.artifacts.filter(id => id !== sword); s.privateState.deckOrderById.artifacts = []; }
+  s.turnNumber = 1; s.privateState.silverKey = { schemaVersion: 1, round: 1 };
+  Object.assign(s.privateState.tokenPoolById, { clues: [], clue_discard: [], "held_clues:host": [], "held_clues:guest": [] });
+  c.clues = [];
   const paused = accept(executeCommand(s, "host", { type: "REST" }, c, rng));
   const after = accept(choose(paused, c, ["asset_puzzle_box:attempt"]));
   expect(after.players[0]!.artifactIds).toEqual([sword]); expect(after.players[0]!.sanity).toBe(5); // Rest only

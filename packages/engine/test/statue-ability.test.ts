@@ -110,7 +110,7 @@ describe("Statue Puzzle Box deck gain", () => {
     offered.privateState.tokenPoolById.clue_discard = ["clue_0"];
     const before = structuredClone(offered);
     const result = boxChoice(offered, content, `${box}:attempt`);
-    expect(result).toMatchObject({ ok: false, error: { code: "CLUE_CONTENT_MISSING" } });
+    expect(result).toMatchObject({ ok: false, error: { code: "ARTIFACT_UNAVAILABLE" } });
     expect(offered).toEqual(before);
   });
   it("recycles physical discard with injected order only on actual gain", () => {

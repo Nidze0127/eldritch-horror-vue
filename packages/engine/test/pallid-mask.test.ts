@@ -130,6 +130,7 @@ it.each([false, true])("Puzzle Box acquires Mask from actual top (recycle=%s)", 
   s.monsters = []; s.monsterLocationIds = []; s.players[0]!.artifactIds = []; s.players[0]!.assetIds = ["asset_puzzle_box"];
   s.privateState.deckOrderById.artifacts = [mask, ...s.privateState.deckOrderById.artifacts!];
   if (recycle) { s.artifactDiscardIds = [mask]; s.privateState.deckOrderById.artifacts = s.privateState.deckOrderById.artifacts.filter(id => id !== mask); s.players[1]!.artifactIds = s.privateState.deckOrderById.artifacts; s.privateState.deckOrderById.artifacts = []; }
+  s.turnNumber = 1; s.privateState.silverKey = { schemaVersion: 1, round: 1 };
   const paused = accept(executeCommand(s, "host", { type: "REST" }, c, rng()));
   const after = accept(executeCommand(paused, "host", { type: "RESOLVE_DECISION", decisionId: paused.pendingDecision!.id, selectedOptionIds: ["asset_puzzle_box:attempt"] }, c, rng()));
   expect(after.players[0]!.artifactIds).toEqual([mask]); expect(after.assetDiscardIds).toContain("asset_puzzle_box");

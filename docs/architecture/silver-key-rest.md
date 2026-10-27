@@ -1,0 +1,9 @@
+# Silver Key Puzzle Box Rest payments
+
+Puzzle Box Observation -2 supports explicit silver-key-discount:<die> at zero Clues. Existing quote/consume records shared once-round use and emits one ARTIFACT_CLUE_DISCOUNT_USED without discarding a physical token. Ordinary Clue, Norman and Asset choices remain independent. Original Box discard, actual top Artifact gain, remaining Witch Doctor choices, base recovery and single Rest completion remain unchanged.
+
+Private silverKeyRest binds full pendingRest/test/decision, Key presence and absence/definition/conservation/usage, players/action timing, physical pools/decks/reserve/discards, content and reroll ledgers. Commands and room restoration validate before mutation including decline. Only successful transitions reseal; completion retires. Pending Rest decisions independently detect missing whole continuation and checkpoint, preventing reconstructed remaining choices from resetting spent use. Production missing checkpoints fail closed; minimal Key-absent catalogs retain legacy behavior. Public/colleague projection omits private binding and owner options. This is trusted persistence consistency, not authentication.
+
+Initial source and physical Clues validate before test RNG. Applicable Key/Trish multi-die interaction stays guarded using original active pool; one-die test works. No Key draw/admission or Other World free reroll. Remaining shared encounter/Mythos/condition consumers and co-possession/transport still block Key acquisition. Artifacts11/14, Mythos28/51, Cthulhu24/24 and readiness unchanged.
+
+Spec/ledger: docs/superpowers/specs/2026-10-27-silver-key-rest-design.md and docs/superpowers/plans/2026-10-27-silver-key-rest.md. Historically dirty index.ts/GameRoom.test.ts excluded; exact own already-applied patches under docs/superpowers/patches/2026-10-27-silver-key-rest-*.patch. NEVER apply twice. Checks certify combined dirty workspace, not clean checkout without historical prerequisites.

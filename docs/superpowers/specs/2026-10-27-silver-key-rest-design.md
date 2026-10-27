@@ -1,0 +1,9 @@
+# Silver Key Puzzle Box Rest payments
+
+Self-reviewed and self-approved under explicit automation authorization. Continue payment contract with one real rest_asset consumer. Author re-viewed canonical Silver Key scan; use its optional once-round fewer-Clue payment only. No Other World free reroll or global admission.
+
+Approaches: global whitelist omits other callers; generic reaction middleware broadens scope; chosen dedicated source-bound Rest lifecycle reuses existing quote/consume and reroll options.
+
+Offer explicit silver-key-discount:<die> at zero Clues during Puzzle Box Observation -2. Consume shared round ledger once, emit one discount event, preserve physical Clues. Ordinary/Norman/Asset alternatives, thresholds, original Box discard and actual top Artifact draw, remaining Rest sources and single action completion stay intact. Bind from original Rest source choice through test and remaining source choices, including Key absence, players, full test/decision/pendingRest, usage, physical pools/decks, relevant content and action timing. Validate before every command and room restoration, seal successful transitions only, retire on completion. Detection covers all pending Rest source choices, including standalone Witch Doctor, so deleting both continuation and checkpoint cannot evade validation. Production missing checkpoint fails closed; minimal catalogs without Key retain compatibility. Preflight source and physical Clues before test RNG. Guard applicable Key/Trish multi-die using original active pool. Do not admit Key as draw.
+
+Tests: zero/one Clue, refusal/ordinary/used discount, JSON, owner/replay/privacy/isolation/reconnect; source/definition/usage/test/options/remaining/deck tamper including decline before RNG. Preserve later failure rollback. No packages/worktree/push/merge/publication/schedule changes; preserve dirty foundations as exact own already-applied patches.
