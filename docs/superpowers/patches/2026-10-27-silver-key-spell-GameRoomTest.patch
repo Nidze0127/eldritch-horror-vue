@@ -1,0 +1,9 @@
+--- a/apps/server/test/GameRoom.test.ts
++++ b/apps/server/test/GameRoom.test.ts
+@@ -1 +1,2 @@
++import { registerSilverKeySpellRoomTests } from "./SilverKeySpell.test.js";
+ import { prepareAcquireArtifactFixture } from "./silver-key-acquire-fixture.js";
+@@ -186,2 +187,3 @@
+   registerSilverKeyAcquireRoomTests(() => colyseus);
++  registerSilverKeySpellRoomTests(() => colyseus);
+   registerSpellCastingRoomTests(() => colyseus);

@@ -5,7 +5,7 @@ import { validateResearchContinuationState, validateResearchState } from "@eldri
 import { privateFeedTheMindRules } from "../private-feed-the-mind.js";
 import { validateExpeditionState } from "@eldritch/engine";
 import { baseGameExpeditionSetup } from "@eldritch/content";
-import { keyAcquireCheckpointValid, canCastFeedTheMind, validateSpellCastingState, validateInvestigatorAbilityUsage, validateNormanAcquireRerollState } from "@eldritch/engine";
+import { keySpellCheckpointValid, keyAcquireCheckpointValid, canCastFeedTheMind, validateSpellCastingState, validateInvestigatorAbilityUsage, validateNormanAcquireRerollState } from "@eldritch/engine";
 import type { GameCommand } from "@eldritch/protocol";
 import { randomInt, randomUUID } from "node:crypto";
 import { Client, CloseCode, Room } from "colyseus";
@@ -355,6 +355,7 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
     if (this.privateState.investigatorAbilityUsage && !engineState.privateState.investigatorAbilityUsage) throw new Error("Investigator ability usage restoration rejected: missing ledger.");
     const usageInvalid = validateInvestigatorAbilityUsage(engineState);
     if (usageInvalid) throw new Error(`Investigator ability restoration rejected: ${usageInvalid}`);
+    if (!keySpellCheckpointValid(engineState, baseGameContent)) throw new Error("Silver Key Spell restoration rejected: source changed.");
     if (!keyAcquireCheckpointValid(engineState, baseGameContent)) throw new Error("Silver Key acquisition restoration rejected: source changed.");
     const acquisitionInvalid = validateNormanAcquireRerollState(engineState, baseGameContent);
     if (acquisitionInvalid) throw new Error(`Norman acquisition restoration rejected: ${acquisitionInvalid}`);

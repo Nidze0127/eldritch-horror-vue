@@ -1,3 +1,9 @@
+import { keyAcquireSourcePresent } from "./silver-key-acquire.js";
+import { silverKeyId, silverKeyStateBinding } from "./silver-key.js";
+import { quoteCluePayment } from "./clue-payment.js";
+import { artifactCluesAreValid } from "./statue.js";
+import { calculateDicePool } from "./skill-tests.js";
+import { nonCombatEncounterAuraBonus } from "./encounter-assets.js";
 import { glassId, hasUniqueGlass, glassSupplyIsValid } from "./glass-of-mortlan.js";
 import { gateBoxId, hasUniqueGateBox } from "./gate-box.js";
 import { pallidMaskId, hasUniquePallidMask } from "./pallid-mask.js";
@@ -13,6 +19,16 @@ export function validateSpellTestApplicability(state: GameState, playerId: strin
   const player = state.players.find(candidate => candidate.id === playerId);
   const reject = (): CommandResult => ({ok:false, error:{code:"SPELL_EFFECT_UNSUPPORTED", message:"An applicable Spell test or loss effect is not supported."}});
   if (!player || !glassSupplyIsValid(state, content)) return reject();
+  if (keyAcquireSourcePresent(state, content) && (!silverKeyStateBinding(state, content) || !artifactCluesAreValid(state, content))) return reject();
+  const investigator = player.investigatorId && content.investigators[player.investigatorId];
+  const keyPool = investigator ? calculateDicePool({ skill: "lore", baseSkill: investigator.skills.lore,
+    improvement: player.skillImprovements.lore, modifier: -1, itemBonuses: spellTestItemBonuses(state, playerId, content),
+    otherBonuses: [nonCombatEncounterAuraBonus(state, player, content)],
+  }).dicePool : 0;
+  const testStage = !state.privateState.spellCasting?.pending || state.privateState.spellCasting.pending.stage === "test";
+  const originalPool = state.activeTest?.continuation === "spell_cast" ? state.activeTest.dicePool : keyPool;
+  if (testStage && originalPool >= 2 && quoteCluePayment(state, playerId, 1, "silver-key", content)
+    && state.players.some(holder => !holder.defeated && !holder.eliminated && holder.locationId === player.locationId && holder.investigatorId === "trish_scarborough")) return reject();
   const spaceType = player.locationId ? content.map.locationTypes[player.locationId] : undefined;
   if (state.players.some(holder => !holder.defeated && !holder.eliminated && holder.locationId === player.locationId
     && (holder.investigatorId === "lola_hayes" || holder.investigatorId === "leo_anderson" && spaceType === "wilderness"
@@ -31,7 +47,7 @@ export function validateSpellTestApplicability(state: GameState, playerId: strin
   // Pallid Mask only replaces Encounter selection; it cannot affect this Action test.
   // Other Artifact Spell modifiers/reactions remain guarded.
   if (player.artifactIds?.length) {
-    if (player.artifactIds.some(id => id === glassId ? !hasUniqueGlass(state, player, content) : id === gateBoxId ? !hasUniqueGateBox(state, player, content) : id !== pallidMaskId || !hasUniquePallidMask(state, player, content))) return reject();
+    if (player.artifactIds.some(id => id === silverKeyId ? !silverKeyStateBinding(state, content) : id === glassId ? !hasUniqueGlass(state, player, content) : id === gateBoxId ? !hasUniqueGateBox(state, player, content) : id !== pallidMaskId || !hasUniquePallidMask(state, player, content))) return reject();
   }
   if (player.clues > 0) {
     const held = state.privateState.tokenPoolById[`held_clues:${playerId}`];

@@ -60,7 +60,7 @@ describe.each(["location", "research", "other_world"])("Pallid Mask %s", kind =>
   });
 });
 it("admits only the exact passive for encounters and Action Spell tests", () => {
-  const s = fixture(); s.phase = "action";
+  const s = fixture(); s.phase = "action"; s.turnNumber = 1; s.privateState.silverKey = { schemaVersion: 1, round: 1 };
   expect(supportsEncounterArtifacts(s, s.players[0]!, rules, [])).toBe(true);
   // No colleague clue substitution applies with zero Clues.
   expect(validateSpellTestApplicability(s, "host", rules)).toBeUndefined();
@@ -135,7 +135,7 @@ it.each([false, true])("Puzzle Box acquires Mask from actual top (recycle=%s)", 
   expect(after.players[0]!.artifactIds).toEqual([mask]); expect(after.assetDiscardIds).toContain("asset_puzzle_box");
 });
 it("never treats the passive as a Tome action or Ruby ability", () => {
-  const s = fixture(); s.phase = "action"; s.actionsRemaining = 2;
+  const s = fixture(); s.phase = "action"; s.turnNumber = 1; s.privateState.silverKey = { schemaVersion: 1, round: 1 }; s.actionsRemaining = 2;
   expect(executeCommand(s, "host", { type: "USE_ARTIFACT_ACTION", artifactId: mask }, rules, rng()).ok).toBe(false);
   expect(executeCommand(s, "host", { type: "USE_ARTIFACT_ABILITY", artifactId: mask }, rules, rng()).ok).toBe(false);
 });
@@ -152,13 +152,13 @@ it("also permits a regional encounter without changing its actual selection", ()
   const after = accept(resolveLocationEncounter(s, "host", "america", c, rng())); expect(after.lastLocationEncounterCardId).toBe("encounter_america_01"); expect(after.monsters).toEqual(s.monsters);
 });
 it("admits a held passive alongside a supported Tome without making it a source", () => {
-  const s = fixture(); s.phase = "action"; s.actionsRemaining = 2; s.players[0]!.artifactIds!.push("artifact_necronomicon");
+  const s = fixture(); s.phase = "action"; s.turnNumber = 1; s.privateState.silverKey = { schemaVersion: 1, round: 1 }; s.actionsRemaining = 2; s.players[0]!.artifactIds!.push("artifact_necronomicon");
   s.privateState.deckOrderById.artifacts = s.privateState.deckOrderById.artifacts!.filter(id => id !== "artifact_necronomicon");
   const after = accept(executeCommand(s, "host", { type: "USE_ARTIFACT_ACTION", artifactId: "artifact_necronomicon" }, rules, rng())); expect(after.pendingDecision).toBeDefined(); expect(after.players[0]!.artifactIds).toContain(mask);
 });
 describe.each([false, true])("Tome Mask physical applicability restored=%s", restored => {
   it.each(["deck", "discard", "companion", "same-holder"])("rejects duplicate in %s atomically", pile => {
-    const s = fixture(); s.phase = "action"; s.actionsRemaining = 2; s.players[0]!.artifactIds!.push("artifact_de_vermis_mysteriis");
+    const s = fixture(); s.phase = "action"; s.turnNumber = 1; s.privateState.silverKey = { schemaVersion: 1, round: 1 }; s.actionsRemaining = 2; s.players[0]!.artifactIds!.push("artifact_de_vermis_mysteriis");
     s.privateState.deckOrderById.artifacts = s.privateState.deckOrderById.artifacts!.filter(id => id !== "artifact_de_vermis_mysteriis");
     const command = { type: "USE_ARTIFACT_ACTION" as const, artifactId: "artifact_de_vermis_mysteriis" };
     const target = restored ? JSON.parse(JSON.stringify(accept(executeCommand(s, "host", command, rules, rng())))) as GameState : s;

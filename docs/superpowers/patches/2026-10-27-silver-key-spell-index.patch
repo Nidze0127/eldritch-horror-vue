@@ -1,0 +1,32 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -1 +1,2 @@
++import { keySpellCheckpointValid, sealKeySpellResult } from "./silver-key-spell.js";
+ import { keyAcquireSourcePresent, keyAcquireDicePool, keyAcquireTrishUnsupported, keyAcquireCheckpointValid, sealKeyAcquireResult } from "./silver-key-acquire.js";
+@@ -53,2 +54,3 @@
+ export * from "./norman-clue-substitution.js";
++export { keySpellCheckpointValid } from "./silver-key-spell.js";
+ export { keyAcquireCheckpointValid } from "./silver-key-acquire.js";
+@@ -188,2 +190,3 @@
+   silverKeyAcquire?: string;
++  silverKeySpell?: string;
+   boardCombat?: BoardCombatCheckpoint;
+@@ -3256,3 +3259,3 @@
+   const optionLabels: Record<string, string> = Object.fromEntries(optionIds.map((id, index) => [id, `Spend 1 Clue: reroll die ${index + 1}`]));
+-  if (test.continuation === "acquire_assets" && quoteCluePayment(state, player.id, 1, "silver-key", content)) {
++  if ((test.continuation === "acquire_assets" || test.continuation === "spell_cast") && quoteCluePayment(state, player.id, 1, "silver-key", content)) {
+     test.dice.forEach((_, index) => {
+@@ -3565,2 +3568,3 @@
+     && (command.type !== "RESOLVE_DECISION" || !state.privateState.lightningAction || state.pendingDecision?.continuation !== "lightning_damage_prevention")) return failure("ARTIFACT_UNAVAILABLE", "Finish the original Lightning Gun action first.");
++  if (!keySpellCheckpointValid(state, content)) return failure("SPELL_CAST_INVALID", "The original Silver Key Spell source changed.");
+   if (!keyAcquireCheckpointValid(state, content)) return failure("CLUE_CONTENT_MISSING", "The original Silver Key acquisition source changed.");
+@@ -3569,3 +3573,3 @@
+   if (!validAmbushResume(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The original ambush source or checkpoint changed.");
+-  return sealKeyAcquireResult(sealGlassResult(sealGateBoxResult(sealAmbushResult(executeCommandUnsealed(state, actorPlayerId, command, content, context), content), content), content), content);
++  return sealKeySpellResult(sealKeyAcquireResult(sealGlassResult(sealGateBoxResult(sealAmbushResult(executeCommandUnsealed(state, actorPlayerId, command, content, context), content), content), content), content), content);
+ }
+@@ -4620,3 +4624,3 @@
+         if (keyPayment) {
+-          const payment = activeTest.continuation === "acquire_assets" && quoteCluePayment(next, actorPlayerId, 1, "silver-key", content);
++          const payment = (activeTest.continuation === "acquire_assets" || activeTest.continuation === "spell_cast") && quoteCluePayment(next, actorPlayerId, 1, "silver-key", content);
+           if (!payment || !consumeCluePayment(next, payment, content)) return failure("CLUE_CONTENT_MISSING", "The Silver Key reroll payment is unavailable.");

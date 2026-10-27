@@ -6,7 +6,8 @@ import { spellState, spellContent } from "./spell-fixtures.js";
 describe("Spell test Asset scope", () => {
   it("allows verified irrelevant combat/Encounter possessions but blocks Spell modifiers", () => {
     const state=spellState();state.players[0]!.assetIds=["asset_kerosene"];state.players[0]!.artifactIds=["artifact_pallid_mask"];
-    const content={...spellContent,assets:baseGameAssets,artifacts:baseGameArtifacts};
+    const content={...spellContent,assets:baseGameAssets,artifacts:baseGameArtifacts,clues:[]};
+    state.turnNumber=1;state.privateState.silverKey={schemaVersion:1,round:1};state.privateState.tokenPoolById.clues=[];
     state.privateState.deckOrderById.artifacts=baseGameArtifacts.filter(card=>card.id!=="artifact_pallid_mask").map(card=>card.id);
     expect(validateSpellTestApplicability(state,"host",content)).toBeUndefined();
     state.players[0]!.artifactIds=["artifact_glass_of_mortlan"];
