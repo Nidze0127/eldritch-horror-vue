@@ -30,6 +30,13 @@ class NormanActionFixtureRoom extends GameRoom {
       });
       state.monsterLocationIds = [gate.locationId];
       player.locationId = gate.locationId === "arkham" ? "london" : "arkham";
+      // Keep acquisition closed: only this isolated browser fixture grants the
+      // conserved physical source, so ordinary and opted-in payments share UI.
+      const artifacts = state.privateState.deckOrderById.artifacts!;
+      const keyIndex = artifacts.indexOf("artifact_the_silver_key");
+      if (keyIndex < 0) throw Error("Fixture requires the physical Silver Key.");
+      artifacts.splice(keyIndex, 1);
+      player.artifactIds = [...(player.artifactIds ?? []), "artifact_the_silver_key"];
       internal.applyEngineState(state);
     } };
   }

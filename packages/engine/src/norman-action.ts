@@ -2,6 +2,7 @@ import type { GameCommand } from "@eldritch/protocol";
 import type { CommandResult, EngineContext, GameContent, GameState } from "./index.js";
 import { consumeCluePayment, quoteCluePayment } from "./clue-payment.js";
 import { artifactCluesAreValid } from "./statue.js";
+import { silverKeyId } from "./silver-key.js";
 
 /** Internal transition: caller owns phase/turn guards, action completion and version. */
 export function resolveNormanAction(
@@ -27,15 +28,16 @@ export function resolveNormanAction(
   if (!Array.isArray(pool) || !Number.isInteger(definition.count) || definition.count! < 1
     || physicalMonsters.filter(id => id === target.monsterId).length !== definition.count) return reject("The physical Monster supply is inconsistent.");
 
-  const cluesSpent = command.useSanity ? 1 : 2;
+  const cluesSpent = 2 - Number(!!command.useSanity) - Number(!!command.useSilverKey);
   if (!artifactCluesAreValid(state, content) || player.clues < cluesSpent) {
     return { ok: false, error: { code: "CLUE_CONTENT_MISSING", message: "The physical Clues for Norman's payment are unavailable or inconsistent." } };
   }
 
-  const payment = quoteCluePayment(state, playerId, 2, command.useSanity ? "norman" : "clues", content);
+  const mode = command.useSilverKey ? command.useSanity ? "silver-key-norman" : "silver-key" : command.useSanity ? "norman" : "clues";
+  const payment = quoteCluePayment(state, playerId, 2, mode, content);
   const next = structuredClone(state);
   if (!payment || !consumeCluePayment(next, payment, content)) {
-    return { ok: false, error: { code: "CONDITION_RESTRICTED", message: "Norman's once-per-round Sanity payment is unavailable." } };
+    return { ok: false, error: { code: "CONDITION_RESTRICTED", message: "The selected once-per-round payment is unavailable or inconsistent." } };
   }
   const returned = [...pool, target.monsterId];
   const shuffled = target.setAside ? returned : context.shuffle([...returned]);
@@ -47,6 +49,7 @@ export function resolveNormanAction(
   next.monsters = next.monsters!.filter(monster => monster.id !== target.id);
   next.monsterLocationIds = [...new Set(next.monsters.map(monster => monster.locationId))];
   return { ok: true, state: next, events: [
+    ...(command.useSilverKey ? [{ type: "ARTIFACT_CLUE_DISCOUNT_USED", playerId, artifactId: silverKeyId, nominalClues: 2, cluesSpent: payment.cluesSpent } as const] : []),
     { type: "INVESTIGATOR_ACTION_PAID", playerId, cluesSpent, sanitySpent: command.useSanity ? 1 : 0 },
     { type: "MONSTER_DISCARDED", monsterInstanceId: target.id, monsterId: target.monsterId },
   ] };

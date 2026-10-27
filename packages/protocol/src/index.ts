@@ -152,7 +152,7 @@ export const gameCommandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("USE_CONDITION_ACTION"), targetPlayerId: z.string().min(1), conditionKind: z.enum(conditionKindIds) }).strict(),
   z.object({ type: z.literal("USE_ARTIFACT_ACTION"), artifactId: z.enum(["artifact_lightning_gun", "artifact_ttka_halot", "artifact_cultes_des_goules", "artifact_de_vermis_mysteriis", "artifact_necronomicon"]) }).strict(),
   z.object({ type: z.literal("USE_ARTIFACT_ABILITY"), artifactId: z.literal("artifact_ruby_of_rlyeh") }).strict(),
-  z.object({ type: z.literal("USE_INVESTIGATOR_ACTION"), monsterInstanceId: z.string().min(1).max(128).optional(), useSanity: z.boolean().optional() }).strict(),
+  z.object({ type: z.literal("USE_INVESTIGATOR_ACTION"), monsterInstanceId: z.string().min(1).max(128).optional(), useSanity: z.boolean().optional(), useSilverKey: z.boolean().optional() }).strict(),
   z.object({ type: z.literal("END_ACTIONS") }).strict(),
   z.object({ type: z.literal("ADVANCE_MYTHOS") }).strict(),
   z.object({ type: z.literal("BEGIN_NEXT_ROUND") }).strict(),
@@ -199,6 +199,7 @@ export type GameEvent =
   | { type: "MONSTER_DISCARDED"; monsterInstanceId: string; monsterId: string }
   | { type: "MYTHOS_GROUP_PAYMENT"; playerId: string; cluesSpent: number; sanitySpent: number }
   | { type: "INVESTIGATOR_ACTION_PAID"; playerId: string; cluesSpent: number; sanitySpent: number }
+  | { type: "ARTIFACT_CLUE_DISCOUNT_USED"; playerId: string; artifactId: "artifact_the_silver_key"; nominalClues: number; cluesSpent: number }
   | { type: "MONSTER_SPAWNED"; monsterInstanceId: string; monsterId: string; locationId: LocationId; spawnLocationId: LocationId }
   | { type: "GATE_OPENED"; gateId: string; locationId: LocationId }
   | { type: "GATE_DISCARDED"; gateId: string; locationId: LocationId }

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-for (const useSanity of [false, true]) test(`Norman discards a remote Monster with Sanity=${useSanity} and reloads`, async ({ browser }) => {
+for (const useSilverKey of [false, true]) for (const useSanity of [false, true]) test(`Norman discards a remote Monster with Sanity=${useSanity} Key=${useSilverKey} and reloads`, async ({ browser }) => {
   const a = await browser.newContext(), b = await browser.newContext()
   try {
     const host = await a.newPage(), guest = await b.newPage()
@@ -19,16 +19,21 @@ for (const useSanity of [false, true]) test(`Norman discards a remote Monster wi
     await expect(target).toBeVisible(); await expect(target.locator('option')).toHaveCount(2)
     await target.selectOption('norman-target')
     await expect(guest.getByLabel('Monster at a Gate')).toHaveCount(0)
-    const button = host.getByRole('button', { name: useSanity ? 'Spend 1 Clue and 1 Sanity: discard Monster' : 'Spend 2 Clues: discard Monster', exact: true })
+    const discount = host.getByRole('checkbox', { name: 'Use Silver Key discount (once per round)' })
+    await expect(discount).not.toBeChecked()
+    if (useSilverKey) await discount.check()
+    const button = host.getByRole('button', { name: useSilverKey
+      ? useSanity ? 'Spend 1 Sanity with Silver Key: discard Monster' : 'Spend 1 Clue with Silver Key: discard Monster'
+      : useSanity ? 'Spend 1 Clue and 1 Sanity: discard Monster' : 'Spend 2 Clues: discard Monster', exact: true })
     await button.focus(); await host.keyboard.press('Enter')
     await expect(host.getByText('Your action · 1 remaining', { exact: true })).toBeVisible()
     await expect(target.locator('option')).toHaveCount(1)
     await expect(host.locator('.dock-vitals .sanity')).toHaveText(useSanity ? '✦ 6' : '✦ 7')
-    await expect(host.locator('.investigator-facts div').filter({ has: host.locator('dt', { hasText: /^Clues$/ }) }).locator('dd')).toHaveText(useSanity ? '1' : '0')
+    await expect(host.locator('.investigator-facts div').filter({ has: host.locator('dt', { hasText: /^Clues$/ }) }).locator('dd')).toHaveText(String(Number(useSanity) + Number(useSilverKey)))
     await host.reload()
     await expect(host.getByText('Your action · 1 remaining', { exact: true })).toBeVisible()
-    await expect(button).toBeDisabled()
+    await expect(discount).toBeDisabled()
     await expect(host.locator('.dock-vitals .sanity')).toHaveText(useSanity ? '✦ 6' : '✦ 7')
-    for (const page of [host, guest]) expect(await page.locator('body').innerHTML()).not.toMatch(/investigatorAbilityUsage|normanClueSubstitutions|tokenPoolById|held_clues|feedTheMindByPhysicalId|private-card-assets/)
+    for (const page of [host, guest]) expect(await page.locator('body').innerHTML()).not.toMatch(/silverKey|discountUsedRound|investigatorAbilityUsage|normanClueSubstitutions|tokenPoolById|held_clues|feedTheMindByPhysicalId|private-card-assets/)
   } finally { await Promise.allSettled([a.close(), b.close()]) }
 })

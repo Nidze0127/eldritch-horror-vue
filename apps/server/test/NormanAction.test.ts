@@ -13,7 +13,7 @@ async function eventually(check: () => boolean): Promise<void> {
 
 export function registerNormanActionRoomTests(getServer: () => ColyseusTestServer<typeof config>): void {
   describe("Norman's investigator action", () => {
-    async function fixture() {
+    async function fixture(useSilverKey = false) {
       const server = getServer(), room = await server.createRoom<GameRoom>("game", {});
       const host = await server.connectTo(room, { displayName: "Norman" }), guest = await server.connectTo(room, { displayName: "Mark" });
       const errors: string[] = [];
@@ -36,37 +36,46 @@ export function registerNormanActionRoomTests(getServer: () => ColyseusTestServe
       state.monsterLocationIds = [...new Set(state.monsters!.map(monster => monster.locationId))];
       player.clues = 2; state.privateState.tokenPoolById[`held_clues:${player.id}`] = state.privateState.tokenPoolById.clues!.splice(0, 2);
       player.locationId = target.locationId === "arkham" ? "london" : "arkham";
+      if (useSilverKey) {
+        const source = state.privateState.deckOrderById.artifacts!;
+        const index = source.indexOf("artifact_the_silver_key");
+        assert.ok(index >= 0); source.splice(index, 1);
+        player.artifactIds = [...(player.artifactIds ?? []), "artifact_the_silver_key"];
+        assert.deepEqual(state.privateState.silverKey, { schemaVersion: 1, round: state.turnNumber });
+      }
       internal.applyEngineState(state);
       return { server, room, host, guest, internal, send, errors, targetId: target.id, hostId: player.id };
     }
-    for (const useSanity of [false, true]) it(`synchronizes an atomic remote discard with Sanity=${useSanity}`, async () => {
-      const f = await fixture(), before = f.internal.toEngineState();
+    for (const useSilverKey of [false, true]) for (const useSanity of [false, true]) it(`synchronizes an atomic remote discard with Sanity=${useSanity} Key=${useSilverKey}`, async () => {
+      const f = await fixture(useSilverKey), before = f.internal.toEngineState();
       const other = await f.server.createRoom<GameRoom>("game", {}), otherBefore = other.state.toJSON();
-      const command: GameCommand = { type: "USE_INVESTIGATOR_ACTION", monsterInstanceId: f.targetId, useSanity };
+      const command: GameCommand = { type: "USE_INVESTIGATOR_ACTION", monsterInstanceId: f.targetId, useSanity, ...(useSilverKey ? { useSilverKey: true } : {}) };
       await f.send(f.host, command);
       const after = f.internal.toEngineState();
-      assert.equal(after.players[0]!.clues, useSanity ? 1 : 0);
+      assert.equal(after.players[0]!.clues, Number(useSanity) + Number(useSilverKey));
       assert.equal(after.players[0]!.sanity, useSanity ? 6 : 7);
       assert.equal(after.actionsRemaining, 1); assert.equal(after.stateVersion, before.stateVersion + 1);
       assert.ok(!after.monsters!.some(monster => monster.id === f.targetId));
       await eventually(() => f.guest.state.stateVersion === after.stateVersion);
-      assert.equal(f.guest.state.players.get(f.hostId)?.clues, useSanity ? 1 : 0);
+      assert.equal(f.guest.state.players.get(f.hostId)?.clues, Number(useSanity) + Number(useSilverKey));
       assert.ok(!JSON.parse(f.guest.state.monsters).some((monster: { id: string }) => monster.id === f.targetId));
-      assert.doesNotMatch(JSON.stringify(f.guest.state.toJSON()), /normanClueSubstitutions|held_clues|tokenPoolById|feedTheMindByPhysicalId/);
+      assert.doesNotMatch(JSON.stringify(f.guest.state.toJSON()), /silverKey|discountUsedRound|normanClueSubstitutions|held_clues|tokenPoolById|feedTheMindByPhysicalId/);
+      assert.equal(after.privateState.silverKey?.discountUsedRound, useSilverKey ? after.turnNumber : undefined);
       assert.deepEqual(other.state.toJSON(), otherBefore);
       const snapshot = structuredClone(after); f.internal.applyEngineState(snapshot);
       assert.deepEqual(f.internal.toEngineState().privateState.investigatorAbilityUsage, snapshot.privateState.investigatorAbilityUsage);
+      assert.deepEqual(f.internal.toEngineState().privateState.silverKey, snapshot.privateState.silverKey);
       await f.send(f.host, command, before.stateVersion); await eventually(() => f.errors.length > 0);
       assert.equal(f.room.state.stateVersion, after.stateVersion);
       await f.send(f.host, command); await eventually(() => f.errors.length > 1);
       assert.equal(f.room.state.stateVersion, after.stateVersion);
     });
     it("rejects another player, malformed payment and a target whose Gate closed", async () => {
-      const f = await fixture(), before = f.internal.toEngineState();
-      const command: GameCommand = { type: "USE_INVESTIGATOR_ACTION", monsterInstanceId: f.targetId, useSanity: true };
+      const f = await fixture(true), before = f.internal.toEngineState();
+      const command: GameCommand = { type: "USE_INVESTIGATOR_ACTION", monsterInstanceId: f.targetId, useSanity: true, useSilverKey: true };
       await f.send(f.guest, command); await eventually(() => f.errors.length === 1);
       assert.equal(f.room.state.stateVersion, before.stateVersion);
-      f.host.send(commandMessageType, { expectedStateVersion: f.room.state.stateVersion, command: { ...command, useSanity: 1 } });
+      f.host.send(commandMessageType, { expectedStateVersion: f.room.state.stateVersion, command: { ...command, useSilverKey: 1 } });
       await f.room.waitForMessage(commandMessageType); await eventually(() => f.errors.length === 2);
       assert.equal(f.errors[1], "INVALID_COMMAND");
       const closed = f.internal.toEngineState(); closed.activeGateIds = []; f.internal.applyEngineState(closed);

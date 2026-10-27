@@ -4,6 +4,9 @@ const game = useGameRoom()
 const me = computed(() => game.players.value.find(player => player.id === game.playerId.value))
 const isNorman = computed(() => me.value?.investigatorId === 'norman_withers')
 const targetId = ref('')
+const useSilverKey = ref(false)
+const holdsSilverKey = computed(() => me.value?.artifactIds.split(',').includes('artifact_the_silver_key') ?? false)
+watch(holdsSilverKey, held => { if (!held) useSilverKey.value = false })
 const targetMonsters = computed(() => game.monsters.value.filter(monster =>
   baseGameMonsters.some(card => card.id === monster.monsterId && card.type === 'normal')
   && baseGameGates.some(gate => game.activeGateIds.value.includes(gate.id) && gate.locationId === monster.locationId)))
@@ -16,7 +19,8 @@ function targetLabel(monster: typeof targetMonsters.value[number], index: number
   return `${name} at ${location} (${index + 1})`
 }
 function discardMonster(useSanity: boolean) {
-  game.send({ type: 'USE_INVESTIGATOR_ACTION', monsterInstanceId: targetId.value, useSanity })
+  game.send({ type: 'USE_INVESTIGATOR_ACTION', monsterInstanceId: targetId.value, useSanity,
+    ...(useSilverKey.value && holdsSilverKey.value ? { useSilverKey: true } : {}) })
 }
 const label = computed(() => me.value?.investigatorId === 'jim_culver' ? 'Recover 1 Sanity on this space'
   : me.value?.investigatorId === 'trish_scarborough' ? 'Gain 1 Clue' : '')
@@ -36,8 +40,9 @@ const available = computed(() => game.phase.value === 'action' && game.activePla
       </select>
     </label>
     <span v-if="!targetMonsters.length" role="status">No non-Epic Monsters at Gates.</span>
-    <button :disabled="!available || !targetId || (me?.clues ?? 0) < 2" @click="discardMonster(false)">Spend 2 Clues: discard Monster</button>
-    <button :disabled="!available || !targetId || (me?.clues ?? 0) < 1 || (me?.sanity ?? 0) < 2" @click="discardMonster(true)">Spend 1 Clue and 1 Sanity: discard Monster</button>
+    <label v-if="holdsSilverKey"><input v-model="useSilverKey" type="checkbox" :disabled="!available">Use Silver Key discount (once per round)</label>
+    <button :disabled="!available || !targetId || (me?.clues ?? 0) < (useSilverKey ? 1 : 2)" @click="discardMonster(false)">{{ useSilverKey ? 'Spend 1 Clue with Silver Key: discard Monster' : 'Spend 2 Clues: discard Monster' }}</button>
+    <button :disabled="!available || !targetId || (me?.clues ?? 0) < (useSilverKey ? 0 : 1) || (me?.sanity ?? 0) < 2" @click="discardMonster(true)">{{ useSilverKey ? 'Spend 1 Sanity with Silver Key: discard Monster' : 'Spend 1 Clue and 1 Sanity: discard Monster' }}</button>
   </div>
   <div v-else-if="label && game.phase.value !== 'lobby'" class="investigator-action">
     <button :disabled="!available" @click="game.send({ type: 'USE_INVESTIGATOR_ACTION' })">{{ label }}</button>

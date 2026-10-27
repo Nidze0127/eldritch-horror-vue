@@ -1,0 +1,67 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index 430cdff..4565fbc 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -1,3 +1,4 @@
++import { silverKeyUsageIsValid } from "./silver-key.js";
+ import { consumeCluePayment, quoteCluePayment } from "./clue-payment.js";
+ import { glassId, hasGlassDefinition, hasUniqueGlass, countSpellSuccesses, glassBindingIsValid, sealGlassResult } from "./glass-of-mortlan.js";
+ import { gateBoxSupplyIsValid, gateBoxId, hasGateBoxDefinition, hasUniqueGateBox, gateBoxBindingIsValid, sealGateBoxResult, otherWorldGateBoxBonus } from "./gate-box.js";
+@@ -181,6 +182,7 @@ export interface EnginePlayer {
+ export interface PrivateGameState {
+   purchaseGain?: PurchaseGainCheckpoint;
+   usedStatueIds?: string[];
++  silverKey?: import("./silver-key.js").PrivateSilverKeyUsage;
+   boardCombat?: BoardCombatCheckpoint;
+   lightningAction?: LightningActionCheckpoint;
+   fromBadToWorseLoss?: MythosLossCheckpoint;
+@@ -349,7 +351,7 @@ export interface GameContent {
+   expeditionEncounters?: readonly ExpeditionSetupCard[];
+   privateSpellCastingRules?: import("./spell-casting.js").PrivateSpellCastingRules;
+   spells?: readonly import("./spells.js").SpellDefinition[];
+-  artifacts?: readonly { id: string; traits?: readonly string[]; engineEffects?: readonly ({ type: "spell_sixes_and_sanity_prevention"; successes: 2; sanity: 1 } | { type: "other_world_aura_and_closure_clue"; dice: 1; clues: 1 } | { type: "combat_bonus_and_space_damage"; strength: 6; healthLoss: 1 } | { type: "combat_bonus_and_defeat_recovery"; will: 2; strength: 5; sanityRecovery: 1 } | { type: "encounter_selection_ignore_monsters" } | { type: "action_lore_spend_sanity_gain_clues"; amount: 2 } | { type: "action_lore_spend_sanity_improve_skill" } | { type: "action_lore_spend_sanity_gain_spells"; amount: 2 } | { type: "action_phase_spend_sanity_extra_action"; sanityCost: 1; amount: 1 } | { type: "on_gain_from_deck_clues"; amount: 5 } | { type: "once_round_spend_clue_prevent_sanity"; clueCost: 1 })[] }[];
++  artifacts?: readonly { id: string; traits?: readonly string[]; engineEffects?: readonly ({ type: "clue_discount_and_other_world_reroll"; clueDiscount: 1; rerollDice: 1 } | { type: "spell_sixes_and_sanity_prevention"; successes: 2; sanity: 1 } | { type: "other_world_aura_and_closure_clue"; dice: 1; clues: 1 } | { type: "combat_bonus_and_space_damage"; strength: 6; healthLoss: 1 } | { type: "combat_bonus_and_defeat_recovery"; will: 2; strength: 5; sanityRecovery: 1 } | { type: "encounter_selection_ignore_monsters" } | { type: "action_lore_spend_sanity_gain_clues"; amount: 2 } | { type: "action_lore_spend_sanity_improve_skill" } | { type: "action_lore_spend_sanity_gain_spells"; amount: 2 } | { type: "action_phase_spend_sanity_extra_action"; sanityCost: 1; amount: 1 } | { type: "on_gain_from_deck_clues"; amount: 5 } | { type: "once_round_spend_clue_prevent_sanity"; clueCost: 1 })[] }[];
+   researchEncounters?: readonly { id: string; deck: ResearchEncounterDeckId; sections: Readonly<Record<string, unknown>> }[];
+   researchEncounterSetup?: readonly ResearchSetupCard[];
+   otherWorldEncounters?: readonly { id: string; deck: "other_world"; sections: Readonly<Record<string, unknown>> }[];
+@@ -3745,6 +3747,7 @@ function executeCommandImpl(
+     if (state.phase !== "mythos" || state.leadInvestigatorId !== actorPlayerId || !state.replacementWindow || state.currentMythosCardId || state.pendingDecision || state.pendingDefeat || state.activeTest) {
+       return failure("WRONG_PHASE", "Only the Lead Investigator can begin the next round after Mythos and replacement choices.");
+     }
++    if (state.privateState.silverKey && !silverKeyUsageIsValid(state)) return failure("CLUE_CONTENT_MISSING", "Invalid Silver Key round usage.");
+     const nextRound = structuredClone(state);
+     const leadIndex = nextRound.players.findIndex(player => player.id === nextRound.leadInvestigatorId);
+     const first = [...nextRound.players.slice(leadIndex), ...nextRound.players.slice(0, leadIndex)]
+@@ -3753,6 +3756,7 @@ function executeCommandImpl(
+     nextRound.phase = "action";
+     nextRound.activePlayerId = first.id;
+     nextRound.turnNumber += 1;
++    if (nextRound.privateState.silverKey) nextRound.privateState.silverKey = { schemaVersion: 1, round: nextRound.turnNumber };
+     if (nextRound.privateState.investigatorAbilityUsage) nextRound.privateState.investigatorAbilityUsage.normanClueSubstitutions = [];
+     nextRound.actionsRemaining = 2;
+     nextRound.performedActions = [];
+@@ -3796,6 +3800,7 @@ function executeCommandImpl(
+     pendingLocationEncounter: state.pendingLocationEncounter ? structuredClone(state.pendingLocationEncounter) : undefined,
+     pendingRest: state.pendingRest ? structuredClone(state.pendingRest) : undefined,
+     privateState: {
++      ...(state.privateState.silverKey ? { silverKey: structuredClone(state.privateState.silverKey) } : {}),
+       ...(state.privateState.purchaseGain ? { purchaseGain: structuredClone(state.privateState.purchaseGain) } : {}),
+       ...(state.privateState.usedStatueIds ? { usedStatueIds: [...state.privateState.usedStatueIds] } : {}),
+       ...(state.privateState.allForNothing ? { allForNothing: structuredClone(state.privateState.allForNothing) } : {}),
+@@ -4951,6 +4956,7 @@ function executeCommandImpl(
+     next.activePlayerId = actorPlayerId;
+     next.leadInvestigatorId = actorPlayerId;
+     next.turnNumber = 1;
++    next.privateState.silverKey = { schemaVersion: 1, round: 1 };
+     next.privateState.investigatorAbilityUsageVersion = 1;
+     next.privateState.investigatorAbilityUsage = { schemaVersion: 1, normanClueSubstitutions: [] };
+     next.actionsRemaining = 2;
+@@ -5117,7 +5123,7 @@ function executeCommandImpl(
+       completeAction(resolved.state, actorIndex, "investigator", resolved.events);
+       return success(resolved.state, resolved.events);
+     }
+-    if (command.monsterInstanceId !== undefined || command.useSanity !== undefined) return failure("INVALID_DECISION_SELECTION", "This investigator action does not accept Norman's target or payment.");
++    if (command.monsterInstanceId !== undefined || command.useSanity !== undefined || command.useSilverKey !== undefined) return failure("INVALID_DECISION_SELECTION", "This investigator action does not accept Norman's target or payment.");
+     const events: GameEvent[] = [];
+     if (actor.investigatorId === "jim_culver") {
+       for (const recipient of next.players) {
