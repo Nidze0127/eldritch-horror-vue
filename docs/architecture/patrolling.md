@@ -1,5 +1,7 @@
 # Patrolling the Border
 
+The bounded [Silver Key payment integration](silver-key-patrolling.md) now supports explicit zero-Clue discounts during these Observation tests, with private source/test/lifecycle restoration checks. General Key acquisition remains closed.
+
 Green17 is implemented as a complete Ongoing lifecycle; typed Mythos coverage28/51 (25 Events, three Ongoing), overall readiness unchanged. Actual scan viewed: SHA25660e69e3482ea273064ed78999eb6fb7305813e1d74d8c2a4d7eeebf4306a32f8.
 
 After icons the Lead chooses one living investigator to become Delayed. Mark has an owner-only refusal. Only then retain source and open replacement timing. Later Reckoning tests every living City seat in Lead order with ordinary Observation mechanics. Failure delays and gains a finite canonical Detained; Mark can refuse each independently. Already Delayed/held Detained/exhausted supply preserve subsequent effects. Discard only after all seats.

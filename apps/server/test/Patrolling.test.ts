@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { prepareAcquireArtifactFixture } from "./silver-key-acquire-fixture.js";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import type config from "../src/app.config.js";
 import { GameRoom } from "../src/rooms/GameRoom.js";
@@ -89,6 +90,7 @@ export function registerPatrollingTests(
         s.privateState.tokenPoolById["condition:detained"] = baseGameConditions
           .filter((c) => c.kind === "detained")
           .map((c) => c.id);
+        prepareAcquireArtifactFixture(s);
         internal.applyEngineState(JSON.parse(JSON.stringify(s)) as GameState);
         const originalContext = internal.createEngineContext.bind(room);
         internal.createEngineContext = (command) =>
