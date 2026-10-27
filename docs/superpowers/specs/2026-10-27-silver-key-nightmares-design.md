@@ -1,0 +1,15 @@
+# Silver Key: Haunting Nightmares payment
+
+Status: self-reviewed and self-approved under the automation's explicit authorization. Implements the Nightmares slice of the settled ed20007 contract after Norman runtime 3c9aba8. No acquisition admission.
+
+Intent: a living Key holder may explicitly reduce Nightmares' nominal one-Clue payment to zero once per round. Keep pay-clue, pay-norman and skip; add pay-silver-key with an explicit label. Payment avoids both loss and Madness, consumes only the discount, publishes exactly one ARTIFACT_CLUE_DISCOUNT_USED with nominalClues=1/cluesSpent=0, and moves no Clue. Decline or ordinary payment preserves Key usage. Used Key still permits ordinary payments. Colleagues never use another holder's discount.
+
+Approaches: implement all remaining Key contexts together (crosses unrelated pending-test/consent boundaries); add an unbound option (fails restoration requirements); or finish one actual caller with source and continuation consistency. Author selects the third: bounded executable progress with full Nightmares coverage. All other callers and the independent Other World ability remain prerequisites before admission.
+
+Reuse quoteCluePayment/consumeCluePayment. Split exact Key physical/catalog/usage validation from the unused-discount/holder restriction so a pending checkpoint can bind the complete Key state even when it is in the deck, on a colleague, or already used. Absence of Key from both catalog and physical zones permits legacy custom fixtures; a previously sealed checkpoint cannot silently become legacy. Missing/invalid production usage fails closed before effects/RNG.
+
+Store optional paymentBinding on the existing private Nightmares checkpoint. Seal only a newly generated successful choice, never a restored decision. Versioned deterministic tuple includes exact source/absence and usage, phase/round/current card/icons, current and remaining seats, complete decision, nominal cost/modes and actual quotes, payer physical Clues/count/Sanity and Norman usage. Validate before pay or skip; delete on successful resolution before advancing. Existing prevention/loss/resume behavior remains unchanged. This is consistency within server-owned persistence, not authentication against jointly forged state and tuple. No public tuple or physical IDs.
+
+Acceptance: initial zero-Clue choice, JSON pay/skip, ordinary/Norman alternatives, used discount, colleague isolation, stale source/definition/round/usage/resources/options/seat and missing binding rejection before RNG and without input mutation, exactly-once progression/event and replay rejection. Real two-client ownership, restore, projection and room isolation. Run sequential repository checks and serial default/Norman/Spell browsers. No packages, network schema changes, broad possession guards or readiness promotion.
+
+Self-review: source absence and used-state binding covered; zero-cost payment still validates physical Clues; selected mode is explicit; existing round ledger preserved; only new/currently clean files changed. Approved for implementation in current directory/branch without worktree.

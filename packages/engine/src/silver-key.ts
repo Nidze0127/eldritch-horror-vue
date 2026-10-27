@@ -20,17 +20,14 @@ export function silverKeyUsageIsValid(state: GameState): boolean {
 }
 
 /** Exact canonical source, with presence and absence in every physical zone. */
-export function silverKeyDiscountBinding(state: GameState, playerId: string, content: GameContent): string | undefined {
+export function silverKeyStateBinding(state: GameState, content: GameContent): string | undefined {
   const definitions = content.artifacts?.filter(card => card.id === silverKeyId) ?? [];
   const card = definitions[0], effect = card?.engineEffects?.[0];
-  const player = state.players.find(player => player.id === playerId);
   if (definitions.length !== 1 || !card || !Array.isArray(card.traits) || card.traits.length !== 2
     || !card.traits.includes("item") || !card.traits.includes("magical")
     || card.engineEffects?.length !== 1 || effect?.type !== "clue_discount_and_other_world_reroll"
     || Object.keys(effect).length !== 3 || effect.clueDiscount !== 1 || effect.rerollDice !== 1
-    || !artifactSupplyIsValid(state, content) || !player || player.defeated || player.eliminated
-    || !player.artifactIds?.includes(silverKeyId) || !silverKeyUsageIsValid(state)
-    || state.privateState.silverKey!.discountUsedRound !== undefined) return undefined;
+    || !artifactSupplyIsValid(state, content) || !silverKeyUsageIsValid(state)) return undefined;
   return JSON.stringify({
     source: silverKeyId, traits: [...card.traits].sort(), effect,
     deck: state.privateState.deckOrderById.artifacts!.includes(silverKeyId),
@@ -39,4 +36,11 @@ export function silverKeyDiscountBinding(state: GameState, playerId: string, con
     defeated: (state.defeatedInvestigators ?? []).map(sheet => [sheet.investigatorId, (sheet.artifactIds ?? []).includes(silverKeyId)]),
     usage: state.privateState.silverKey,
   });
+}
+
+export function silverKeyDiscountBinding(state: GameState, playerId: string, content: GameContent): string | undefined {
+  const player = state.players.find(player => player.id === playerId);
+  if (!player || player.defeated || player.eliminated || !player.artifactIds?.includes(silverKeyId)
+    || state.privateState.silverKey?.discountUsedRound !== undefined) return undefined;
+  return silverKeyStateBinding(state, content);
 }

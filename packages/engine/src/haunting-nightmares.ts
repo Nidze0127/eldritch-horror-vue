@@ -19,12 +19,16 @@ import {
 } from "./mythos-prevention.js";
 import { preventionSourceIsValid } from "./encounter-assets.js";
 import { recycleEncounterAssets } from "./encounter-item-rewards.js";
+import { artifactPhysicalIds } from "./artifact-lifecycle.js";
+import { silverKeyId, silverKeyStateBinding } from "./silver-key.js";
 
 export interface NightmaresCheckpoint {
   cardId: string;
   remainingPlayerIds: string[];
   currentPlayerId?: string;
   decisionId?: string;
+  /** Private restored-payment consistency, present whenever Key content exists. */
+  paymentBinding?: string;
   loss?: MythosLossCheckpoint;
 }
 const id = "mythos_yellow_02";
@@ -37,8 +41,37 @@ function options(state: GameState, playerId: string, content: GameContent): stri
   return [
     ...(quoteCluePayment(state, playerId, 1, "clues", content) ? ["pay-clue"] : []),
     ...(quoteCluePayment(state, playerId, 1, "norman", content) ? ["pay-norman"] : []),
+    ...(quoteCluePayment(state, playerId, 1, "silver-key", content) ? ["pay-silver-key"] : []),
     "skip",
   ];
+}
+
+function hasKey(state: GameState, content: GameContent): boolean {
+  return !!content.artifacts?.some(card => card.id === silverKeyId) || artifactPhysicalIds(state).includes(silverKeyId);
+}
+
+/** Seal only freshly offered trusted transitions; never repair a restored tuple. */
+function paymentBinding(state: GameState, content: GameContent): string | undefined {
+  const pending = state.privateState.nightmares, decision = state.pendingDecision;
+  const player = state.players.find(p => p.id === pending?.currentPlayerId);
+  const source = silverKeyStateBinding(state, content);
+  if (!source || !pending || !decision || !player) return undefined;
+  return JSON.stringify({
+    version: 1, source, phase: state.phase, round: state.turnNumber,
+    card: state.currentMythosCardId, icons: state.currentMythosIconIndex,
+    checkpoint: { cardId: pending.cardId, currentPlayerId: pending.currentPlayerId,
+      remainingPlayerIds: pending.remainingPlayerIds, decisionId: pending.decisionId, loss: pending.loss },
+    decision, nominalClues: 1,
+    payments: (["clues", "norman", "silver-key"] as const).map(mode => {
+      const quote = quoteCluePayment(state, player.id, 1, mode, content);
+      // Transient quote versions precede publication of the new decision.
+      // Bind payment resources/modes, not that intermediate command version.
+      return quote && { mode, cluesSpent: quote.cluesSpent, sanitySpent: quote.sanitySpent, heldClueIds: quote.heldClueIds };
+    }),
+    payer: { id: player.id, investigatorId: player.investigatorId, defeated: player.defeated, eliminated: player.eliminated,
+      clues: player.clues, sanity: player.sanity, held: state.privateState.tokenPoolById[`held_clues:${player.id}`] },
+    normanVersion: state.privateState.investigatorAbilityUsageVersion, norman: state.privateState.investigatorAbilityUsage,
+  });
 }
 /** Validate only the reachable Madness family, without exposing its physical copies. */
 export function madnessValid(state: GameState, content: GameContent): boolean {
@@ -101,6 +134,8 @@ function advanceNightmaresImpl(
   )
     return fail("Haunting Nightmares requires its original completed icons.");
   let next = structuredClone(state);
+  if ((hasKey(next, content) || next.privateState.nightmares?.paymentBinding !== undefined)
+    && !silverKeyStateBinding(next, content)) return fail("Nightmares Key source or usage is inconsistent.");
   const events: GameEvent[] = [];
   let pending = next.privateState.nightmares;
   if (!pending) {
@@ -132,6 +167,9 @@ function advanceNightmaresImpl(
   )
     return fail("Nightmares seat order is inconsistent.");
   if (decision) {
+    if ((hasKey(next, content) || pending.paymentBinding !== undefined)
+      && (!pending.paymentBinding || pending.paymentBinding !== paymentBinding(next, content)))
+      return fail("Nightmares payment binding changed or is missing.");
     const p = next.players.find(
       (p) => p.id === pending!.currentPlayerId && !p.defeated && !p.eliminated,
     );
@@ -163,6 +201,12 @@ function advanceNightmaresImpl(
       if (!payment || !consumeCluePayment(next, payment, content))
         return fail("Norman's payment is no longer available.");
       pending.currentPlayerId = undefined;
+    } else if (selections[0] === "pay-silver-key") {
+      const payment = quoteCluePayment(next, p.id, 1, "silver-key", content);
+      if (!payment || !consumeCluePayment(next, payment, content))
+        return fail("The Key discount is no longer available.");
+      events.push({ type: "ARTIFACT_CLUE_DISCOUNT_USED", playerId: p.id, artifactId: silverKeyId, nominalClues: 1, cluesSpent: 0 });
+      pending.currentPlayerId = undefined;
     } else
       pending.loss = {
         cardId: id,
@@ -173,6 +217,7 @@ function advanceNightmaresImpl(
         declinedAssetIds: [],
       };
     pending.decisionId = undefined;
+    pending.paymentBinding = undefined;
     next.pendingDecision = undefined;
   } else if (next.pendingDecision || pending.decisionId)
     return fail("Finish the current Nightmares choice first.");
@@ -297,12 +342,17 @@ function advanceNightmaresImpl(
       optionLabels: {
         "pay-clue": "Spend 1 Clue",
         "pay-norman": "Norman: spend 1 Sanity instead of 1 Clue",
+        "pay-silver-key": "Silver Key: spend 0 Clues (use round discount)",
         skip: "Lose 2 Sanity and gain Madness",
       },
       minSelections: 1,
       maxSelections: 1,
       continuation: "mythos_nightmares",
     };
+    if (hasKey(next, content)) {
+      pending.paymentBinding = paymentBinding(next, content);
+      if (!pending.paymentBinding) return fail("Nightmares payment source cannot be sealed.");
+    }
     break;
   }
   next.stateVersion = state.stateVersion + 1;
