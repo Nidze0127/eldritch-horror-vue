@@ -2,7 +2,7 @@
 
 Documentation-only audit after Glass runtime 9f29075. Silver Key remains unsupported: Artifacts11/14, Mythos28/51, Cthulhu24/24 and readiness unchanged. No runtime behavior or new primitive is delivered here.
 
-Runtime progress after this audit: [Silver Key Norman payment](silver-key-norman.md) implements exact source/round validation and the optional discount in Norman's action, including his Sanity substitution and explicit UI/transport intent. The canonical descriptor is now present. This audit's tables record the earlier baseline; remaining payment callers, consent and Other World reroll still block acquisition. The full settled contract is `docs/superpowers/specs/2026-10-27-silver-key-payment-contract-design.md`.
+Runtime progress after this audit: [Norman](silver-key-norman.md), [Nightmares](silver-key-nightmares.md), [Statue](silver-key-statue.md) and [All For Nothing holder consent](silver-key-group.md) now use the source-bound discount in their real payment lifecycles. Tables below record the earlier audit baseline. Shared paid rerolls/initial zero-Clue checkpoints and independent Other World per-test reroll, restoration and co-possession boundaries still block acquisition. The settled contract is `docs/superpowers/specs/2026-10-27-silver-key-payment-contract-design.md`.
 
 ## Verified front and rule boundaries
 

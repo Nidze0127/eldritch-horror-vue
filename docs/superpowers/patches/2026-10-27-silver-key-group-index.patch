@@ -1,0 +1,12 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3598,3 +3598,3 @@
+ function executeCommandUnsealed(state: GameState, actorPlayerId: string, command: GameCommand, content: GameContent, context?: EngineContext): CommandResult {
+-  if (state.privateState.allForNothing || state.pendingDecision?.continuation === "mythos_all_for_nothing"
++  if (state.privateState.allForNothing || (state.pendingDecision?.continuation === "mythos_all_for_nothing" || state.pendingDecision?.continuation === "mythos_all_for_nothing_key_consent")
+     || state.currentMythosCardId === allForNothingId && state.currentMythosIconIndex === 3 && state.pendingDecision) {
+@@ -4410,3 +4410,3 @@
+     }
+-    if (decision.continuation === "mythos_all_for_nothing") return continueAllForNothing(state, content, context, decision, selections);
++    if (decision.continuation === "mythos_all_for_nothing" || decision.continuation === "mythos_all_for_nothing_key_consent") return continueAllForNothing(state, content, context, decision, selections);
+     if (decision.continuation === "mythos_patrolling") return continuePatrolling(next, content, context, state.privateState.patrolling!.mode, decision, selections);

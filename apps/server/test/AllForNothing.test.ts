@@ -11,6 +11,7 @@ import {
   baseGameSpells,
   baseGameClues,
   baseGameMysteries,
+  baseGameArtifacts,
 } from "@eldritch/content";
 import {
   commandErrorMessageType,
@@ -53,6 +54,7 @@ export function registerAllForNothingTests(
           .map((m) => m.id);
         Object.assign(s, {
           phase: "mythos",
+          turnNumber: 1,
           ancientOneId: "azathoth",
           doom: 8,
           leadInvestigatorId: owner,
@@ -75,6 +77,10 @@ export function registerAllForNothingTests(
             conditionIds: [],
             clues: 0,
           }),
+        );
+        s.privateState.silverKey = { schemaVersion: 1, round: 1 };
+        s.privateState.deckOrderById.artifacts = baseGameArtifacts.map(
+          (card) => card.id,
         );
         s.privateState.deckOrderById.mysteries = mysteries.slice(2);
         s.privateState.deckOrderById.mythos = [];
