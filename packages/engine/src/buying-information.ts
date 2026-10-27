@@ -87,9 +87,9 @@ export function validateMythosInfluenceTest(
       },
     };
   }
-  const keyCaller = continuation === "mythos_buying_information";
+  const keyCaller = continuation === "mythos_buying_information" || continuation === "mythos_arrests";
   if (keyCaller && keyAcquireSourcePresent(state, content) && !silverKeyStateBinding(state, content))
-    return { ok: false, error: { code: "ARTIFACT_UNAVAILABLE", message: "Invalid Silver Key source for Buying Information." } };
+    return { ok: false, error: { code: "ARTIFACT_UNAVAILABLE", message: "Invalid Silver Key source for this Influence test." } };
   const pool = calculateDicePool({ skill, baseSkill: content.investigators[player.investigatorId]!.skills[skill],
     improvement: player.skillImprovements[skill], otherBonuses: [nonCombatEncounterAuraBonus(state, player, content),
       ...player.assetIds.flatMap(id => content.assets.find(a => a.id === id)?.engineEffects.flatMap(e => e.type === "skill_bonus" && e.skill === skill ? [e.amount] : []) ?? [])] }).dicePool;

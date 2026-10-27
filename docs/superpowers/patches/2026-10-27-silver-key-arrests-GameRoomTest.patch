@@ -1,0 +1,9 @@
+--- a/apps/server/test/GameRoom.test.ts
++++ b/apps/server/test/GameRoom.test.ts
+@@ -1 +1,2 @@
++import { registerSilverKeyArrestsRoomTests } from "./SilverKeyArrests.test.js";
+ import { registerSilverKeyInformationRoomTests } from "./SilverKeyInformation.test.js";
+@@ -195,2 +196,3 @@
+   registerSilverKeyRestRoomTests(() => colyseus);
++  registerSilverKeyArrestsRoomTests(() => colyseus);
+   registerSilverKeyInformationRoomTests(() => colyseus);

@@ -1,3 +1,4 @@
+import { prepareAcquireArtifactFixture } from "./silver-key-acquire-fixture.js";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import type config from "../src/app.config.js";
@@ -88,6 +89,7 @@ export function registerArrestsTests(
         s.privateState.tokenPoolById["condition:detained"] = baseGameConditions
           .filter((c) => c.kind === "detained")
           .map((c) => c.id);
+        prepareAcquireArtifactFixture(s);
         internal.applyEngineState(JSON.parse(JSON.stringify(s)) as GameState);
         const originalContext = internal.createEngineContext.bind(room);
         internal.createEngineContext = (command) =>
@@ -188,21 +190,10 @@ export function registerArrestsTests(
                 "condition_detained_02",
               ];
             }
-            internal.applyEngineState(
-              JSON.parse(JSON.stringify(invalid)) as GameState,
-            );
             const before = internal.toEngineState();
-            const rejected = host.waitForMessage(commandErrorMessageType);
-            await send(host, {
-              type: "RESOLVE_DECISION",
-              decisionId: open.pendingDecision!.id,
-              selectedOptionIds: ["asset_38_revolver"],
-            });
-            assert.equal((await rejected).code, "MYTHOS_CONTENT_MISSING");
+            assert.throws(() => internal.applyEngineState(JSON.parse(JSON.stringify(invalid)) as GameState), /Silver Key Arrests restoration/);
             assert.deepEqual(internal.toEngineState(), before);
-            assert.deepEqual(internal.toEngineState().players[0]!.assetIds, [
-              "asset_38_revolver",
-            ]);
+            assert.deepEqual(internal.toEngineState().players[0]!.assetIds, ["asset_38_revolver"]);
           }
           internal.applyEngineState(
             JSON.parse(JSON.stringify(open)) as GameState,

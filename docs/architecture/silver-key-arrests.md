@@ -1,0 +1,11 @@
+# Silver Key Arrests payments
+
+Arrests Made in Murder Case (yellow15) Influence tests now offer explicit owner-selected silver-key-discount:<die> at zero Clues. Existing quote/consume shares the round ledger across completed payment contexts, emits one ARTIFACT_CLUE_DISCOUNT_USED and discards no physical Clue. Ordinary paid and Asset rerolls and condition thresholds remain unchanged.
+
+Private silverKeyArrests binds complete original arrests seat/stage/Weapon/test/decision lifecycle, Key presence AND absence/definition/conservation/usage, players/Lead/card/icons, physical supplies/decks and relevant content. Commands and room restoration validate before mutation including decline, Weapon discard and Mark choice; successful transitions alone reseal and completion retires. Missing whole test/checkpoint with remaining card-bound decision rejects. Spent usage survives Weapon discard, Mark refusal/Detained and remaining seats. Production legacy missing checkpoints fail closed; minimal Key-absent catalogs retain compatibility. This is trusted persistence consistency, not authentication.
+
+Initial source and physical Clues are checked before RNG. Trish multi-die guard uses the original active pool even at zero Clues with an available discount; one die remains legal. Norman/other unsupported abilities and possession boundaries remain. No other Mythos/encounter/condition caller, independent Other World free reroll or Key acquisition admission is enabled. Artifacts11/14, Mythos28/51, Cthulhu24/24/readiness unchanged.
+
+Spec/ledger docs/superpowers/{specs/2026-10-27-silver-key-arrests-design.md,plans/2026-10-27-silver-key-arrests.md}. Historical dirty index.ts/GameRoom.test.ts excluded: only exact own already-applied deltas under docs/superpowers/patches/2026-10-27-silver-key-arrests-*.patch. NEVER apply twice. Checks certify combined dirty workspace, not clean checkout lacking historical applied prerequisites.
+
+Verification: initial RED5/5 ->GREEN5/5; supplements7/7 and independent reviewer7/7, no material findings. Real old/new rooms4/4. Sequential lint/typecheck/build5/5, test8/8 (engine2984/content176/protocol25/server427), serial default/Norman/Spell Playwright7/4/2 pass.
