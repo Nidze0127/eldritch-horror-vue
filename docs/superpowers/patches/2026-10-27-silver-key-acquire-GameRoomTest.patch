@@ -1,0 +1,37 @@
+--- a/apps/server/test/GameRoom.test.ts
++++ b/apps/server/test/GameRoom.test.ts
+@@ -1 +1,3 @@
++import { prepareAcquireArtifactFixture } from "./silver-key-acquire-fixture.js";
++import { registerSilverKeyAcquireRoomTests } from "./SilverKeyAcquire.test.js";
+ import { registerSilverKeyGroupTests } from "./SilverKeyGroup.test.js";
+@@ -183,2 +185,3 @@
+   registerNormanAcquireRerollRoomTests(() => colyseus);
++  registerSilverKeyAcquireRoomTests(() => colyseus);
+   registerSpellCastingRoomTests(() => colyseus);
+@@ -1725,8 +1728,9 @@
+       assetIds: ["asset_lucky_cigarette_case", "asset_lucky_rabbits_foot", "asset_fine_clothes"] });
+-    internal.applyEngineState(state);
++    prepareAcquireArtifactFixture(state);
++    internal.applyEngineState(state);
++    (room as unknown as { createEngineContext(): ReturnType<typeof createDeterministicEngineContext> }).createEngineContext = () => createDeterministicEngineContext({ dice: [5, 1, 1, 1, 1], ids: Array.from({ length: 10 }, (_, i) => `case-${room.state.stateVersion}-${i}`) });
+     const initialMessage = host.waitForMessage(pendingDecisionMessageType);
+     sendCommand(room, host, { type: "ACQUIRE_ASSETS" }); await room.waitForMessage(commandMessageType); await initialMessage;
+-    const rolled = internal.toEngineState(); rolled.activeTest!.dice = [5, 1]; rolled.activeTest!.successes = 1;
+-    // Rebuild options from a genuine remaining reroll; the room owns the dice.
+-    const refresh = host.waitForMessage(pendingDecisionMessageType); internal.applyEngineState(rolled); await refresh;
++    const rolled = internal.toEngineState();
++    // Reach the desired dice through injected authoritative RNG, preserving the source tuple.
+     const bumpedMessage = host.waitForMessage(pendingDecisionMessageType);
+@@ -1852,2 +1856,3 @@
+     state.privateState.tokenPoolById[`held_clues:${state.players[0]!.id}`] = ["clue_london"];
++    prepareAcquireArtifactFixture(state);
+     internal.applyEngineState(state);
+@@ -1875,3 +1880,3 @@
+     // Isolate the next-round transition after the private test has ended.
+-    const ready = internal.toEngineState(); ready.activeTest = undefined; ready.pendingDecision = undefined;
++    const ready = internal.toEngineState(); ready.activeTest = undefined; ready.pendingDecision = undefined; delete ready.privateState.silverKeyAcquire;
+     ready.phase = "mythos"; ready.replacementWindow = true; ready.currentMythosCardId = undefined;
+@@ -1949,2 +1954,3 @@
+     state.privateState.tokenPoolById[`held_clues:${state.players[0]!.id}`] = ["clue_london"];
++    prepareAcquireArtifactFixture(state);
+     internal.applyEngineState(state);

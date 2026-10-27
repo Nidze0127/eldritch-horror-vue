@@ -1,3 +1,4 @@
+import { prepareAcquireArtifactFixture } from "./silver-key-acquire-fixture.js";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import type config from "../src/app.config.js";
@@ -28,6 +29,7 @@ export function registerDeliveryGainTests(getServer: () => ColyseusTestServer<ty
       state.privateState.deckOrderById.artifacts = baseGameArtifacts.filter(a=>a.id!=="artifact_grotesque_statue").map(a=>a.id); state.artifactDiscardIds=[];
       state.privateState.usedStatueIds=["artifact_grotesque_statue"];
       if(allItems) {
+        state.players[0]!.investigatorId="akachi_onyele";
         state.reserveAssetIds=[sanctuary,"asset_sanctuary","asset_private_care","asset_silver_twilight_ritual"];
         state.players[0]!.assetIds=baseGameAssets.filter(a=>a.traits.includes("item")).map(a=>a.id);
         state.players[0]!.artifactIds=baseGameArtifacts.filter(a=>a.traits.includes("item")).map(a=>a.id);
@@ -35,6 +37,7 @@ export function registerDeliveryGainTests(getServer: () => ColyseusTestServer<ty
         state.privateState.deckOrderById.artifacts=baseGameArtifacts.filter(a=>!state.players[0]!.artifactIds!.includes(a.id)).map(a=>a.id);
       }
       const givenAssets=[...state.players[0]!.assetIds], givenArtifacts=[...state.players[0]!.artifactIds!];
+      prepareAcquireArtifactFixture(state);
       internal.applyEngineState(state);
       async function send(command: GameCommand) { host.send(commandMessageType, { expectedStateVersion: room.state.stateVersion, command }); await room.waitForMessage(commandMessageType); await new Promise(resolve => setTimeout(resolve, 30)); }
       await send({ type: "ACQUIRE_ASSETS" }); assert.equal(lastError, undefined);

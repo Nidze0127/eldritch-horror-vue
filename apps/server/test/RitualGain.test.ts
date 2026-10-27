@@ -1,3 +1,4 @@
+import { prepareAcquireArtifactFixture } from "./silver-key-acquire-fixture.js";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import type config from "../src/app.config.js";
@@ -22,6 +23,7 @@ export function registerRitualGainTests(getServer: () => ColyseusTestServer<type
       state.players[0] = { ...state.players[0]!, investigatorId: "trish_scarborough", locationId: "arkham", health: 5, sanity: 7, maxHealth: 5, maxSanity: 7, clues: 0, assetIds: [], artifactIds: [] };
       state.reserveAssetIds = [ritual, "asset_whiskey", "asset_bandages", "asset_axe"]; state.assetDiscardIds = [];
       state.privateState.deckOrderById.assets = baseGameAssets.filter(a => !state.reserveAssetIds.includes(a.id)).map(a => a.id);
+      prepareAcquireArtifactFixture(state);
       internal.applyEngineState(state);
       async function send(command: GameCommand) { host.send(commandMessageType, { expectedStateVersion: room.state.stateVersion, command }); await room.waitForMessage(commandMessageType); await new Promise(resolve => setTimeout(resolve, 30)); }
       await send({ type: "ACQUIRE_ASSETS" }); assert.equal(lastError, undefined);

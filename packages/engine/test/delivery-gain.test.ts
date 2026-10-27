@@ -7,7 +7,7 @@ const delivery = "asset_delivery_service", statue = "artifact_grotesque_statue",
 const content: GameContent = {assets:baseGameAssets, artifacts:baseGameArtifacts, conditions:baseGameConditions, investigators:{akachi_onyele:{startingLocationId:"arkham",health:5,sanity:7,skills:{influence:3},startingAssetIds:[]}},map:{adjacentLocationIds:{},routes:[],locationTypes:{arkham:"city",rome:"city"}},mysteryIdsByAncientOne:{},mysteryTargetsById:{}};
 const context=()=>({...createDeterministicEngineContext({dice:[6,6,6],tokenIndexes:[0]}),createId:(()=>{let id=0;return()=>`delivery-${++id}`;})(),shuffle:<T>(ids:readonly T[])=>[...ids].reverse()});
 function fixture(items=["asset_whiskey","asset_bandages"], artifacts=[statue,ruby]) {
- const s=createLobby(["host","guest","third"]);s.phase="action";s.activePlayerId="host";s.actionsRemaining=2;s.ancientOneId="cthulhu";s.doom=12;
+ const s=createLobby(["host","guest","third"]);s.turnNumber=1;s.privateState.silverKey={schemaVersion:1,round:1};s.phase="action";s.activePlayerId="host";s.actionsRemaining=2;s.ancientOneId="cthulhu";s.doom=12;
  Object.assign(s.players[0]!,{investigatorId:"akachi_onyele",locationId:"arkham",health:5,maxHealth:5,sanity:7,maxSanity:7,assetIds:items,artifactIds:artifacts,conditionIds:["condition_debt_01"]});
  Object.assign(s.players[1]!,{investigatorId:"akachi_onyele",locationId:"rome",artifactIds:[]});s.players[2]!.defeated=true;
  s.reserveAssetIds=[delivery,"asset_sanctuary","asset_axe","asset_private_care"];

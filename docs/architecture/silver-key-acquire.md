@@ -1,0 +1,9 @@
+# Silver Key acquisition-test payment
+
+Acquire Assets is the first shared test-reroll consumer of the source-bound discount. The owner may explicitly select `silver-key-discount:<index>`, including with zero Clues. It reduces a nominal one-Clue payment to zero through the existing quote/consume capability; only ARTIFACT_CLUE_DISCOUNT_USED is emitted for payment. Paid Clue and Norman alternatives remain independent. Purchase strength uses the existing condition-aware success counter. The round discount is shared with Norman action, Nightmares, Statue and All For Nothing.
+
+A private consistency checkpoint binds the full original acquisition test and owner decision, Key definition/physical presence and absence/usage, payer holdings and Norman ledger. Initial production source and narrow applicable Trish checks run before RNG. Every continuation, including decline, validates the existing tuple before effects. Only a successful trusted transition reseals it; finishing the test retires it. GameRoom validates restored tuples before applying state. This is trusted persistence consistency, not authentication. Public projection omits the checkpoint and ledger.
+
+Scope decision: complete Acquire Assets first instead of opening all shared callers simultaneously; other contexts still require integration and their independent guards. No Key acquisition admission or Other World free reroll. Artifacts11/14, Mythos28/51, Cthulhu24/24 and readiness unchanged. Remaining: shared Spell/encounter/Tome/PuzzleBox/Mythos/condition test consumers, independent Other World reroll, co-possession and transport coverage before admission.
+
+Spec and execution: docs/superpowers/specs/2026-10-27-silver-key-acquire-design.md and docs/superpowers/plans/2026-10-27-silver-key-acquire.md. Historical dirty sources remain outside the commit; exact own applied patches are review artifacts, never reapply. Verification covers the combined workspace.

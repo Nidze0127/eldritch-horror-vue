@@ -1,3 +1,4 @@
+import { prepareAcquireArtifactFixture } from "./silver-key-acquire-fixture.js";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import type config from "../src/app.config.js";
@@ -24,6 +25,7 @@ export function registerSanctuaryGainTests(getServer: () => ColyseusTestServer<t
       state.privateState.deckOrderById.assets = baseGameAssets.filter(a => !state.reserveAssetIds.includes(a.id)).map(a => a.id);
       state.players[0]!.conditionIds = ["condition_debt_01"];
       for (const card of baseGameConditions) state.privateState.tokenPoolById[`condition:${card.kind}`] = baseGameConditions.filter(c => c.kind === card.kind && c.id !== "condition_debt_01").map(c=>c.id);
+      prepareAcquireArtifactFixture(state);
       internal.applyEngineState(state);
       async function send(command: GameCommand) { host.send(commandMessageType, { expectedStateVersion: room.state.stateVersion, command }); await room.waitForMessage(commandMessageType); await new Promise(resolve => setTimeout(resolve, 30)); }
       await send({ type: "ACQUIRE_ASSETS" }); assert.equal(lastError, undefined);

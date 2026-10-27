@@ -1,3 +1,4 @@
+import { prepareAcquireArtifactFixture } from "./silver-key-acquire-fixture.js";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import type config from "../src/app.config.js";
@@ -90,6 +91,7 @@ export function registerAgencyPurchaseGuardTests(
             baseGameConditions
               .filter((a) => a.kind === c.kind)
               .map((a) => a.id);
+        prepareAcquireArtifactFixture(s);
         internal.applyEngineState(s);
         async function send(command: GameCommand) {
           host.send(commandMessageType, {

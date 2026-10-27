@@ -1,3 +1,4 @@
+import { prepareAcquireArtifactFixture } from "./silver-key-acquire-fixture.js";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import type config from "../src/app.config.js";
@@ -23,6 +24,7 @@ export function registerCharterGainTests(getServer:()=>ColyseusTestServer<typeof
    s.privateState.deckOrderById.assets=baseGameAssets.filter(a=>!s.reserveAssetIds.includes(a.id)).map(a=>a.id);
    for(const c of baseGameConditions)s.privateState.tokenPoolById[`condition:${c.kind}`]=baseGameConditions.filter(a=>a.kind===c.kind&&a.id!=="condition_debt_01").map(a=>a.id);
    const clues=baseGameClues.map(c=>c.id);s.privateState.tokenPoolById[`held_clues:${owner.id}`]=clues.splice(0,3);s.privateState.tokenPoolById[`held_clues:${recipient.id}`]=clues.splice(0,1);s.privateState.tokenPoolById.clues=clues;
+   prepareAcquireArtifactFixture(s);
    internal.applyEngineState(s);
    async function send(command:GameCommand){host.send(commandMessageType,{expectedStateVersion:room.state.stateVersion,command});await room.waitForMessage(commandMessageType);await new Promise(r=>setTimeout(r,30));}
    await send({type:"ACQUIRE_ASSETS"});assert.equal(lastError,undefined);

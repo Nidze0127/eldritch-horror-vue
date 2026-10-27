@@ -1,0 +1,59 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -1,1 +1,2 @@
++import { keyAcquireSourcePresent, keyAcquireDicePool, keyAcquireTrishUnsupported, keyAcquireCheckpointValid, sealKeyAcquireResult } from "./silver-key-acquire.js";
+ import { silverKeyUsageIsValid, silverKeyId, silverKeyStateBinding } from "./silver-key.js";
+@@ -52,2 +53,3 @@
+ export * from "./norman-clue-substitution.js";
++export { keyAcquireCheckpointValid } from "./silver-key-acquire.js";
+ export * from "./spell-casting.js";
+@@ -185,2 +187,3 @@
+   silverKey?: import("./silver-key.js").PrivateSilverKeyUsage;
++  silverKeyAcquire?: string;
+   boardCombat?: BoardCombatCheckpoint;
+@@ -3253,2 +3256,8 @@
+   const optionLabels: Record<string, string> = Object.fromEntries(optionIds.map((id, index) => [id, `Spend 1 Clue: reroll die ${index + 1}`]));
++  if (test.continuation === "acquire_assets" && quoteCluePayment(state, player.id, 1, "silver-key", content)) {
++    test.dice.forEach((_, index) => {
++      const id = `silver-key-discount:${index}`;
++      optionIds.push(id); optionLabels[id] = `Use Silver Key discount (0 Clues): reroll die ${index + 1}`;
++    });
++  }
+   if (canUseNormanTestReroll(state, player.id)) {
+@@ -3556,2 +3565,3 @@
+     && (command.type !== "RESOLVE_DECISION" || !state.privateState.lightningAction || state.pendingDecision?.continuation !== "lightning_damage_prevention")) return failure("ARTIFACT_UNAVAILABLE", "Finish the original Lightning Gun action first.");
++  if (!keyAcquireCheckpointValid(state, content)) return failure("CLUE_CONTENT_MISSING", "The original Silver Key acquisition source changed.");
+   if (!glassBindingIsValid(state, content)) return failure("SPELL_CAST_INVALID", "The original Glass source changed.");
+@@ -3559,3 +3569,3 @@
+   if (!validAmbushResume(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The original ambush source or checkpoint changed.");
+-  return sealGlassResult(sealGateBoxResult(sealAmbushResult(executeCommandUnsealed(state, actorPlayerId, command, content, context), content), content), content);
++  return sealKeyAcquireResult(sealGlassResult(sealGateBoxResult(sealAmbushResult(executeCommandUnsealed(state, actorPlayerId, command, content, context), content), content), content), content);
+ }
+@@ -3690,3 +3700,3 @@
+   }
+-  if (context && state.players.some(player => player.id === actorPlayerId && player.investigatorId === "norman_withers")
++  if (context && (keyAcquireSourcePresent(state, content) || state.players.some(player => player.id === actorPlayerId && player.investigatorId === "norman_withers"))
+     && (command.type === "ACQUIRE_ASSETS" || command.type === "RESOLVE_DECISION" && state.activeTest?.continuation === "acquire_assets")) {
+@@ -4603,2 +4613,3 @@
+       if (selectedDie) {
++        const keyPayment = selectedDie.startsWith("silver-key-discount:");
+         const normanPayment = selectedDie.startsWith("norman-sanity:");
+@@ -4606,5 +4617,9 @@
+         const assetChoice = increment || selectedDie.startsWith("asset-reroll:") ? selectedDie.split(":") : undefined;
+-        const dieIndex = Number(assetChoice ? assetChoice[2] : selectedDie.slice(normanPayment ? "norman-sanity:".length : "die-".length));
++        const dieIndex = Number(assetChoice ? assetChoice[2] : selectedDie.slice(keyPayment ? "silver-key-discount:".length : normanPayment ? "norman-sanity:".length : "die-".length));
+         if (!Number.isInteger(dieIndex) || dieIndex < 0 || dieIndex >= activeTest.dice.length) return failure("INVALID_DECISION_SELECTION", "That test die is unavailable.");
+-        if (normanPayment) {
++        if (keyPayment) {
++          const payment = activeTest.continuation === "acquire_assets" && quoteCluePayment(next, actorPlayerId, 1, "silver-key", content);
++          if (!payment || !consumeCluePayment(next, payment, content)) return failure("CLUE_CONTENT_MISSING", "The Silver Key reroll payment is unavailable.");
++          events.push({ type: "ARTIFACT_CLUE_DISCOUNT_USED", playerId: actorPlayerId, artifactId: silverKeyId, nominalClues: 1, cluesSpent: 0 });
++        } else if (normanPayment) {
+           if (!spendNormanTestReroll(next, actorPlayerId)) return failure("INVALID_DECISION_SELECTION", "Norman's Sanity payment is unavailable.");
+@@ -5286,2 +5301,6 @@
+     if (!context) return failure("RANDOM_INPUT_REQUIRED", "Acquire Assets requires deterministic dice and ID input.");
++    if (keyAcquireSourcePresent(next, content)) {
++      if (!silverKeyStateBinding(next, content)) return failure("CLUE_CONTENT_MISSING", "Invalid Silver Key source or round usage.");
++      if (keyAcquireTrishUnsupported(next, actorPlayerId, keyAcquireDicePool(next, actorPlayerId, content), content)) return failure("ENCOUNTER_UNSUPPORTED", "Trish's applicable Clue reroll interaction is not executable yet.");
++    }
+     if (normanAcquireInteractionUnsupported(next, actorPlayerId)) return failure("ENCOUNTER_UNSUPPORTED", "Trish's applicable Clue reroll interaction is not executable yet.");
