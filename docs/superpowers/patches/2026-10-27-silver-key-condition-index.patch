@@ -1,0 +1,25 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -0,0 +1 @@
++import { keyConditionSourceValid, keyConditionCheckpointValid, sealKeyConditionResult } from "./silver-key-condition.js";
+@@ -59,0 +61 @@
++export { keyConditionCheckpointValid } from "./silver-key-condition.js";
+@@ -204,0 +207 @@
++  silverKeyCondition?: string;
+@@ -3278 +3281 @@
+-  if ((test.continuation === "acquire_assets" || test.continuation === "spell_cast" || test.continuation === "artifact_action" || test.continuation === "rest_asset" || test.continuation === "mythos_buying_information" || test.continuation === "mythos_arrests" || test.continuation === "mythos_patrolling") && quoteCluePayment(state, player.id, 1, "silver-key", content)) {
++  if ((test.continuation === "acquire_assets" || test.continuation === "spell_cast" || test.continuation === "artifact_action" || test.continuation === "rest_asset" || test.continuation === "mythos_buying_information" || test.continuation === "mythos_arrests" || test.continuation === "mythos_patrolling" || test.continuation === "condition_action") && quoteCluePayment(state, player.id, 1, "silver-key", content)) {
+@@ -3317,0 +3321 @@
++    ...(test.continuation === "condition_action" ? { testContext: "condition_action" as const } : {}),
+@@ -3593,0 +3598 @@
++  if (!keyConditionCheckpointValid(state, content)) return failure("CONDITION_ACTION_INVALID", "The original Silver Key Condition action source changed.");
+@@ -3604 +3609 @@
+-  return sealKeyPatrollingResult(sealKeyArrestsResult(sealKeyInformationResult(sealKeyRestResult(sealKeyTomeResult(sealKeySpellResult(sealKeyAcquireResult(sealGlassResult(sealGateBoxResult(sealAmbushResult(executeCommandUnsealed(state, actorPlayerId, command, content, context), content), content), content), content), content), content), content), content), content), content);
++  return sealKeyConditionResult(sealKeyPatrollingResult(sealKeyArrestsResult(sealKeyInformationResult(sealKeyRestResult(sealKeyTomeResult(sealKeySpellResult(sealKeyAcquireResult(sealGlassResult(sealGateBoxResult(sealAmbushResult(executeCommandUnsealed(state, actorPlayerId, command, content, context), content), content), content), content), content), content), content), content), content), content), content);
+@@ -3851,0 +3857 @@
++      ...(state.privateState.silverKeyCondition ? { silverKeyCondition: state.privateState.silverKeyCondition } : {}),
+@@ -4659 +4665 @@
+-          const payment = (activeTest.continuation === "acquire_assets" || activeTest.continuation === "spell_cast" || activeTest.continuation === "artifact_action" || activeTest.continuation === "rest_asset" || activeTest.continuation === "mythos_buying_information" || activeTest.continuation === "mythos_arrests" || activeTest.continuation === "mythos_patrolling") && quoteCluePayment(next, actorPlayerId, 1, "silver-key", content);
++          const payment = (activeTest.continuation === "acquire_assets" || activeTest.continuation === "spell_cast" || activeTest.continuation === "artifact_action" || activeTest.continuation === "rest_asset" || activeTest.continuation === "mythos_buying_information" || activeTest.continuation === "mythos_arrests" || activeTest.continuation === "mythos_patrolling" || activeTest.continuation === "condition_action") && quoteCluePayment(next, actorPlayerId, 1, "silver-key", content);
+@@ -5222,0 +5229 @@
++    if (!keyConditionSourceValid(next, actorPlayerId, conditionId, content)) return failure("CONDITION_ACTION_INVALID", "The original Condition action or Silver Key source is invalid.");

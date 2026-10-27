@@ -1,0 +1,24 @@
+# Silver Key Condition action plan
+
+Spec: `docs/superpowers/specs/2026-10-27-silver-key-condition-design.md`. Self-review/approval complete; inline execution, no worktree.
+
+1. Add failing engine tests for free actor-owned payment helping Debt/own Detained, spent/paid/decline, source and owner tampering, missing checkpoint, Trish/definition validation before RNG, thresholds and no replay. Run package-local Vitest; expected behavioral RED.
+2. Add `keyConditionCheckpointValid(state, content): boolean`, `sealKeyConditionResult(result, content): CommandResult` and initial validation in `silver-key-condition.ts`. Integrate private clone, export, command guard/seal and room restoration; enable only condition_action quote/consume. Run new and neighboring suites GREEN.
+3. Add real room tests using canonical production supply with initial-only fixture preparation; owner/peer/reconnect and forged snapshot rejection. Never repair restores.
+4. One clean-context final reviewer. Fix substantial findings with reproduced RED/GREEN. Sequential lint, typecheck, test, build then default/Norman/Spell Playwright; no parallel Nuxt. Review exact own patches and reverse-check. Scoped commit, memory and next candidate.
+
+## Execution ledger
+
+- Preflight: predecessor idle/completed 74bd4b2, memory finalized; preserved dirty index/GameRoomTest/lightning doc and untracked scratch. Actual Condition fronts viewed. Installed versions inspected. Baselines saved under `.superpowers/silver-key-condition/`. No packages added.
+
+- TDD: initial6/6 behavioral RED (absent zero-Clue checkpoint/discount; invalid source consumed RNG), then6/6 GREEN. Supplemental existing-boundary cases9/9; neighboring focused30/30. Real two-peer tests2/2 after sandbox fetch-failed -> permitted loopback; owner-only actual disconnect/reconnect, wrong peer rejection, source mutation rejection and exactly-once original Condition return. Source actor versus local target checked independently.
+- Private decision classification `testContext: condition_action` added to strict PendingDecision schema. This preserves existing generic test_reroll flow and independently detects missing test/checkpoint; no physical Condition ID exposed. No new client intent.
+- Sole fresh-context reviewer /root/review_key_condition visually inspected scans and reviewed exact baseline deltas. One P2: missing explicit physical Clue validation before initial RNG. Reproduced review regression RED1/10 (action accepted corrupt Clue supply), added existing artifactCluesAreValid to source validator; GREEN10/10 and focused34/34. Cases cover missing/duplicate/count mismatch at free and paid availability. No second review. Reviewer focused command produced no verified result; do not count it.
+- Initial full pre-review-fix checks passed lint5/typecheck5/test8 (server431); superseded by final post-fix sequence below. No unrelated fixtures or runtime changes needed.
+- Exact own dirty-file patches use zero context and require --unidiff-zero for reverse --check. They are already applied, depend on historical dirty prerequisites and must NEVER be applied twice. Full sources remain outside commit.
+
+- Final post-fix sequential checks: lint5/5(3cached), typecheck5/5(3cached), permitted test8/8(5cached; engine3002 fresh, content176/protocol25 cached, server431 fresh23s), build5/5(3cached). All exit0. Logs `.superpowers/silver-key-condition/verified-*.log`. No configuration/dependency/timeout changes. Serial browser configs pending.
+- Both own already-applied patches reverse-check with `git apply --reverse --check --unidiff-zero`. Foreign Lightning dependency doc SHA2565172A96B17704E9E0710C2C8D5CB2D292DE9D74D1FE3E7A5017200A6C4811C57 unchanged; all foreign scratch/docs preserved. Own combined index SHA256E50C473F49CE5973267DE9FAEE122EEBA245F3F3E67A36F52C104C559807DF02; GameRoomTestF407196C91E1BC71CC70312556C6062E4AE649C114AB8271077819E9E1F9C808. No full dirty original will be staged.
+
+- Final serial fresh-server CI=1 permitted Playwright: default7/7(30.1s), Norman4/4(23.8s), Spell2/2(20.9s), all exit0. No Nuxt overlap. Full runtime unchanged after final checks. All four plan tasks complete. Final staged12-file scope/whitespace and both patch reverse checks reviewed; no remaining findings, rulings or deferred minors. Keep branch/local scoped commit as authorized; no PR/push/merge/publication/worktree/schedule change. Twenty-minute cadence retained.
+- Next candidate: remaining shared encounter test payments. Before design, inspect current ordinary Location/Research and ambush initial no-Clue checkpoint creation, queue progression, trusted Item discard and restored source binding to choose a complete bounded consumer. Existing condition_reckoning and independent OtherWorld reroll/co-possession/transport remain separate obligations; acquisition stays closed. Do not repeat completed action/Mythos/Statue consumers or earlier audits. Historical patches already applied.
