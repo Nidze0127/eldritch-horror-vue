@@ -1,0 +1,52 @@
+--- a/apps/server/test/GameRoom.test.ts
++++ b/apps/server/test/GameRoom.test.ts
+@@ -1 +1,3 @@
++import { prepareTomeFixture } from "./silver-key-tome-fixture.js";
++import { registerSilverKeyTomeRoomTests } from "./SilverKeyTome.test.js";
+ import { registerSilverKeySpellRoomTests } from "./SilverKeySpell.test.js";
+@@ -188,2 +190,3 @@
+   registerSilverKeySpellRoomTests(() => colyseus);
++  registerSilverKeyTomeRoomTests(() => colyseus);
+   registerSpellCastingRoomTests(() => colyseus);
+@@ -1498,2 +1501,3 @@
+       state.privateState.tokenPoolById[`held_clues:${state.players[0]!.id}`] = [];
++      prepareTomeFixture(room, state, [4, 1, 1, 1]);
+       internal.applyEngineState(state);
+@@ -1504,7 +1508,3 @@
+       assert.equal(rolled.activeTest?.dicePool, 4); // Printed Akachi Lore 3 + local Urban Guide 1, not Spell-only Manuscripts.
+-      rolled.activeTest!.dice = [4, 1, 1, 1]; rolled.activeTest!.successes = 0;
+-      // Keep the trusted deterministic checkpoint's offered modifier in sync with its edited die.
+       const modifier = "asset-increment:asset_lucky_cigarette_case:0";
+-      if (!rolled.pendingDecision!.optionIds.includes(modifier)) rolled.pendingDecision!.optionIds.push(modifier);
+-      rolled.pendingDecision!.optionLabels = { ...rolled.pendingDecision!.optionLabels, [modifier]: "Lucky Cigarette Case: add 1 to die 1 (4 → 5; no Clue)" };
+       const refreshed = host.waitForMessage(pendingDecisionMessageType);
+@@ -1552,2 +1552,3 @@
+       state.privateState.tokenPoolById[`held_clues:${state.players[0]!.id}`] = [state.privateState.tokenPoolById.clues.shift()!];
++      prepareTomeFixture(room, state);
+       internal.applyEngineState(state);
+@@ -1557,3 +1558,2 @@
+       const rolled = internal.toEngineState(); assert.equal(rolled.activeTest?.sourceArtifactId, source);
+-      rolled.activeTest!.dice = rolled.activeTest!.dice.map(() => 6); rolled.activeTest!.successes = rolled.activeTest!.dice.length;
+       const refresh = host.waitForMessage(pendingDecisionMessageType);
+@@ -1580,3 +1580,4 @@
+       assert.equal(after.pendingDecision, undefined); assert.equal(after.activeTest, undefined);
+-      assert.deepEqual(after.privateState, checkpoint.privateState);
++      const { silverKeyTome: _checkpoint, ...privateBefore } = checkpoint.privateState;
++      assert.deepEqual(after.privateState, privateBefore);
+     });
+@@ -1598,2 +1599,3 @@
+       state.privateState.tokenPoolById[`held_clues:${state.players[0]!.id}`] = [state.privateState.tokenPoolById.clues.shift()!];
++      prepareTomeFixture(room, state);
+       internal.applyEngineState(state);
+@@ -1603,3 +1605,2 @@
+       const rolled = internal.toEngineState(); assert.equal(rolled.activeTest?.sourceArtifactId, source);
+-      rolled.activeTest!.dice = rolled.activeTest!.dice.map(() => 6); rolled.activeTest!.successes = rolled.activeTest!.dice.length;
+       const refreshedTest = host.waitForMessage(pendingDecisionMessageType);
+@@ -2200,2 +2201,3 @@
+     state.monsters = [{ id: "artifact-target", monsterId: "monster_elder_thing", locationId: "arkham", damage: 0 }];
++    prepareTomeFixture(room, state);
+     internal.applyEngineState(state);
+@@ -2207,3 +2209,2 @@
+     assert.equal(paused.activeTest?.sourceArtifactId, "artifact_ttka_halot");
+-    paused.activeTest!.dice = paused.activeTest!.dice.map(() => 6); paused.activeTest!.successes = paused.activeTest!.dice.length;
+     const refresh = host.waitForMessage(pendingDecisionMessageType);

@@ -12,6 +12,7 @@ const content: GameContent = {
 };
 function fixture(): GameState {
   const state = createLobby(["host", "guest"]);
+  state.turnNumber = 1; state.privateState.silverKey = { schemaVersion: 1, round: 1 };
   state.phase = "action"; state.activePlayerId = state.leadInvestigatorId = "host"; state.actionsRemaining = 2;
   Object.assign(state.players[0]!, { investigatorId: "akachi_onyele", locationId: "arkham", health: 5, sanity: 7, artifactIds: [tome] });
   state.privateState.deckOrderById.artifacts = baseGameArtifacts.filter(card => card.id !== tome).map(card => card.id);

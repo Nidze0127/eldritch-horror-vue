@@ -15,6 +15,7 @@ const content: GameContent = {
 };
 function fixture(): GameState {
   const state = createLobby(["host", "guest"]);
+  state.turnNumber = 1; state.privateState.silverKey = { schemaVersion: 1, round: 1 };
   state.phase = "action"; state.activePlayerId = state.leadInvestigatorId = "host"; state.actionsRemaining = 2;
   Object.assign(state.players[0]!, { investigatorId: "akachi_onyele", locationId: "arkham", health: 5, sanity: 7, artifactIds: [tome] });
   state.privateState.deckOrderById.artifacts = baseGameArtifacts.filter(card => card.id !== tome).map(card => card.id);
@@ -41,7 +42,8 @@ describe("De Vermis Mysteriis", () => {
     expect(after.actionsRemaining).toBe(1); expect(after.usedArtifactActionIds).toEqual([tome]);
     expect(after.stateVersion).toBe(pending.stateVersion + 1); expect(after.pendingDecision).toBeUndefined();
     expect(result.ok && result.events).toContainEqual({ type: "SKILL_IMPROVED", playerId: "host", skill, improvement: 1 });
-    expect(after.privateState).toEqual(pending.privateState);
+    const { silverKeyTome: _checkpoint, ...privateBefore } = pending.privateState;
+    expect(after.privateState).toEqual(privateBefore);
     expect(executeCommand(after, "host", { type: "RESOLVE_DECISION", decisionId: pending.pendingDecision!.id, selectedOptionIds: [`vermis:${skill}:1`] }, content).ok).toBe(false);
   });
   it.each(["decline", "failed", "sanity"])("completes %s without paying or improving", variant => {
@@ -93,7 +95,7 @@ describe("De Vermis Mysteriis", () => {
   });
   it("revalidates Sanity and Lily's eligibility without consuming the pending choice", () => {
     const pending = begin(); pending.players[0]!.sanity = 1;
-    expect(resolve(pending).ok).toBe(false); expect(unwrap(resolve(pending, ["vermis:skip"])).players[0]?.sanity).toBe(1);
+    expect(resolve(pending).ok).toBe(false); expect(resolve(pending, ["vermis:skip"]).ok).toBe(false);
     const state = fixture(); state.players[0]!.investigatorId = "lily_chen";
     const lily = begin(state); lily.players[0]!.investigatorId = "akachi_onyele";
     expect(resolve(lily, ["vermis:lore:2"]).ok).toBe(false);

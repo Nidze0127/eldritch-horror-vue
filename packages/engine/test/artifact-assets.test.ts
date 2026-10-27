@@ -14,7 +14,8 @@ const content: GameContent = {
   mysteryIdsByAncientOne: {}, mysteryTargetsById: {},
 };
 function fixture(tome: typeof tomes[number] = tomes[1], assets: string[] = []): GameState {
-  const state = createLobby(["host", "guest"]); state.phase = "action";
+  const state = createLobby(["host", "guest"]);
+  state.turnNumber = 1; state.privateState.silverKey = { schemaVersion: 1, round: 1 }; state.phase = "action";
   state.activePlayerId = state.leadInvestigatorId = "host"; state.actionsRemaining = 2;
   Object.assign(state.players[0]!, { investigatorId: "akachi_onyele", health: 5, sanity: 7, locationId: "arkham", artifactIds: [tome], assetIds: assets });
   Object.assign(state.players[1]!, { investigatorId: "akachi_onyele", health: 5, sanity: 7, locationId: "arkham" });

@@ -14,6 +14,7 @@ const content: GameContent = {
 };
 function fixture(): GameState {
   const state = createLobby(["host", "guest"]);
+  state.turnNumber = 1; state.privateState.silverKey = { schemaVersion: 1, round: 1 };
   state.phase = "action"; state.activePlayerId = state.leadInvestigatorId = "host"; state.actionsRemaining = 2;
   Object.assign(state.players[0]!, { investigatorId: "akachi_onyele", locationId: "arkham", health: 5, sanity: 7, artifactIds: [tome] });
   state.privateState.deckOrderById.artifacts = baseGameArtifacts.filter(card => card.id !== tome).map(card => card.id);
@@ -46,10 +47,10 @@ describe("Cultes des Goules", () => {
     expect(JSON.stringify(projectPublicState(after))).not.toContain("clue_london");
     expect(executeCommand(after, "host", { type: "RESOLVE_DECISION", decisionId: pending.pendingDecision!.id, selectedOptionIds: ["cultes:accept"] }, content, context()).ok).toBe(false);
   });
-  it("declines without spending, even if supply is unavailable", () => {
+  it("rejects a removed physical supply even on decline", () => {
     const pending = begin(); delete pending.privateState.tokenPoolById.clues;
-    const after = unwrap(resolve(pending, ["cultes:skip"]));
-    expect(after.players[0]).toMatchObject({ sanity: 7, clues: 0 }); expect(after.actionsRemaining).toBe(1);
+    const snapshot = structuredClone(pending);
+    expect(resolve(pending, ["cultes:skip"]).ok).toBe(false); expect(pending).toEqual(snapshot);
   });
   it.each(["failed", "last-sanity"])("finishes %s without reward or optional choice", variant => {
     const state = fixture(); if (variant === "last-sanity") state.players[0]!.sanity = 1;
@@ -58,19 +59,19 @@ describe("Cultes des Goules", () => {
     expect(after.players[0]?.sanity).toBe(state.players[0]?.sanity); expect(after.players[0]?.clues).toBe(0);
   });
   it.each([0, 1])("gains only available supply (%s) without inventing tokens", available => {
-    const pending = begin();
-    pending.privateState.tokenPoolById["held_clues:guest"] = pending.privateState.tokenPoolById.clues!.splice(available);
-    pending.players[1]!.clues = 3 - available;
-    const after = unwrap(resolve(pending));
+    const initial = fixture();
+    initial.privateState.tokenPoolById["held_clues:guest"] = initial.privateState.tokenPoolById.clues!.splice(available);
+    initial.players[1]!.clues = 3 - available;
+    const after = unwrap(resolve(begin(initial)));
     expect(after.players[0]).toMatchObject({ clues: available, sanity: 6 });
     expect(after.privateState.tokenPoolById.clues).toEqual([]);
   });
   it("recycles discards and leaves board Clues untouched", () => {
-    const pending = begin(); pending.boardClues = [{ id: "marker", locationId: "arkham" }];
-    pending.privateState.tokenPoolById.clues = [];
-    pending.privateState.tokenPoolById.clue_discard = ["clue_london", "clue_rome"];
-    pending.privateState.tokenPoolById["board_clue:marker"] = ["clue_arkham"];
-    const after = unwrap(resolve(pending));
+    const initial = fixture(); initial.boardClues = [{ id: "marker", locationId: "arkham" }];
+    initial.privateState.tokenPoolById.clues = [];
+    initial.privateState.tokenPoolById.clue_discard = ["clue_london", "clue_rome"];
+    initial.privateState.tokenPoolById["board_clue:marker"] = ["clue_arkham"];
+    const pending = begin(initial), after = unwrap(resolve(pending));
     expect(after.players[0]?.clues).toBe(2); expect(after.boardClues).toEqual(pending.boardClues);
     expect(after.privateState.tokenPoolById["board_clue:marker"]).toEqual(["clue_arkham"]);
     expect(after.privateState.tokenPoolById.clue_discard).toEqual([]);

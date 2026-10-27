@@ -252,12 +252,13 @@ it.each([false, true])("Puzzle Box acquires complete Sword (recycle=%s)", recycl
 });
 it.each([false, true])("Tome validates physical Sword at entry and restoration=%s", restored => {
   const s = fixture(); s.phase = "action"; s.actionsRemaining = 2;
+  s.privateState.tokenPoolById.clues = [];
   const tome = "artifact_de_vermis_mysteriis"; s.players[0]!.artifactIds!.push(tome);
   s.privateState.deckOrderById.artifacts = s.privateState.deckOrderById.artifacts!.filter(id => id !== tome);
   const command = { type: "USE_ARTIFACT_ACTION" as const, artifactId: tome };
-  const after = restored ? accept(executeCommand(s, "host", command, rules, rng)) : s;
+  const after = restored ? accept(executeCommand(s, "host", command, { ...rules, clues: [] }, rng)) : s;
   after.artifactDiscardIds = [sword];
-  expect(executeCommand(after, "host", restored ? { type: "RESOLVE_DECISION", decisionId: after.pendingDecision!.id, selectedOptionIds: ["vermis:lore:1"] } : command, rules, rng).ok).toBe(false);
+  expect(executeCommand(after, "host", restored ? { type: "RESOLVE_DECISION", decisionId: after.pendingDecision!.id, selectedOptionIds: ["vermis:lore:1"] } : command, { ...rules, clues: [] }, rng).ok).toBe(false);
 });
 it("handles no Horror and prior board damage without changing Item stacking", () => {
   const c = structuredClone(rules); c.monsters = [{ id: "simple", type: "normal", horrorCheck: null, damageCheck: { modifier: 0, damage: 0 }, toughness: { base: 8, perInvestigator: 0 } }];
@@ -281,9 +282,10 @@ it("does not recover or change holdings for unavailable named Sword search", () 
   expect(after.players[0]!.artifactIds).toEqual([]); expect(after.players[0]!.sanity).toBe(4); expect(shuffles).toBe(1);
 });
 it("does not add combat bonuses to a supported Tome Lore test", () => {
-  const s = fixture(); s.phase = "action"; s.actionsRemaining = 2; const tome = "artifact_de_vermis_mysteriis";
+  const s = fixture(); s.phase = "action"; s.actionsRemaining = 2;
+  s.privateState.tokenPoolById.clues = []; const tome = "artifact_de_vermis_mysteriis";
   s.players[0]!.artifactIds!.push(tome); s.privateState.deckOrderById.artifacts = s.privateState.deckOrderById.artifacts!.filter(id => id !== tome);
-  let rolls = 0; const after = accept(executeCommand(s, "host", { type: "USE_ARTIFACT_ACTION", artifactId: tome }, rules, { ...rng, rollDie: () => { rolls++; return 6; } }));
+  let rolls = 0; const after = accept(executeCommand(s, "host", { type: "USE_ARTIFACT_ACTION", artifactId: tome }, { ...rules, clues: [] }, { ...rng, rollDie: () => { rolls++; return 6; } }));
   expect(rolls).toBe(3); expect(after.players[0]!.sanity).toBe(4); expect(after.pendingDecision).toBeDefined();
 });
 
