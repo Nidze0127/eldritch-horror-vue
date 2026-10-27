@@ -26,7 +26,7 @@ export type LocationEncounterEffect =
 
 export type LocationEncounterInstruction =
   /** Server-created checkpoint, never accepted by the printed-content parser. */
-  | { kind: "damage_reaction"; healthLoss: number; sanityLoss: number; declinedPlayerIds: string[]; declinedAssetIds?: string[] }
+  | { kind: "damage_reaction"; healthLoss: number; sanityLoss: number; declinedPlayerIds: string[]; declinedAssetIds?: string[]; offered?: import("./mythos-prevention.js").MythosLossCheckpoint["offered"] }
   | { kind: "ambush"; monsterId: "monster_deep_one" | "monster_star_spawn" | "monster_cultist"; defeated: LocationEncounterInstruction; notDefeated: LocationEncounterInstruction }
   | { kind: "ambush_result"; monsterId: "monster_deep_one" | "monster_star_spawn" | "monster_cultist"; damage: number; toughness: number; defeated: LocationEncounterInstruction; notDefeated: LocationEncounterInstruction }
   | { kind: "effects"; effects: LocationEncounterEffect[]; paidCost?: true }

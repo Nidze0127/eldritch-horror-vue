@@ -253,6 +253,7 @@ function advanceNightmaresImpl(
         return fail("Nightmares prevention source is inconsistent.");
       if (sources[0]) {
         next.pendingDecision = offerMythosPrevention(
+          next,
           loss,
           sources[0],
           content,

@@ -15,6 +15,7 @@ export function registerStatueAbilityTests(getServer: () => ColyseusTestServer<t
       const state = internal.toEngineState(), hostId = state.players[0]!.id, guestId = state.players[1]!.id;
       const statue = "artifact_grotesque_statue";
       state.privateState.spells = createSpellInventory(baseGameSpells, state.players.map(player => player.id), createDeterministicEngineContext({ shuffleIndexes: Array<number>(19).fill(0) }));
+      state.turnNumber = 1; state.privateState.silverKey = { schemaVersion: 1, round: 1 };
       state.phase = "encounter"; state.leadInvestigatorId = state.activePlayerId = hostId; state.ancientOneId = "azathoth"; state.doom = 8;
       state.monsters = [{id:"night1",monsterId:"monster_nightgaunt",locationId:"arkham",damage:0}]; state.monsterLocationIds=["arkham"]; state.privateState.tokenPoolById.monsters=[];
       state.privateState.deckOrderById.artifacts = baseGameArtifacts.filter(card => card.id !== statue).map(card => card.id);

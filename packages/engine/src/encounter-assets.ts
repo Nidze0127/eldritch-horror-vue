@@ -7,6 +7,8 @@ import { pallidMaskId, hasUniquePallidMask } from "./pallid-mask.js";
 import { artifactCluesAreValid, canUseStatue, hasStatueDefinition, uniqueStatue, statueId } from "./statue.js";
 import type { GameContent, GameState, EnginePlayer } from "./index.js";
 import type { LocationEncounterInstruction } from "./encounter-instructions.js";
+import { quoteCluePayment } from "./clue-payment.js";
+import { silverKeyId, silverKeyStateBinding } from "./silver-key.js";
 
 /** Urban Guide is an Ally aura, not an Item bonus. Callers explicitly opt into non-combat scope. */
 export function nonCombatEncounterAuraBonus(state: GameState, player: EnginePlayer, content: GameContent): number {
@@ -36,11 +38,17 @@ export function physicalAssetIsUnique(state: GameState, id: string): boolean {
 }
 
 export type PreventionSource = { kind?: "asset"; playerId: string; assetId: string; amount: number; resource: "health" | "sanity" }
-  | { kind: "statue"; playerId: string; artifactId: string; amount: number; resource: "sanity" };
+  | { kind: "statue"; playerId: string; artifactId: string; amount: number; resource: "sanity"; paymentModes?: ("clues" | "silver-key")[] };
 export const preventionId = (source: PreventionSource): string => source.kind === "statue" ? source.artifactId : source.assetId;
 export function preventionSourceIsValid(state: GameState, source: PreventionSource, content: GameContent): boolean {
   const owner = state.players.find(player => player.id === source.playerId);
-  return source.kind === "statue" ? !!owner && canUseStatue(state, owner, content) : physicalAssetIsUnique(state, source.assetId);
+  if (source.kind !== "statue") return physicalAssetIsUnique(state, source.assetId);
+  const keyPresent = content.artifacts?.some(card => card.id === silverKeyId) || artifactPhysicalIds(state).includes(silverKeyId);
+  return !!owner && canUseStatue(state, owner, content) && (!keyPresent || !!silverKeyStateBinding(state, content))
+    && JSON.stringify(source.paymentModes ?? ["clues"]) === JSON.stringify(statuePaymentModes(state, owner.id, content));
+}
+function statuePaymentModes(state: GameState, playerId: string, content: GameContent): ("clues" | "silver-key")[] {
+  return (["clues", "silver-key"] as const).filter(mode => !!quoteCluePayment(state, playerId, 1, mode, content));
 }
 export function encounterDamagePreventions(state: GameState, recipient: EnginePlayer, content: GameContent): PreventionSource[] {
   const assets: PreventionSource[] = state.players.filter(holder => !holder.defeated && !holder.eliminated && recipient.locationId && holder.locationId === recipient.locationId)
@@ -51,7 +59,10 @@ export function encounterDamagePreventions(state: GameState, recipient: EnginePl
         ? [{ kind: "asset" as const, playerId: holder.id, assetId, amount: effect.amount, resource: effect.type === "discard_prevent_health_loss" ? "health" as const : "sanity" as const }] : []);
     }));
   return [...assets, ...(recipient.artifactIds?.includes(statueId) && !state.privateState.usedStatueIds?.includes(statueId)
-    && (recipient.clues > 0 || !artifactCluesAreValid(state, content) || !uniqueStatue(state, recipient, content)) ? [{ kind: "statue" as const, playerId: recipient.id, artifactId: statueId, amount: Number.MAX_SAFE_INTEGER, resource: "sanity" as const }] : [])];
+    && (recipient.clues > 0 || !!quoteCluePayment(state, recipient.id, 1, "silver-key", content)
+      || recipient.artifactIds.includes(silverKeyId) && !silverKeyStateBinding(state, content) || !artifactCluesAreValid(state, content) || !uniqueStatue(state, recipient, content))
+    ? [{ kind: "statue" as const, playerId: recipient.id, artifactId: statueId, amount: Number.MAX_SAFE_INTEGER, resource: "sanity" as const,
+      paymentModes: statuePaymentModes(state, recipient.id, content) }] : [])];
 }
 
 export function encounterItemAssetIds(player: EnginePlayer, content: GameContent): string[] {

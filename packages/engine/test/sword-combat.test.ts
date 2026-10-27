@@ -8,7 +8,7 @@ const empty = { kind: "effects", effects: [] };
 const rules: GameContent = { ...spellContent, assets: [], artifacts: baseGameArtifacts, monsters: baseGameMonsters,
   locationEncounters: [{ id: "encounter_general_01", deck: "general", sections: { city: { kind: "ambush", monsterId: "monster_deep_one", defeated: empty, notDefeated: empty } } }] };
 function fixture(): GameState {
-  const s = spellState(); s.phase = "encounter"; s.players[0]!.artifactIds = [sword]; s.players[0]!.sanity = 4;
+  const s = spellState(); s.turnNumber = 1; s.privateState.silverKey = { schemaVersion: 1, round: 1 }; s.phase = "encounter"; s.players[0]!.artifactIds = [sword]; s.players[0]!.sanity = 4;
   s.privateState.deckOrderById.artifacts = baseGameArtifacts.filter(c => c.id !== sword).map(c => c.id);
   s.privateState.deckOrderById["encounter:general"] = ["encounter_general_01"];
   s.privateState.tokenPoolById.monsters = ["monster_star_spawn"];

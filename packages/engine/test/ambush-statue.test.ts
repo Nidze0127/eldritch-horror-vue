@@ -19,6 +19,7 @@ const content: GameContent = { ...spellContent, artifacts: baseGameArtifacts, as
   locationEncounters: [{ id: "encounter_general_01", deck: "general", sections: { sea: ambush() } }] };
 function state(): GameState {
   const s = spellState(); s.phase = "encounter"; s.ancientOneId = "cthulhu"; s.players[0]!.artifactIds = [statue]; s.players[0]!.clues = 1;
+  s.turnNumber = 1; s.privateState.silverKey = { schemaVersion: 1, round: 1 };
   s.privateState.tokenPoolById["held_clues:host"] = ["clue_london"];
   s.privateState.tokenPoolById["held_clues:guest"] = [];
   s.privateState.tokenPoolById.monsters = ["monster_deep_one"];

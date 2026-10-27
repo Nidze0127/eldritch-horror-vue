@@ -9,6 +9,7 @@ function fixture() {
   const content: GameContent = { artifacts: baseGameArtifacts, clues, assets: [], investigators: {},
     mysteryIdsByAncientOne: {}, mysteryTargetsById: {}, map: { adjacentLocationIds: {}, routes: [], locationTypes: { arkham: "city" } } };
   const state = createLobby(["host", "guest"]);
+  state.turnNumber = 1; state.privateState.silverKey = { schemaVersion: 1, round: 1 };
   state.phase = "encounter"; state.activePlayerId = "host"; state.ancientOneId = "azathoth"; state.doom = 12;
   Object.assign(state.players[0]!, { health: 5, sanity: 7, clues: 0, locationId: "arkham", artifactIds: [] });
   state.privateState.deckOrderById.artifacts = baseGameArtifacts.map(card => card.id);

@@ -287,7 +287,9 @@ export function resumeLightningAction(
   ];
   if (selected[0] === "skip") loss.declinedAssetIds.push(preventionId(source));
   else {
-    events.push(...consumePrevention(next, source, "encounter"));
+    const paid = consumePrevention(next, source, "encounter", content);
+    if (!paid) return invalid("The prevention payment changed.");
+    events.push(...paid);
     loss.healthLoss = 0;
   }
   loss.offered = undefined;
@@ -307,11 +309,13 @@ function finishOrOffer(
   if (source) {
     state.pendingDecision = {
       ...offerMythosPrevention(
+        state,
         p.loss,
         source,
         content,
         context,
         "Lightning Gun",
+        "lightning_damage_prevention",
       ),
       continuation: "lightning_damage_prevention",
     };

@@ -7,7 +7,7 @@ const ruby = "artifact_ruby_of_rlyeh", statue = "artifact_grotesque_statue";
 const content: GameContent = { ...spellContent, assets: baseGameAssets, artifacts: baseGameArtifacts,
   locationEncounters: [{ id: "encounter_general_01", deck: "general", sections: { city: { kind: "effects", effects: [{ kind: "discard_item_assets", amount: 1 }] } } }] };
 function state(id = ruby): GameState {
-  const s = spellState(); s.phase = "encounter"; s.players[0]!.artifactIds = [id];
+  const s = spellState(); s.turnNumber = 1; s.privateState.silverKey = { schemaVersion: 1, round: 1 }; s.phase = "encounter"; s.players[0]!.artifactIds = [id];
   s.players[0]!.assetIds = ["asset_arcane_manuscripts", "asset_personal_assistant"];
   s.privateState.deckOrderById.artifacts = baseGameArtifacts.filter(c => c.id !== id).map(c => c.id);
   s.privateState.deckOrderById["encounter:general"] = ["encounter_general_01"];

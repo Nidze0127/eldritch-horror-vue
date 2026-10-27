@@ -17,6 +17,7 @@ export function registerAmbushStatueTests(getServer: () => ColyseusTestServer<ty
       internal.createEngineContext = () => ({ ...createDeterministicEngineContext({ dice: Array<number>(8).fill(die), tokenIndexes: [0,0,0,0,0] }), createId: () => `statue-${++ids}`, shuffle: items => { shuffles++; return [...items].reverse(); } });
       const state = internal.toEngineState(), hostId = state.players[0]!.id;
       state.privateState.spells = createSpellInventory(baseGameSpells, state.players.map(p => p.id), createDeterministicEngineContext({ shuffleIndexes: Array<number>(19).fill(0) }));
+      state.turnNumber = 1; state.privateState.silverKey = { schemaVersion: 1, round: 1 };
       state.phase = "encounter"; state.activePlayerId = state.leadInvestigatorId = hostId; state.ancientOneId = "cthulhu"; state.doom = 12;
       state.players[0] = { ...state.players[0]!, investigatorId: "trish_scarborough", locationId: "space_2", health: 5, sanity: 7, maxHealth: 5, maxSanity: 7, clues: 0, assetIds: [], artifactIds: ["artifact_grotesque_statue"] };
       state.boardClues = [{ id: "bound-clue", locationId: "space_2" }];

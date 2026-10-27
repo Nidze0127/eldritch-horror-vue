@@ -14,7 +14,7 @@ function fixture(city = false) {
   const c: GameContent = { ...spellContent, artifacts: baseGameArtifacts, assets: baseGameAssets, clues: baseGameClues,
     map: { ...spellContent.map, locationTypes: { arkham: city ? "city" : "sea", london: "city" } },
     locationEncounters: [{ id, deck: "general", sections: { [city ? "city" : "sea"]: locationEncounterRule(id, city ? "city" : "sea")! } }] };
-  const s = spellState(); s.phase = "encounter"; s.players[0]!.assetIds = [item]; s.players[0]!.artifactIds = [ruby, statue]; s.players[0]!.sanity = 3;
+  const s = spellState(); s.turnNumber = 1; s.privateState.silverKey = { schemaVersion: 1, round: 1 }; s.phase = "encounter"; s.players[0]!.assetIds = [item]; s.players[0]!.artifactIds = [ruby, statue]; s.players[0]!.sanity = 3;
   s.privateState.deckOrderById = { "encounter:general": [id], artifacts: baseGameArtifacts.filter(card => ![ruby, statue].includes(card.id)).map(card => card.id) };
   s.privateState.tokenPoolById = { clues: baseGameClues.map(card => card.id), clue_discard: [], "held_clues:host": [], "held_clues:guest": [] };
   return { s, c };
