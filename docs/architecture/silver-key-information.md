@@ -1,0 +1,9 @@
+# Silver Key Buying Information payments
+
+Buying Information (mythos_green_01) Influence test now offers explicit owner-selected silver-key-discount:<die> even with zero Clues. Existing quote/consume shares the round ledger with completed callers, emits one ARTIFACT_CLUE_DISCOUNT_USED and discards no physical Clue. Ordinary paid and Asset choices, thresholds, original Lead/card/icons and final-success physical Clue reward remain unchanged.
+
+Private silverKeyInformation binds full test/decision, Key presence AND absence/definition/conservation/usage, players/phase/current card/icons/Lead, physical decks/pools and relevant content/reroll ledgers. Commands and room restoration validate before mutation including decline; successful transitions alone reseal and completion retires. Remaining owner decision with removed active test independently requires binding. Production missing checkpoints fail closed; minimal Key-absent catalogs keep compatibility. This is trusted persistence consistency, not authentication.
+
+Initial source/physical Clues checked before RNG. Trish multi-die interaction uses original active pool even when discount makes zero-Clue reroll available; legal one-die zero-Clue test works. Existing Norman/other ability and possession guards retained. This bounded consumer does not enable other Mythos/encounter/condition tests or Key acquisition/Other World free reroll. Artifacts11/14,Mythos28/51,Cthulhu24/24/readiness unchanged.
+
+Spec/ledger docs/superpowers/{specs/2026-10-27-silver-key-information-design.md,plans/2026-10-27-silver-key-information.md}. Historical dirty index.ts/GameRoom.test.ts excluded; exact already-applied own deltas under docs/superpowers/patches/2026-10-27-silver-key-information-*.patch. NEVER apply twice. Checks validate combined dirty workspace, not clean checkout lacking historical prerequisites.

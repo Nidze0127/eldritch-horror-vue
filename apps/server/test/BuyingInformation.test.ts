@@ -1,3 +1,4 @@
+import { prepareAcquireArtifactFixture } from "./silver-key-acquire-fixture.js";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import type config from "../src/app.config.js";
@@ -76,6 +77,7 @@ export function registerBuyingInformationTests(
           [`held_clues:${owner}`]: [baseGameClues[0]!.id],
           [`held_clues:${s.players[1]!.id}`]: [],
         };
+        prepareAcquireArtifactFixture(s);
         s.privateState.deckOrderById.mythos = [];
         internal.applyEngineState(JSON.parse(JSON.stringify(s)) as GameState);
         const originalContext = internal.createEngineContext.bind(room);

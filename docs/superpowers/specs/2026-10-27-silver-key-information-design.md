@@ -1,0 +1,11 @@
+# Silver Key Buying Information discount
+
+Self-reviewed and self-approved under the automation instruction. Predecessor cd8c71a finished checks, commit and memory; no overlapping iteration.
+
+Complete one live consumer: Buying Information (mythos_green_01) Influence test. The owner may explicitly choose silver-key-discount:<die> with zero Clues. Reuse quote/consume and shared once-round ledger; no physical discard and one discount event. Ordinary paid and Asset alternatives, thresholds, final-success physical Clue reward, completed Mythos icons, original Lead and final replacement window remain intact.
+
+Approaches: global encounter whitelist would prematurely expose other consumers; a dormant primitive adds no live behavior. Chosen: bounded Buying Information applicability and private source/test/card/decision binding following the existing Rest/Tome lifecycle. Other callers and Key acquisition remain closed. No new dependencies or rule expansion; printed Key scan rechecked.
+
+Validate canonical Key presence AND absence, supply/usage/Clues before initial RNG. Bind original test, decision, players, phase/card/icon, all physical pools/decks, content and reroll ledgers. Validate before commands/restoration (including decline), seal only successful transitions and retire on completion. Production missing checkpoints fail closed; Key-absent minimal catalogs retain legacy behavior. Detect deleting activeTest by original source/decision/card pending lifecycle. Narrow multi-die Trish interaction guarded using original active pool with zero-Clue discount available; one-die legal. Norman and other unsupported ability guards remain.
+
+Tests: zero/one/multiple Clues, spent-use, decline, successful-test reroll, JSON restore, owner isolation/replay/private omission, altered source/definition/options/test/card/usage/decks/Clues including decline and missing whole active test. RNG remains untouched for invalid input, reward failure preserves previously consumed discount. Real two-client reconnect/restoration/isolation. One fresh-context reviewer, material findings RED/GREEN. Sequential lint/typecheck/test/build and default/Norman/Spell Playwright. Preserve foreign dirty foundations; commit exact already-applied own index/GameRoomTest patches only, reverse --check.

@@ -1,3 +1,5 @@
+import { keyAcquireSourcePresent, keyAcquireTrishUnsupported } from "./silver-key-acquire.js";
+import { silverKeyId, silverKeyStateBinding } from "./silver-key.js";
 import {
   countActiveTestSuccesses,
   testRerollDecisionIsValid,
@@ -85,6 +87,15 @@ export function validateMythosInfluenceTest(
       },
     };
   }
+  const keyCaller = continuation === "mythos_buying_information";
+  if (keyCaller && keyAcquireSourcePresent(state, content) && !silverKeyStateBinding(state, content))
+    return { ok: false, error: { code: "ARTIFACT_UNAVAILABLE", message: "Invalid Silver Key source for Buying Information." } };
+  const pool = calculateDicePool({ skill, baseSkill: content.investigators[player.investigatorId]!.skills[skill],
+    improvement: player.skillImprovements[skill], otherBonuses: [nonCombatEncounterAuraBonus(state, player, content),
+      ...player.assetIds.flatMap(id => content.assets.find(a => a.id === id)?.engineEffects.flatMap(e => e.type === "skill_bonus" && e.skill === skill ? [e.amount] : []) ?? [])] }).dicePool;
+  if (keyCaller && keyAcquireTrishUnsupported(state, player.id, restored ? state.activeTest?.dicePool ?? pool : pool, content))
+    return { ok: false, error: { code: "MYTHOS_EFFECT_UNSUPPORTED", message: "Trish's applicable Clue reroll interaction is not executable yet." } };
+  const applicablePlayer = keyCaller ? { ...player, artifactIds: (player.artifactIds ?? []).filter(id => id !== silverKeyId) } : player;
   const place = player.locationId
     ? content.map.locationTypes[player.locationId]
     : undefined;
@@ -134,7 +145,7 @@ export function validateMythosInfluenceTest(
     return rejected("The physical city test aura is inconsistent.");
   const empty: LocationEncounterInstruction = { kind: "effects", effects: [] };
   if (
-    !supportsEncounterAssets(state, player, content, {
+    !supportsEncounterAssets(state, applicablePlayer, content, {
       kind: "test",
       skill,
       modifier: 0,
