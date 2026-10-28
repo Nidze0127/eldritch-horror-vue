@@ -201,7 +201,13 @@ describe("Haunting Nightmares", () => {
       schemaVersion: 1,
       normanClueSubstitutions: [],
     };
-    const n = ok(choose(start(s, c), c, ["pay-norman"]));
+    const pending = start(s, c);
+    const result = choose(JSON.parse(JSON.stringify(pending)), c, ["pay-norman"]);
+    expect(result.ok && result.events.filter((event) => event.type === "SANITY_SPENT_FOR_CLUE_PAYMENT")).toEqual([
+      { type: "SANITY_SPENT_FOR_CLUE_PAYMENT", playerId: "host", amount: 1 },
+    ]);
+    const n = ok(result);
+    expect(executeCommand(json(n), "host", { type: "RESOLVE_DECISION", decisionId: pending.pendingDecision!.id, selectedOptionIds: ["pay-norman"] }, c, ctx()).ok).toBe(false);
     expect(n.players[0]!.sanity).toBe(4);
     expect(n.players[0]!.clues).toBe(1);
     expect(n.players[0]!.conditionIds).toEqual([]);

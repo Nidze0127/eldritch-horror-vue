@@ -200,6 +200,7 @@ function advanceNightmaresImpl(
       const payment = quoteCluePayment(next, p.id, 1, "norman", content);
       if (!payment || !consumeCluePayment(next, payment, content))
         return fail("Norman's payment is no longer available.");
+      events.push({ type: "SANITY_SPENT_FOR_CLUE_PAYMENT", playerId: p.id, amount: 1 });
       pending.currentPlayerId = undefined;
     } else if (selections[0] === "pay-silver-key") {
       const payment = quoteCluePayment(next, p.id, 1, "silver-key", content);
