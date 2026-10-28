@@ -83,7 +83,7 @@ export function encounterItemsAreConserved(state: GameState, player: EnginePlaye
 }
 
 /** Acquisition support does not prove encounter applicability (Artifacts may be Items). */
-export function supportsEncounterArtifacts(state: GameState, player: EnginePlayer, content: GameContent, instructions: readonly LocationEncounterInstruction[]): boolean {
+export function supportsEncounterArtifacts(state: GameState, player: EnginePlayer, content: GameContent, instructions: readonly LocationEncounterInstruction[], allowSilverKey = false): boolean {
   const held = player.artifactIds ?? [];
   if (!held.length) return true;
   // Trait-wide Item selection needs a complete physical Artifact inventory.
@@ -93,6 +93,7 @@ export function supportsEncounterArtifacts(state: GameState, player: EnginePlaye
   if (held.some(id => {
     const definitions = content.artifacts?.filter(card => card.id === id) ?? [];
     const effects = definitions[0]?.engineEffects;
+    if (id === silverKeyId) return !allowSilverKey || !silverKeyStateBinding(state, content) || !artifactCluesAreValid(state, content) || instructions.flatMap(nodes).some(node => node.kind === "ambush" || node.kind === "ambush_result" || node.kind === "optional" && node.cost.some(effect => effect.kind === "clues" && effect.amount < 0) || node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_possession"));
     if (id === glassId) return !hasUniqueGlass(state, player, content);
     if (id === gateBoxId) return !hasUniqueGateBox(state, player, content);
     if (id === lightningId) return !hasUniqueLightning(state, player, content);
@@ -110,8 +111,8 @@ export function supportsEncounterArtifacts(state: GameState, player: EnginePlaye
     || !all.some(node => node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_assets"));
 }
 /** Preflight every branch before prefix effects, dice, choices or component changes. */
-export function supportsEncounterAssets(state: GameState, player: EnginePlayer, content: GameContent, instruction: LocationEncounterInstruction): boolean {
-  if (!supportsEncounterArtifacts(state, player, content, [instruction])) return false;
+export function supportsEncounterAssets(state: GameState, player: EnginePlayer, content: GameContent, instruction: LocationEncounterInstruction, allowSilverKey = false): boolean {
+  if (!supportsEncounterArtifacts(state, player, content, [instruction], allowSilverKey)) return false;
   const assets = player.assetIds.map(id => content.assets.find(asset => asset.id === id));
   if (assets.some(asset => !asset || !asset.nonCombatEncounterSupport || asset.nonCombatEncounterSupport === "unsupported")) return false;
   if (assets.some(asset => asset?.engineEffects.some(effect => effect.type === "round_test_die_increment") && !physicalAssetIsUnique(state, asset.id))) return false;

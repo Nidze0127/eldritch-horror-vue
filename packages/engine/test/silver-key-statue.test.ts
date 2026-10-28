@@ -135,10 +135,10 @@ describe("Silver Key Statue payment before acquisition admission", () => {
     const before = json(s);
     expect(executeCommand(s, "host", { type: "USE_ARTIFACT_ACTION", artifactId: gun }, c, rng()).ok).toBe(false); expect(s).toEqual(before);
   });
-  it("keeps held-Key encounters closed before prefix effects or test RNG", () => {
+  it("keeps nested Clue costs closed before prefix effects or test RNG", () => {
     const { s, c } = fixture(); s.phase = "encounter";
     c.locationEncounters = [{ id: "encounter_general_01", deck: "general", sections: { city: { kind: "sequence", steps: [
-      { kind: "effects", effects: [{ kind: "sanity", amount: -1 }] },
+      { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: { kind: "effects", effects: [] } },
       { kind: "test", skill: "will", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [] } },
     ] } } }];
     s.privateState.deckOrderById["encounter:general"] = ["encounter_general_01"];

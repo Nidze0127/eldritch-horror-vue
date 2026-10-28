@@ -1,0 +1,44 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -0,0 +1 @@
++import { keyEncounterCheckpointValid, sealKeyEncounterResult } from "./silver-key-encounter.js";
+@@ -60,0 +62 @@
++export { keyEncounterCheckpointValid } from "./silver-key-encounter.js";
+@@ -206,0 +209 @@
++  silverKeyEncounter?: string;
+@@ -268 +271 @@
+-  pendingLocationEncounter?: { ambushCombat?: { schemaVersion: 1; monsterId: string; profile: string; source: string; stage: "will" | "horror" | "before_strength" | "strength" | "result"; binding?: string }; playerId: string; cardId: string; deck: EncounterDeckId; queue: LocationEncounterInstruction[]; dice: number[]; successes: number; gateId?: string; gateLocationId?: LocationId; gateClosed?: boolean; gateBoxBinding?: string; researchMarkerBinding?: { markerId: string; clueId: string }; cardRemovedFromDeck?: true };
++  pendingLocationEncounter?: { silverKeyCheckpointRequired?: true; ambushCombat?: { schemaVersion: 1; monsterId: string; profile: string; source: string; stage: "will" | "horror" | "before_strength" | "strength" | "result"; binding?: string }; playerId: string; cardId: string; deck: EncounterDeckId; queue: LocationEncounterInstruction[]; dice: number[]; successes: number; gateId?: string; gateLocationId?: LocationId; gateClosed?: boolean; gateBoxBinding?: string; researchMarkerBinding?: { markerId: string; clueId: string }; cardRemovedFromDeck?: true };
+@@ -2634 +2637 @@
+-  if (actor && !supportsEncounterArtifacts(state, actor, content, nodes)) return failure("ARTIFACT_EFFECT_UNSUPPORTED", "Held Artifacts are unsupported or physically inconsistent for the remaining encounter.");
++  if (actor && !supportsEncounterArtifacts(state, actor, content, nodes, state.pendingLocationEncounter?.deck !== "other_world")) return failure("ARTIFACT_EFFECT_UNSUPPORTED", "Held Artifacts are unsupported or physically inconsistent for the remaining encounter.");
+@@ -2798,0 +2802 @@
++      if (keyAcquireTrishUnsupported(next, player.id, dicePool, content)) return failure("ENCOUNTER_UNSUPPORTED", "Trish's applicable Clue reroll interaction is not executable yet.");
+@@ -2803 +2807 @@
+-      if (player.clues > 0 || player.assetIds.some(id => canUseAssetTestReroll(next, player, node.skill, id, content)
++      if (player.clues > 0 || pending.deck !== "other_world" && !!quoteCluePayment(next, player.id, 1, "silver-key", content) || player.assetIds.some(id => canUseAssetTestReroll(next, player, node.skill, id, content)
+@@ -3023 +3027 @@
+-  return sealAmbushResult(withResearchRandomTransaction(context, () => resolveResearchEncounterImpl(state, playerId, markerId, content, context)), content);
++  return withResearchRandomTransaction(context, () => sealKeyEncounterResult(sealAmbushResult(resolveResearchEncounterImpl(state, playerId, markerId, content, context), content), content));
+@@ -3049 +3053 @@
+-  if (!supportsEncounterAssets(state, player, content, instruction)) return failure("ENCOUNTER_UNSUPPORTED", "This Research section needs unsupported effects or possession bonuses.");
++  if (!supportsEncounterAssets(state, player, content, instruction, true)) return failure("ENCOUNTER_UNSUPPORTED", "This Research section needs unsupported effects or possession bonuses.");
+@@ -3061 +3065 @@
+-  return sealAmbushResult(withLocationRandomTransaction(context, () => resolveLocationEncounterImpl(state, playerId, deck, content, context)), content);
++  return withLocationRandomTransaction(context, () => sealKeyEncounterResult(sealAmbushResult(resolveLocationEncounterImpl(state, playerId, deck, content, context), content), content));
+@@ -3083 +3087 @@
+-  if (!instruction || !supportsEncounterAssets(state, player, content, instruction)) {
++  if (!instruction || !supportsEncounterAssets(state, player, content, instruction, true)) {
+@@ -3281 +3285 @@
+-  if ((test.continuation === "acquire_assets" || test.continuation === "spell_cast" || test.continuation === "artifact_action" || test.continuation === "rest_asset" || test.continuation === "mythos_buying_information" || test.continuation === "mythos_arrests" || test.continuation === "mythos_patrolling" || test.continuation === "condition_action") && quoteCluePayment(state, player.id, 1, "silver-key", content)) {
++  if ((test.continuation === "acquire_assets" || test.continuation === "spell_cast" || test.continuation === "artifact_action" || test.continuation === "rest_asset" || test.continuation === "mythos_buying_information" || test.continuation === "mythos_arrests" || test.continuation === "mythos_patrolling" || test.continuation === "condition_action" || test.continuation === "location_encounter" && state.pendingLocationEncounter?.deck !== "other_world") && quoteCluePayment(state, player.id, 1, "silver-key", content)) {
+@@ -3597,0 +3602 @@
++  if (!keyEncounterCheckpointValid(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The original Silver Key encounter source changed.");
+@@ -3609 +3614 @@
+-  return sealKeyConditionResult(sealKeyPatrollingResult(sealKeyArrestsResult(sealKeyInformationResult(sealKeyRestResult(sealKeyTomeResult(sealKeySpellResult(sealKeyAcquireResult(sealGlassResult(sealGateBoxResult(sealAmbushResult(executeCommandUnsealed(state, actorPlayerId, command, content, context), content), content), content), content), content), content), content), content), content), content), content);
++  return sealKeyEncounterResult(sealKeyConditionResult(sealKeyPatrollingResult(sealKeyArrestsResult(sealKeyInformationResult(sealKeyRestResult(sealKeyTomeResult(sealKeySpellResult(sealKeyAcquireResult(sealGlassResult(sealGateBoxResult(sealAmbushResult(executeCommandUnsealed(state, actorPlayerId, command, content, context), content), content), content), content), content), content), content), content), content), content), content), content);
+@@ -3856,0 +3862 @@
++      ...(state.privateState.silverKeyEncounter ? { silverKeyEncounter: state.privateState.silverKeyEncounter } : {}),
+@@ -4665 +4671 @@
+-          const payment = (activeTest.continuation === "acquire_assets" || activeTest.continuation === "spell_cast" || activeTest.continuation === "artifact_action" || activeTest.continuation === "rest_asset" || activeTest.continuation === "mythos_buying_information" || activeTest.continuation === "mythos_arrests" || activeTest.continuation === "mythos_patrolling" || activeTest.continuation === "condition_action") && quoteCluePayment(next, actorPlayerId, 1, "silver-key", content);
++          const payment = (activeTest.continuation === "acquire_assets" || activeTest.continuation === "spell_cast" || activeTest.continuation === "artifact_action" || activeTest.continuation === "rest_asset" || activeTest.continuation === "mythos_buying_information" || activeTest.continuation === "mythos_arrests" || activeTest.continuation === "mythos_patrolling" || activeTest.continuation === "condition_action" || activeTest.continuation === "location_encounter" && next.pendingLocationEncounter?.deck !== "other_world") && quoteCluePayment(next, actorPlayerId, 1, "silver-key", content);

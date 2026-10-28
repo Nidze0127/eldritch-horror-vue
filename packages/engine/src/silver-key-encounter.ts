@@ -1,0 +1,32 @@
+import { silverKeyId } from "./silver-key.js";
+import { silverKeyStateBinding } from "./silver-key.js";
+import type { CommandResult, GameContent, GameState } from "./index.js";
+
+function pending(state: GameState): boolean {
+  return !!state.pendingLocationEncounter && state.pendingLocationEncounter.deck !== "other_world";
+}
+function relevant(state: GameState, content: GameContent): boolean {
+  return state.pendingLocationEncounter?.silverKeyCheckpointRequired === true || state.players.some(player => player.id === state.pendingLocationEncounter?.playerId && player.artifactIds?.includes(silverKeyId));
+}
+function binding(state: GameState, content: GameContent): string | undefined {
+  const source = silverKeyStateBinding(state, content);
+  if (!source || !pending(state) || !state.pendingDecision) return undefined;
+  const { silverKeyEncounter: _seal, ...privateState } = state.privateState;
+  const { stateVersion: _version, ...snapshot } = state;
+  return JSON.stringify({ source, state: { ...snapshot, privateState }, content });
+}
+export function keyEncounterCheckpointValid(state: GameState, content: GameContent): boolean {
+  if (!(pending(state) && relevant(state, content)) && state.privateState.silverKeyEncounter === undefined) return true;
+  const expected = binding(state, content);
+  return !!expected && expected === state.privateState.silverKeyEncounter;
+}
+export function sealKeyEncounterResult(result: CommandResult, content: GameContent): CommandResult {
+  if (!result.ok) return result;
+  if (pending(result.state) && relevant(result.state, content)) {
+    result.state.pendingLocationEncounter!.silverKeyCheckpointRequired = true;
+    const next = binding(result.state, content);
+    if (!next) return { ok: false, error: { code: "ENCOUNTER_CONTENT_MISSING", message: "Invalid Silver Key encounter checkpoint." } };
+    result.state.privateState.silverKeyEncounter = next;
+  } else delete result.state.privateState.silverKeyEncounter;
+  return result;
+}
