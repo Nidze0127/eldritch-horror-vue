@@ -1,0 +1,13 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index 5ae493d..5885e19 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3017,0 +3018 @@ function resolveOtherWorldEncounterImpl(state: GameState, playerId: string, gate
++  if (state.players.some(player => player.id === playerId && player.investigatorId === "norman_withers" && player.artifactIds?.includes(silverKeyId)) && validateInvestigatorAbilityUsage(state)) return failure("ENCOUNTER_CONTENT_MISSING", "Invalid Norman substitution usage.");
+@@ -3319 +3320,5 @@ function createTestRerollDecision(state: GameState, test: ActiveTest, content: G
+-  if (canUseNormanTestReroll(state, player.id)) {
++  if (canUseNormanTestReroll({ ...state, activeTest: test }, player.id)) {
++    if (test.sourceEncounterDeck === "other_world") {
++      state.privateState.investigatorAbilityUsageVersion = 1;
++      state.privateState.investigatorAbilityUsage ??= { schemaVersion: 1, normanClueSubstitutions: [] };
++    }

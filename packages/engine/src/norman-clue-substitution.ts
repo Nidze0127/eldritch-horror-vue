@@ -30,9 +30,20 @@ export function spendNormanSpellReroll(state: GameState, playerId: string): bool
 /** Explicit allowlist: new test contexts need their own applicability audit. */
 export function canUseNormanTestReroll(state: GameState, playerId: string): boolean {
   if (canUseNormanSpellReroll(state, playerId)) return true;
+  if (isKeyWorldTest(state, playerId)) return normanHasSubstitutionAvailable(state, playerId);
   return normanHasSubstitutionAvailable(state, playerId) && state.phase === "action"
     && state.activePlayerId === playerId && state.activeTest?.playerId === playerId
     && state.activeTest.continuation === "acquire_assets" && state.activeTest.skill === "influence";
+}
+
+/** The encounter owner validates the full private checkpoint before continuation. */
+function isKeyWorldTest(state: GameState, playerId: string): boolean {
+  const pending = state.pendingLocationEncounter, test = state.activeTest;
+  return state.phase === "encounter" && state.activePlayerId === playerId
+    && pending?.deck === "other_world" && pending.playerId === playerId
+    && test?.continuation === "location_encounter" && test.playerId === playerId
+    && test.sourceEncounterDeck === "other_world" && test.sourceEncounterCardId === pending.cardId
+    && state.players.some(player => player.id === playerId && player.artifactIds?.includes("artifact_the_silver_key"));
 }
 
 export function spendNormanTestReroll(state: GameState, playerId: string): boolean {
@@ -49,6 +60,7 @@ export function normanAcquireInteractionUnsupported(state: GameState, playerId: 
 /** Marked snapshots must carry exactly the choices regenerated from canonical sources. */
 export function validateNormanAcquireRerollState(state: GameState, content: GameContent): string | undefined {
   if (state.privateState.spellCasting?.pending) return undefined; // Spell validator owns this continuation.
+  if (state.activeTest && isKeyWorldTest(state, state.activeTest.playerId)) return validateInvestigatorAbilityUsage(state);
   const test = state.activeTest;
   const player = state.players.find(candidate => candidate.id === test?.playerId);
   const hasPaymentOption = state.pendingDecision?.optionIds.some(id => id.startsWith("norman-sanity:"));

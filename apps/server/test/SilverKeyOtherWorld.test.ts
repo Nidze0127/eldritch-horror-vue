@@ -27,7 +27,7 @@ export function registerSilverKeyOtherWorldRoomTests(
   getServer: () => ColyseusTestServer<typeof config>,
 ): void {
   describe("Silver Key Other World", () => {
-    async function fixture(cardId = "encounter_other_world_02") {
+    async function fixture(cardId = "encounter_other_world_02", norman = false) {
       const server = getServer(),
         room = await server.createRoom<GameRoom>("game", {});
       const host = await server.connectTo(room, { displayName: "Caster" }),
@@ -52,7 +52,7 @@ export function registerSilverKeyOtherWorldRoomTests(
       }
       await send(host, {
         type: "SELECT_INVESTIGATOR",
-        investigatorId: "jim_culver",
+        investigatorId: norman ? "norman_withers" : "jim_culver",
       });
       await send(guest, {
         type: "SELECT_INVESTIGATOR",
@@ -67,6 +67,7 @@ export function registerSilverKeyOtherWorldRoomTests(
         hostId = s.players[0]!.id;
       const key = "artifact_the_silver_key";
       s.players[0]!.artifactIds = [key];
+      if (norman) { s.privateState.spells!.deck.push(...s.privateState.spells!.heldByPlayer[hostId]!); s.privateState.spells!.heldByPlayer[hostId] = []; }
       s.players[0]!.assetIds = [];
       s.players[1]!.assetIds = [];
       s.players[0]!.locationId = "arkham";
@@ -115,6 +116,32 @@ export function registerSilverKeyOtherWorldRoomTests(
         commandErrors,
       };
     }
+    it("restores Norman's private Sanity choice, rejects a peer and preserves Key usage", async () => {
+      const f = await fixture("encounter_other_world_02", true);
+      const own: PendingDecision[] = [], foreign: PendingDecision[] = [], errors: unknown[] = [];
+      f.host.onMessage(pendingDecisionMessageType, d => own.push(d));
+      f.guest.onMessage(pendingDecisionMessageType, d => foreign.push(d));
+      f.guest.onMessage(commandErrorMessageType, e => errors.push(e));
+      await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
+      await eventually(() => own.some(d => d.optionIds.includes("norman-sanity:0")));
+      const before = f.internal.toEngineState();
+      const bad = structuredClone(before); bad.players[0]!.sanity!--;
+      assert.throws(() => f.internal.applyEngineState(bad), /Silver Key encounter/);
+      const command: GameCommand = { type: "RESOLVE_DECISION", decisionId: before.pendingDecision!.id, selectedOptionIds: ["norman-sanity:0"] };
+      await f.send(f.guest, command); await eventually(() => errors.length > 0);
+      assert.deepEqual(f.internal.toEngineState(), before);
+      f.internal.applyEngineState(JSON.parse(JSON.stringify(before)));
+      await f.send(f.host, command);
+      assert.deepEqual(f.commandErrors, []);
+      const after = f.internal.toEngineState();
+      assert.equal(after.players[0]!.sanity, before.players[0]!.sanity! - 1);
+      assert.equal(after.privateState.silverKey!.discountUsedRound, undefined);
+      assert.equal(after.players[0]!.clues, 0);
+      assert.ok(!after.pendingDecision!.optionIds.includes("norman-sanity:0"));
+      assert.ok(after.pendingDecision!.optionIds.includes("silver-key-reroll:0"));
+      for (const value of [f.room.state.toJSON(), f.guest.state.toJSON(), ...foreign])
+        assert.doesNotMatch(JSON.stringify(value), /norman-sanity:|investigatorAbilityUsage|silverKeyEncounter|tokenPoolById/);
+    });
     it("restores private optional Clue payment and consumes only the owner's discount", async () => {
       const f = await fixture("encounter_other_world_14");
       const own: PendingDecision[] = [], foreign: PendingDecision[] = [], errors: unknown[] = [];
