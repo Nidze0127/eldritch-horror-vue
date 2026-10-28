@@ -19,7 +19,11 @@ export function uniqueStatue(state: GameState, player: EnginePlayer, content: Ga
 export function artifactCluesAreValid(state: GameState, content: GameContent): boolean {
   const pools = state.privateState.tokenPoolById;
   const physical = Object.entries(pools).filter(([key]) => key === "clues" || key === "clue_discard" || key.startsWith("held_clues:") || key.startsWith("board_clue:") || key.startsWith("defeated_clues:")).flatMap(([, ids]) => ids);
-  return !!pools.clues && !!content.clues && new Set(content.clues.map(card => card.id)).size === content.clues.length && physical.length === content.clues.length
+  const markers = state.boardClues ?? [];
+  return new Set(markers.map(marker => marker.id)).size === markers.length
+    && markers.every(marker => pools[`board_clue:${marker.id}`]?.length === 1)
+    && Object.entries(pools).every(([key]) => !key.startsWith("board_clue:") || markers.some(marker => key === `board_clue:${marker.id}`))
+    && !!pools.clues && !!content.clues && new Set(content.clues.map(card => card.id)).size === content.clues.length && physical.length === content.clues.length
     && new Set(physical).size === physical.length && physical.every(id => content.clues!.some(card => card.id === id))
     && Object.entries(pools).every(([key, ids]) => !key.startsWith("held_clues:") || ids.length === 0 || state.players.some(player => key === `held_clues:${player.id}`))
     && state.players.every(player => Number.isSafeInteger(player.clues) && player.clues >= 0 && (pools[`held_clues:${player.id}`]?.length ?? 0) === player.clues);
