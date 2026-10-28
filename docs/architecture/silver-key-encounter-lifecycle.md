@@ -1,5 +1,8 @@
 # Silver Key shared encounter lifecycle
 
+> Status after c5d9a2f (2026-10-28): the recommended ordinary Location/Research consumer below has been delivered. This document preserves the earlier source audit; its present-tense implementation gaps describe 95ce422, not current runtime behavior. Current support, retained exclusions and verification are recorded in [ordinary encounter status](silver-key-ordinary-encounter.md) and [completed execution journal](../superpowers/plans/2026-10-28-silver-key-ordinary-execution.md). Do not restart the superseded 2026-10-27 ordinary encounter plan. Other World and acquisition remain closed and require separate source verification before design.
+
+
 Source audit at95ce422, after Condition action payments. Documentation only: Silver Key acquisition stays closed, Artifacts11/14, Mythos28/51, Cthulhu24/24 and readiness unchanged. This supplements the payment contract and dependencies note; it does not replace either.
 
 ## Interpreter and source map
