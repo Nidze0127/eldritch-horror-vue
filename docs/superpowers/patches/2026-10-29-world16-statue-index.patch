@@ -1,0 +1,10 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3002,0 +3003,3 @@
++const statueWorld16 = parseLocationEncounterInstruction({ kind: "test", skill: "will", modifier: 0,
++  pass: { kind: "test", skill: "lore", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -1 }] } },
++  fail: { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, decline: { kind: "effects", effects: [{ kind: "delay" }] } } });
+@@ -3005 +3008 @@
+-  const expected = cardId === "encounter_other_world_14" ? statueWorld14 : cardId === "encounter_other_world_13" ? statueWorld13 : cardId === "encounter_other_world_10" ? statueWorld10 : undefined;
++  const expected = cardId === "encounter_other_world_14" ? statueWorld14 : cardId === "encounter_other_world_13" ? statueWorld13 : cardId === "encounter_other_world_10" ? statueWorld10 : cardId === "encounter_other_world_16" ? statueWorld16 : undefined;
