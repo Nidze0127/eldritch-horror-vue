@@ -1,0 +1,62 @@
+diff --git a/apps/server/test/SilverKeyOtherWorld.test.ts b/apps/server/test/SilverKeyOtherWorld.test.ts
+index 2286dd2..57b9021 100644
+--- a/apps/server/test/SilverKeyOtherWorld.test.ts
++++ b/apps/server/test/SilverKeyOtherWorld.test.ts
+@@ -142,6 +142,27 @@ export function registerSilverKeyOtherWorldRoomTests(
+       for (const value of [f.room.state.toJSON(), f.guest.state.toJSON(), ...foreign])
+         assert.doesNotMatch(JSON.stringify(value), /norman-sanity:|investigatorAbilityUsage|silverKeyEncounter|tokenPoolById/);
+     });
++    it("keeps Norman optional Sanity payment private and restores it", async () => {
++      const f = await fixture("encounter_other_world_14", true);
++      const own: PendingDecision[] = [], foreign: PendingDecision[] = [], errors: unknown[] = [];
++      f.host.onMessage(pendingDecisionMessageType, d => own.push(d));
++      f.guest.onMessage(pendingDecisionMessageType, d => foreign.push(d));
++      f.guest.onMessage(commandErrorMessageType, e => errors.push(e));
++      await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
++      await eventually(() => own.some(d => d.optionIds.includes("accept-norman")));
++      const before = f.internal.toEngineState();
++      const command: GameCommand = { type: "RESOLVE_DECISION", decisionId: before.pendingDecision!.id, selectedOptionIds: ["accept-norman"] };
++      await f.send(f.guest, command); await eventually(() => errors.length > 0);
++      assert.deepEqual(f.internal.toEngineState(), before);
++      f.internal.applyEngineState(JSON.parse(JSON.stringify(before)));
++      await f.send(f.host, command);
++      const after = f.internal.toEngineState();
++      assert.equal(after.players[0]!.sanity, before.players[0]!.sanity! - 1);
++      assert.equal(after.privateState.silverKey!.discountUsedRound, undefined);
++      assert.equal(after.activeTest!.skill, "will");
++      for (const value of [f.room.state.toJSON(), f.guest.state.toJSON(), ...foreign])
++        assert.doesNotMatch(JSON.stringify(value), /accept-norman|investigatorAbilityUsage|silverKeyEncounter|tokenPoolById/);
++    });
+     it("restores private optional Clue payment and consumes only the owner's discount", async () => {
+       const f = await fixture("encounter_other_world_14");
+       const own: PendingDecision[] = [], foreign: PendingDecision[] = [], errors: unknown[] = [];
+diff --git a/packages/engine/src/encounter-assets.ts b/packages/engine/src/encounter-assets.ts
+index caf330e..04653ff 100644
+--- a/packages/engine/src/encounter-assets.ts
++++ b/packages/engine/src/encounter-assets.ts
+@@ -93,7 +93,7 @@ export function supportsEncounterArtifacts(state: GameState, player: EnginePlaye
+   if (held.some(id => {
+     const definitions = content.artifacts?.filter(card => card.id === id) ?? [];
+     const effects = definitions[0]?.engineEffects;
+-    if (id === silverKeyId) return !allowSilverKey || !silverKeyStateBinding(state, content) || !artifactCluesAreValid(state, content) || instructions.flatMap(nodes).some(node => node.kind === "ambush" || node.kind === "ambush_result" || node.kind === "optional" && node.cost.some(effect => effect.kind === "clues" && effect.amount < 0) && !(allowWorldClueCost && player.investigatorId !== "norman_withers" && node.cost.length === 1 && node.cost[0]?.kind === "clues" && Number.isSafeInteger(node.cost[0].amount) && node.cost[0].amount < 0) || node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_possession"));
++    if (id === silverKeyId) return !allowSilverKey || !silverKeyStateBinding(state, content) || !artifactCluesAreValid(state, content) || instructions.flatMap(nodes).some(node => node.kind === "ambush" || node.kind === "ambush_result" || node.kind === "optional" && node.cost.some(effect => effect.kind === "clues" && effect.amount < 0) && !(allowWorldClueCost && node.cost.length === 1 && node.cost[0]?.kind === "clues" && Number.isSafeInteger(node.cost[0].amount) && node.cost[0].amount < 0) || node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_possession"));
+     if (id === glassId) return !hasUniqueGlass(state, player, content);
+     if (id === gateBoxId) return !hasUniqueGateBox(state, player, content);
+     if (id === lightningId) return !hasUniqueLightning(state, player, content);
+diff --git a/packages/engine/test/silver-key-world-cost.test.ts b/packages/engine/test/silver-key-world-cost.test.ts
+index 730089f..8b49e1a 100644
+--- a/packages/engine/test/silver-key-world-cost.test.ts
++++ b/packages/engine/test/silver-key-world-cost.test.ts
+@@ -11,12 +11,6 @@ function fixture(clues = 0) {
+   f.state.privateState.tokenPoolById["held_clues:host"] = f.content.clues.map(c => c.id);
+   return f;
+ }
+-it("keeps Norman's unimplemented optional substitution interaction closed before drawing", () => {
+-  const { state, content } = fixture(); state.players[0]!.investigatorId = "norman_withers";
+-  const before = structuredClone(state); let rolls = 0;
+-  expect(resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } }).ok).toBe(false);
+-  expect(state).toEqual(before); expect(rolls).toBe(0);
+-});
+ it("pays card 14 at zero Clues with an explicit discount, restores its Will test and closes the original Gate once", () => {
+   const { state, content } = fixture();
+   const pending = good(resolveOtherWorldEncounter(state, "host", "gate", content, spellContext));

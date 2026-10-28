@@ -1,0 +1,29 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -2765,10 +2765,10 @@
+     if (node.kind === "optional") {
+       const nominalClues = otherWorldClueCost(next, node.cost);
+       if (nominalClues && player.artifactIds?.includes(silverKeyId)) {
+-        const payments = (["clues", "silver-key"] as const).filter(mode => quoteCluePayment(next, player.id, nominalClues, mode, content));
++        const payments = (["clues", "norman", "silver-key", "silver-key-norman"] as const).filter(mode => quoteCluePayment(next, player.id, nominalClues, mode, content));
+         if (payments.length) {
+           createEncounterChoice(next, context, "You may pay the printed Clue cost.", [
+-            ...payments.map(mode => [mode === "clues" ? "accept" : "accept-silver-key", mode === "clues" ? `Spend ${nominalClues} Clue(s)` : `Use Silver Key; spend ${nominalClues - 1} Clue(s)`] as [string, string]),
++            ...payments.map(mode => [mode === "clues" ? "accept" : `accept-${mode}`, mode === "clues" ? `Spend ${nominalClues} Clue(s)` : mode === "norman" ? `Spend 1 Sanity and ${nominalClues - 1} Clue(s)` : mode === "silver-key" ? `Use Silver Key; spend ${nominalClues - 1} Clue(s)` : `Use Silver Key; spend 1 Sanity and ${nominalClues - 2} Clue(s)`] as [string, string]),
+             ["skip", "Decline"],
+           ]);
+           next.stateVersion = state.stateVersion;
+@@ -4581,9 +4581,11 @@
+         pending.queue.splice(0, 1, option);
+       } else if (node.kind === "optional") {
+         const nominalClues = otherWorldClueCost(next, node.cost);
+-        if (nominalClues && actor.artifactIds?.includes(silverKeyId) && (selected === "accept" || selected === "accept-silver-key")) {
+-          const quote = quoteCluePayment(next, actorPlayerId, nominalClues, selected === "accept" ? "clues" : "silver-key", content);
++        if (nominalClues && actor.artifactIds?.includes(silverKeyId) && ["accept", "accept-norman", "accept-silver-key", "accept-silver-key-norman"].includes(selected)) {
++          const mode = selected === "accept" ? "clues" : selected === "accept-norman" ? "norman" : selected === "accept-silver-key" ? "silver-key" : "silver-key-norman";
++          const quote = quoteCluePayment(next, actorPlayerId, nominalClues, mode, content);
+           if (!quote || !consumeCluePayment(next, quote, content)) return failure("INVALID_DECISION_SELECTION", "The quoted Clue payment is unavailable.");
++          if (quote.sanitySpent) events.push({ type: "SANITY_SPENT_FOR_CLUE_PAYMENT", playerId: actorPlayerId, amount: 1 });
+           if (quote.cluesSpent) events.push({ type: "CLUES_DISCARDED", playerId: actorPlayerId, amount: quote.cluesSpent });
+           if (quote.silverKeyBinding) events.push({ type: "ARTIFACT_CLUE_DISCOUNT_USED", playerId: actorPlayerId, artifactId: silverKeyId, nominalClues, cluesSpent: quote.cluesSpent });
+           pending.queue.splice(0, 1, node.reward);

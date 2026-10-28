@@ -231,6 +231,7 @@ export type GameEvent =
   | { type: "ASSET_DISCARDED"; playerId: string; assetId: string; reason: "rest" | "on_gain_effect" | "mythos" | "encounter" }
   | { type: "TEST_ROLLED"; testId: string; playerId: string; skill: SkillId; modifier: number; dice: number[]; successes: number }
   | { type: "CLUE_SPENT_FOR_REROLL"; testId: string; playerId: string; dieIndex: number }
+  | { type: "SANITY_SPENT_FOR_CLUE_PAYMENT"; playerId: string; amount: 1 }
   | { type: "SANITY_SPENT_FOR_REROLL"; testId: string; playerId: string; dieIndex: number; amount: 1 }
   | { type: "TEST_DIE_REROLLED"; testId: string; playerId: string; dieIndex: number; result: number; successes: number }
   | { type: "TEST_DIE_MODIFIED"; testId: string; playerId: string; assetId: string; dieIndex: number; result: number; successes: number }
