@@ -1,0 +1,48 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -2637 +2637 @@
+-  if (actor && !supportsEncounterArtifacts(state, actor, content, nodes, state.pendingLocationEncounter?.deck !== "other_world")) return failure("ARTIFACT_EFFECT_UNSUPPORTED", "Held Artifacts are unsupported or physically inconsistent for the remaining encounter.");
++  if (actor && !supportsEncounterArtifacts(state, actor, content, nodes, true)) return failure("ARTIFACT_EFFECT_UNSUPPORTED", "Held Artifacts are unsupported or physically inconsistent for the remaining encounter.");
+@@ -2807 +2807 @@
+-      if (player.clues > 0 || pending.deck !== "other_world" && !!quoteCluePayment(next, player.id, 1, "silver-key", content) || player.assetIds.some(id => canUseAssetTestReroll(next, player, node.skill, id, content)
++      if (player.clues > 0 || !!quoteCluePayment(next, player.id, 1, "silver-key", content) || canUseKeyWorldReroll(next, player.id, content) || player.assetIds.some(id => canUseAssetTestReroll(next, player, node.skill, id, content)
+@@ -2981 +2981 @@
+-    (holder.artifactIds?.some(id => id === glassId ? !hasUniqueGlass(state, holder, content) : id === gateBoxId ? !hasUniqueGateBox(state, holder, content) : id !== pallidMaskId || !hasUniquePallidMask(state, holder, content)) || holder.assetIds.some(id => content.assets.find(card => card.id === id)?.nonCombatEncounterSupport !== "irrelevant" || !physicalAssetIsUnique(state, id))));
++    (holder.artifactIds?.some(id => id === silverKeyId ? !silverKeyStateBinding(state, content) : id === glassId ? !hasUniqueGlass(state, holder, content) : id === gateBoxId ? !hasUniqueGateBox(state, holder, content) : id !== pallidMaskId || !hasUniquePallidMask(state, holder, content)) || holder.assetIds.some(id => content.assets.find(card => card.id === id)?.nonCombatEncounterSupport !== "irrelevant" || !physicalAssetIsUnique(state, id))));
+@@ -3001 +3001 @@
+-  return sealGateBoxResult(sealAmbushResult(withOtherWorldRandomTransaction(context, () => resolveOtherWorldEncounterImpl(state, playerId, gateId, content, context)), content), content);
++  return withOtherWorldRandomTransaction(context, () => sealKeyEncounterResult(sealGateBoxResult(sealAmbushResult(resolveOtherWorldEncounterImpl(state, playerId, gateId, content, context), content), content), content));
+@@ -3016,0 +3017 @@
++  if (!supportsEncounterArtifacts(state, player, content, [instruction], true)) return failure("ENCOUNTER_UNSUPPORTED", "Unsupported Other World Artifact interaction.");
+@@ -3279,0 +3281,8 @@
++/** The printed free reroll belongs to each Other World test, independently of round payment. */
++function canUseKeyWorldReroll(state: GameState, playerId: string, content: GameContent, test?: ActiveTest): boolean {
++  const player = state.players.find(player => player.id === playerId);
++  return state.pendingLocationEncounter?.deck === "other_world" && state.pendingLocationEncounter.playerId === playerId
++    && !!player?.artifactIds?.includes(silverKeyId) && !!silverKeyStateBinding(state, content)
++    && (!test || test.continuation === "location_encounter" && !test.silverKeyRerollUsed);
++}
++
+@@ -3285 +3294 @@
+-  if ((test.continuation === "acquire_assets" || test.continuation === "spell_cast" || test.continuation === "artifact_action" || test.continuation === "rest_asset" || test.continuation === "mythos_buying_information" || test.continuation === "mythos_arrests" || test.continuation === "mythos_patrolling" || test.continuation === "condition_action" || test.continuation === "location_encounter" && state.pendingLocationEncounter?.deck !== "other_world") && quoteCluePayment(state, player.id, 1, "silver-key", content)) {
++  if ((test.continuation === "acquire_assets" || test.continuation === "spell_cast" || test.continuation === "artifact_action" || test.continuation === "rest_asset" || test.continuation === "mythos_buying_information" || test.continuation === "mythos_arrests" || test.continuation === "mythos_patrolling" || test.continuation === "condition_action" || test.continuation === "location_encounter") && quoteCluePayment(state, player.id, 1, "silver-key", content)) {
+@@ -3288,0 +3298,6 @@
++    });
++  }
++  if (canUseKeyWorldReroll(state, player.id, content, test)) {
++    test.dice.forEach((_, index) => {
++      const id = `silver-key-reroll:${index}`;
++      optionIds.push(id); optionLabels[id] = `Use Silver Key: reroll die ${index + 1}`;
+@@ -4663,0 +4679 @@
++        const keyReroll = selectedDie.startsWith("silver-key-reroll:");
+@@ -4668 +4684 @@
+-        const dieIndex = Number(assetChoice ? assetChoice[2] : selectedDie.slice(keyPayment ? "silver-key-discount:".length : normanPayment ? "norman-sanity:".length : "die-".length));
++        const dieIndex = Number(assetChoice ? assetChoice[2] : selectedDie.slice(keyReroll ? "silver-key-reroll:".length : keyPayment ? "silver-key-discount:".length : normanPayment ? "norman-sanity:".length : "die-".length));
+@@ -4670,2 +4686,5 @@
+-        if (keyPayment) {
+-          const payment = (activeTest.continuation === "acquire_assets" || activeTest.continuation === "spell_cast" || activeTest.continuation === "artifact_action" || activeTest.continuation === "rest_asset" || activeTest.continuation === "mythos_buying_information" || activeTest.continuation === "mythos_arrests" || activeTest.continuation === "mythos_patrolling" || activeTest.continuation === "condition_action" || activeTest.continuation === "location_encounter" && next.pendingLocationEncounter?.deck !== "other_world") && quoteCluePayment(next, actorPlayerId, 1, "silver-key", content);
++        if (keyReroll) {
++          if (!canUseKeyWorldReroll(next, actorPlayerId, content, activeTest)) return failure("INVALID_DECISION_SELECTION", "The Silver Key reroll is unavailable.");
++          activeTest.silverKeyRerollUsed = true;
++        } else if (keyPayment) {
++          const payment = (activeTest.continuation === "acquire_assets" || activeTest.continuation === "spell_cast" || activeTest.continuation === "artifact_action" || activeTest.continuation === "rest_asset" || activeTest.continuation === "mythos_buying_information" || activeTest.continuation === "mythos_arrests" || activeTest.continuation === "mythos_patrolling" || activeTest.continuation === "condition_action" || activeTest.continuation === "location_encounter") && quoteCluePayment(next, actorPlayerId, 1, "silver-key", content);

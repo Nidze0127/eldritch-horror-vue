@@ -3,7 +3,7 @@ import { silverKeyStateBinding } from "./silver-key.js";
 import type { CommandResult, GameContent, GameState } from "./index.js";
 
 function pending(state: GameState): boolean {
-  return !!state.pendingLocationEncounter && state.pendingLocationEncounter.deck !== "other_world";
+  return !!state.pendingLocationEncounter;
 }
 function relevant(state: GameState, content: GameContent): boolean {
   return state.pendingLocationEncounter?.silverKeyCheckpointRequired === true || state.players.some(player => player.id === state.pendingLocationEncounter?.playerId && player.artifactIds?.includes(silverKeyId));

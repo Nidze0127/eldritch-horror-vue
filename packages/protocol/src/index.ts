@@ -116,6 +116,8 @@ export interface ActiveTest {
   successThreshold: number;
   /** Physical Asset reroll sources already consumed for this test. */
   usedRerollAssetIds?: string[];
+  /** Printed free reroll consumed in this Other World test, independent of round discount. */
+  silverKeyRerollUsed?: boolean;
   continuation: "spell_cast" | "acquire_assets" | "condition_action" | "condition_reckoning" | "location_encounter" | "artifact_action" | "rest_asset" | "mythos_buying_information" | "mythos_arrests" | "mythos_patrolling";
   sourceMythosCardId?: string;
   sourceArtifactId?: string;

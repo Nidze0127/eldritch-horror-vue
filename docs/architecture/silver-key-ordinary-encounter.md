@@ -9,3 +9,6 @@ Compatibility ruling: encounters started without a Key holder do not receive thi
 The exact production/test integration deltas against historical dirty foundations are stored as already-applied patches in docs/superpowers/patches/2026-10-28-silver-key-ordinary-{index,GameRoomTest,test}.patch. Do not apply them again. The untracked engine test existed before this run and is represented only by its delta. Verification covers the current dirty workspace, not a clean checkout of these commits alone.
 
 Patch validation uses git apply --reverse --check --unidiff-zero because these exact deltas use zero context. Final checks: lint/typecheck/build5/5; test8/8 engine3006/content176/protocol25/server432; Playwright default7/Norman4/Spell2. One independent reviewer; material findings fixed with focused regression coverage. The latest execution journal supersedes the older plan's stale implementation-pending status for this bounded consumer.
+
+
+Other World follow-up (2026-10-28): its separate bounded free-reroll/round-discount consumer is now implemented; see [Other World status](silver-key-other-world.md). The Other World exclusions above describe the original ordinary-only delivery. Optional Clue costs and acquisition remain closed.
