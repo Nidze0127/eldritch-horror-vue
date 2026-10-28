@@ -1,5 +1,6 @@
 import { artifactPhysicalIds } from "./artifact-lifecycle.js";
 import type { EnginePlayer, GameContent, GameState } from "./index.js";
+import { normanHasSubstitutionAvailable, validateInvestigatorAbilityUsage } from "./norman-clue-substitution.js";
 import { silverKeyDiscountBinding } from "./silver-key.js";
 
 export const statueId = "artifact_grotesque_statue";
@@ -24,5 +25,5 @@ export function artifactCluesAreValid(state: GameState, content: GameContent): b
 }
 export function canUseStatue(state: GameState, player: EnginePlayer, content: GameContent): boolean {
   return !player.defeated && !player.eliminated && uniqueStatue(state, player, content) && artifactCluesAreValid(state, content)
-    && (player.clues > 0 || !!silverKeyDiscountBinding(state, player.id, content)) && !state.privateState.usedStatueIds?.includes(statueId);
+    && (player.clues > 0 || !!silverKeyDiscountBinding(state, player.id, content) || !validateInvestigatorAbilityUsage(state) && normanHasSubstitutionAvailable(state, player.id)) && !state.privateState.usedStatueIds?.includes(statueId);
 }

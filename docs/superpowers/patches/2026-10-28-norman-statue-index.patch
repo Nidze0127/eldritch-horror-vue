@@ -1,0 +1,5 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -4502,0 +4503,2 @@
++      // The validated payment may spend Sanity; rebind before resuming combat.
++      next.privateState.boardCombat!.binding = boardCombatBinding(next, next.privateState.boardCombat!.playerId, content);

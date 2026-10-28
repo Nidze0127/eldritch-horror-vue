@@ -1,0 +1,17 @@
+--- a/packages/engine/src/encounter-assets.ts
++++ b/packages/engine/src/encounter-assets.ts
+@@ -9,0 +10 @@
++import { validateInvestigatorAbilityUsage } from "./norman-clue-substitution.js";
+@@ -63 +64 @@
+-  | { kind: "statue"; playerId: string; artifactId: string; amount: number; resource: "sanity"; paymentModes?: ("clues" | "silver-key")[] };
++  | { kind: "statue"; playerId: string; artifactId: string; amount: number; resource: "sanity"; paymentModes?: ("clues" | "silver-key" | "norman")[] };
+@@ -69 +70 @@
+-  return !!owner && canUseStatue(state, owner, content) && (!keyPresent || !!silverKeyStateBinding(state, content))
++  return !!owner && !(owner.investigatorId === "norman_withers" && validateInvestigatorAbilityUsage(state)) && canUseStatue(state, owner, content) && (!keyPresent || !!silverKeyStateBinding(state, content))
+@@ -72,2 +73,2 @@
+-function statuePaymentModes(state: GameState, playerId: string, content: GameContent): ("clues" | "silver-key")[] {
+-  return (["clues", "silver-key"] as const).filter(mode => !!quoteCluePayment(state, playerId, 1, mode, content));
++function statuePaymentModes(state: GameState, playerId: string, content: GameContent): ("clues" | "silver-key" | "norman")[] {
++  return (["clues", "silver-key", "norman"] as const).filter(mode => !!quoteCluePayment(state, playerId, 1, mode, content));
+@@ -84,0 +86 @@
++      || recipient.investigatorId === "norman_withers" && (!!quoteCluePayment(state, recipient.id, 1, "norman", content) || !!validateInvestigatorAbilityUsage(state))

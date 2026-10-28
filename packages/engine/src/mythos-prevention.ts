@@ -26,7 +26,7 @@ export function mythosPreventionSources(state: GameState, loss: MythosLossCheckp
 export function offerMythosPrevention(state: GameState, loss: MythosLossCheckpoint, source: PreventionSource, content: GameContent, context: EngineContext, title = "From Bad to Worse", continuation: PendingDecision["continuation"] = "mythos_damage_prevention"): PendingDecision {
   const decision = buildPreventionDecision(loss, source, content, context.createId(), title, continuation);
   loss.offered = { ...source, decisionId: decision.id };
-  if (source.kind === "statue" && hasKey(state, content)) loss.offered.paymentBinding = paymentBinding(state, loss, decision, content);
+  if (source.kind === "statue" && (hasKey(state, content) || state.players.some(player => player.id === source.playerId && player.investigatorId === "norman_withers"))) loss.offered.paymentBinding = paymentBinding(state, loss, decision, content);
   return decision;
 }
 function buildPreventionDecision(loss: MythosLossCheckpoint, source: PreventionSource, content: GameContent, id: string, title: string, continuation: PendingDecision["continuation"]): PendingDecision {
@@ -34,6 +34,7 @@ function buildPreventionDecision(loss: MythosLossCheckpoint, source: PreventionS
     const options: [string, string][] = [
       ...((source.paymentModes ?? ["clues"]).includes("clues") ? [[source.artifactId, "Spend 1 Clue: prevent all Sanity loss"] as [string, string]] : []),
       ...(source.paymentModes?.includes("silver-key") ? [[`${source.artifactId}:silver-key`, "Use Silver Key, spend 0 Clues: prevent all Sanity loss"] as [string, string]] : []),
+      ...(source.paymentModes?.includes("norman") ? [[`${source.artifactId}:norman`, "Spend 1 Sanity: prevent all Sanity loss"] as [string, string]] : []),
       ["skip", "Decline prevention"],
     ];
     return { id, kind: "encounter_choice", playerId: source.playerId, visibility: "owner",
@@ -58,10 +59,10 @@ function hasKey(state: GameState, content: GameContent): boolean {
 /** Private consistency of the exact original loss and offered payment; never repair on restore. */
 function paymentBinding(state: GameState, loss: MythosLossCheckpoint, decision: PendingDecision, content: GameContent): string | undefined {
   const key = silverKeyStateBinding(state, content), owner = state.players.find(p => p.id === decision.playerId);
-  if (!key || !owner) return undefined;
+  if (!owner || hasKey(state, content) && !key) return undefined;
   const { offered: _offered, ...originalLoss } = loss;
   const encounter = state.pendingLocationEncounter;
-  return JSON.stringify({ version: 1, key, loss: originalLoss, decision,
+  return JSON.stringify({ version: owner.investigatorId === "norman_withers" ? 2 : 1, key, loss: originalLoss, decision,
     phase: state.phase, round: state.turnNumber, active: state.activePlayerId,
     mythos: [state.currentMythosCardId, state.currentMythosIconIndex], encounterCard: state.currentLocationEncounterCardId,
     encounter: encounter && { playerId: encounter.playerId, cardId: encounter.cardId, deck: encounter.deck,
@@ -72,7 +73,8 @@ function paymentBinding(state: GameState, loss: MythosLossCheckpoint, decision: 
       const { offered: _offer, ...rest } = node; return rest;
     }) },
     usedStatueIds: state.privateState.usedStatueIds,
-    owner: { id: owner.id, defeated: owner.defeated, eliminated: owner.eliminated, clues: owner.clues, artifacts: owner.artifactIds,
+    ...(owner.investigatorId === "norman_withers" ? { abilityUsage: state.privateState.investigatorAbilityUsage, abilityUsageVersion: state.privateState.investigatorAbilityUsageVersion } : {}),
+    owner: { id: owner.id, ...(owner.investigatorId === "norman_withers" ? { investigatorId: owner.investigatorId, sanity: owner.sanity } : {}), defeated: owner.defeated, eliminated: owner.eliminated, clues: owner.clues, artifacts: owner.artifactIds,
       held: state.privateState.tokenPoolById[`held_clues:${owner.id}`] },
     offered: loss.offered && { ...loss.offered, paymentBinding: undefined },
   });
@@ -84,7 +86,7 @@ export function boundMythosPrevention(state: GameState, loss: MythosLossCheckpoi
   if (!offered || decision.id !== offered.decisionId || decision.playerId !== offered.playerId
     || !preventionSourceIsValid(state, offered, content)) return undefined;
   if (!decision.optionIds.some(option => isPreventionSelection(offered, option))) return undefined;
-  if ((offered.kind === "statue" && hasKey(state, content) || offered.paymentBinding !== undefined)
+  if ((offered.kind === "statue" && (hasKey(state, content) || state.players.some(player => player.id === offered.playerId && player.investigatorId === "norman_withers")) || offered.paymentBinding !== undefined)
     && (!offered.paymentBinding || offered.paymentBinding !== paymentBinding(state, loss, decision, content))) return undefined;
   return mythosPreventionSources(state, loss, content).find(source => preventionId(source) === preventionId(offered)
     && (source.kind ?? "asset") === (offered.kind ?? "asset") && source.playerId === offered.playerId && source.amount === offered.amount && source.resource === offered.resource
@@ -93,7 +95,8 @@ export function boundMythosPrevention(state: GameState, loss: MythosLossCheckpoi
 
 export function isPreventionSelection(source: PreventionSource, selected: string): boolean {
   return selected === preventionId(source) && (source.kind !== "statue" || (source.paymentModes ?? ["clues"]).includes("clues"))
-    || source.kind === "statue" && selected === `${source.artifactId}:silver-key` && !!source.paymentModes?.includes("silver-key");
+    || source.kind === "statue" && selected === `${source.artifactId}:silver-key` && !!source.paymentModes?.includes("silver-key")
+    || source.kind === "statue" && selected === `${source.artifactId}:norman` && !!source.paymentModes?.includes("norman");
 }
 
 /** Called only after restored binding validation, on the command's private clone. */
@@ -101,12 +104,13 @@ export function consumePrevention(state: GameState, source: PreventionSource, re
   const owner = state.players.find(player => player.id === source.playerId)!;
   if (source.kind === "statue") {
     if (!isPreventionSelection(source, selected)) return undefined;
-    const mode = selected === `${source.artifactId}:silver-key` ? "silver-key" : "clues";
+    const mode = selected === `${source.artifactId}:silver-key` ? "silver-key" : selected === `${source.artifactId}:norman` ? "norman" : "clues";
     const quote = quoteCluePayment(state, owner.id, 1, mode, content);
     if (!quote || !consumeCluePayment(state, quote, content)) return undefined;
     state.privateState.usedStatueIds = [...(state.privateState.usedStatueIds ?? []), source.artifactId];
     return mode === "silver-key"
       ? [{ type: "ARTIFACT_CLUE_DISCOUNT_USED", playerId: owner.id, artifactId: silverKeyId, nominalClues: 1, cluesSpent: 0 }]
+      : mode === "norman" ? [{ type: "SANITY_SPENT_FOR_CLUE_PAYMENT", playerId: owner.id, amount: 1 }]
       : [{ type: "CLUES_DISCARDED", playerId: owner.id, amount: 1 }];
   }
   owner.assetIds.splice(owner.assetIds.indexOf(source.assetId), 1);
