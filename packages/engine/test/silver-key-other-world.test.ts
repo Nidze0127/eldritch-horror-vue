@@ -3,20 +3,8 @@ import { baseGameArtifacts } from "../../content/src/artifacts.js";
 import { baseGameOtherWorldEncounterRules } from "../../content/src/other-world-encounter-rules.js";
 import { executeCommand, resolveOtherWorldEncounter, type CommandResult, type GameContent, type GameState } from "../src/index.js";
 import { spellContent, spellContext, spellState } from "./spell-fixtures.js";
+import { keyWorldFixture } from "./silver-key-world-fixture.js";
 const key = "artifact_the_silver_key", card = "encounter_other_world_02";
-export function keyWorldFixture() {
-  const content: GameContent = { ...spellContent, assets: [], artifacts: baseGameArtifacts, clues: [],
-    gates: [{ id: "gate", locationId: "arkham", omenSymbol: "eclipse" }],
-    otherWorldEncounterIds: baseGameOtherWorldEncounterRules.map(c => c.id), otherWorldEncounters: baseGameOtherWorldEncounterRules };
-  const state = spellState(); state.phase = "encounter"; state.turnNumber = 1;
-  state.players[0]!.investigatorId = "mark_harrigan"; state.players[0]!.artifactIds = [key];
-  state.activeGateIds = ["gate"]; state.discardedGateIds = [];
-  state.privateState.silverKey = { schemaVersion: 1, round: 1 };
-  state.privateState.deckOrderById.artifacts = baseGameArtifacts.filter(c => c.id !== key).map(c => c.id);
-  state.privateState.deckOrderById.gates = [];
-  state.privateState.deckOrderById["encounter:other_world"] = [card, ...content.otherWorldEncounterIds!.filter(id => id !== card)];
-  state.privateState.tokenPoolById["held_clues:host"] = []; state.privateState.tokenPoolById["held_clues:guest"] = []; state.privateState.tokenPoolById.clues = []; return { state, content };
-}
 function good(r: CommandResult) { if (!r.ok) throw new Error(`${r.error.code}: ${r.error.message}`); return r; }
 function choose(s: GameState, content: GameContent, option?: string, owner = "host", die = 1) {
   return executeCommand(JSON.parse(JSON.stringify(s)), owner, { type: "RESOLVE_DECISION", decisionId: s.pendingDecision!.id, selectedOptionIds: option ? [option] : [] }, content, { ...spellContext, rollDie: () => die });
@@ -90,9 +78,10 @@ describe("Silver Key Other World", () => {
     expect(resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } }).ok).toBe(false);
     expect(rolls).toBe(0);
   });
-  it.each([3, 9, 10, 11, 14])("rejects card %i with nested optional Clue costs before RNG or removal", n => {
+  it.each([3, 9, 10, 11, 14])("rejects card %i with mixed optional Clue costs before RNG or removal", n => {
     const { state, content } = keyWorldFixture(); const id = `encounter_other_world_${String(n).padStart(2, "0")}`;
     const deck = state.privateState.deckOrderById["encounter:other_world"]!; state.privateState.deckOrderById["encounter:other_world"] = [id, ...deck.filter(c => c !== id)];
+    content.otherWorldEncounters = JSON.parse(JSON.stringify(content.otherWorldEncounters).replaceAll('"cost":[{"kind":"clues","amount":-1}]', '"cost":[{"kind":"clues","amount":-1},{"kind":"sanity","amount":-1}]'));
     const snapshot = structuredClone(state); let rolls = 0;
     expect(resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } }).ok).toBe(false);
     expect(rolls).toBe(0); expect(state).toEqual(snapshot);

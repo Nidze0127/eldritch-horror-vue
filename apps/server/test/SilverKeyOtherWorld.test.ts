@@ -27,7 +27,7 @@ export function registerSilverKeyOtherWorldRoomTests(
   getServer: () => ColyseusTestServer<typeof config>,
 ): void {
   describe("Silver Key Other World", () => {
-    async function fixture() {
+    async function fixture(cardId = "encounter_other_world_02") {
       const server = getServer(),
         room = await server.createRoom<GameRoom>("game", {});
       const host = await server.connectTo(room, { displayName: "Caster" }),
@@ -91,7 +91,7 @@ export function registerSilverKeyOtherWorldRoomTests(
       const location = baseGameGates.find(g => g.id === gateId)!.locationId;
       s.players[0]!.locationId = location; s.players[1]!.locationId = location;
       s.monsters = []; s.monsterLocationIds = [];
-      s.privateState.deckOrderById["encounter:other_world"] = ["encounter_other_world_02", ...s.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== "encounter_other_world_02")];
+      s.privateState.deckOrderById["encounter:other_world"] = [cardId, ...s.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== cardId)];
       internal.applyEngineState(s);
       internal.createEngineContext = (command) =>
         createDeterministicEngineContext({
@@ -115,6 +115,32 @@ export function registerSilverKeyOtherWorldRoomTests(
         commandErrors,
       };
     }
+    it("restores private optional Clue payment and consumes only the owner's discount", async () => {
+      const f = await fixture("encounter_other_world_14");
+      const own: PendingDecision[] = [], foreign: PendingDecision[] = [], errors: unknown[] = [];
+      f.host.onMessage(pendingDecisionMessageType, d => own.push(d));
+      f.guest.onMessage(pendingDecisionMessageType, d => foreign.push(d));
+      f.guest.onMessage(commandErrorMessageType, e => errors.push(e));
+      await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
+      await eventually(() => own.some(d => d.optionIds.includes("accept-silver-key")));
+      const before = f.internal.toEngineState();
+      const bad = structuredClone(before); delete bad.privateState.silverKeyEncounter;
+      assert.throws(() => f.internal.applyEngineState(bad), /Silver Key encounter/);
+      const command: GameCommand = { type: "RESOLVE_DECISION", decisionId: before.pendingDecision!.id, selectedOptionIds: ["accept-silver-key"] };
+      await f.send(f.guest, command); await eventually(() => errors.length > 0);
+      assert.deepEqual(f.internal.toEngineState(), before);
+      f.internal.applyEngineState(JSON.parse(JSON.stringify(before)));
+      await f.send(f.host, command);
+      assert.deepEqual(f.commandErrors, []);
+      const after = f.internal.toEngineState();
+      assert.equal(after.players[0]!.clues, 0);
+      assert.equal(after.privateState.silverKey!.discountUsedRound, after.turnNumber);
+      assert.equal(after.activeTest!.skill, "will");
+      assert.ok(!after.pendingDecision!.optionIds.includes("silver-key-discount:0"));
+      assert.deepEqual(after.activeGateIds, before.activeGateIds);
+      for (const publicValue of [f.room.state.toJSON(), f.guest.state.toJSON(), ...foreign])
+        assert.doesNotMatch(JSON.stringify(publicValue), /accept-silver-key|silverKeyEncounter|tokenPoolById/);
+    });
     it("restores owner free reroll, rejects peer and corrupted private checkpoint", async () => {
       const f = await fixture();
       const own: PendingDecision[] = [], foreign: PendingDecision[] = [];

@@ -1,0 +1,32 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index 19055f2..5ae493d 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -0,0 +1 @@
++import { otherWorldClueCost } from "./other-world-clue-cost.js";
+@@ -2764,0 +2766,12 @@ function continueLocationEncounter(state: GameState, content: GameContent, conte
++      const nominalClues = otherWorldClueCost(next, node.cost);
++      if (nominalClues && player.artifactIds?.includes(silverKeyId)) {
++        const payments = (["clues", "silver-key"] as const).filter(mode => quoteCluePayment(next, player.id, nominalClues, mode, content));
++        if (payments.length) {
++          createEncounterChoice(next, context, "You may pay the printed Clue cost.", [
++            ...payments.map(mode => [mode === "clues" ? "accept" : "accept-silver-key", mode === "clues" ? `Spend ${nominalClues} Clue(s)` : `Use Silver Key; spend ${nominalClues - 1} Clue(s)`] as [string, string]),
++            ["skip", "Decline"],
++          ]);
++          next.stateVersion = state.stateVersion;
++          return success(next, events);
++        }
++      }
+@@ -3017 +3030 @@ function resolveOtherWorldEncounterImpl(state: GameState, playerId: string, gate
+-  if (!supportsEncounterArtifacts(state, player, content, [instruction], true)) return failure("ENCOUNTER_UNSUPPORTED", "Unsupported Other World Artifact interaction.");
++  if (!supportsEncounterArtifacts(state, player, content, [instruction], true, true)) return failure("ENCOUNTER_UNSUPPORTED", "Unsupported Other World Artifact interaction.");
+@@ -4565 +4578,8 @@ function executeCommandImpl(
+-        if (node.cost.length === 1 && node.cost[0]?.kind === "discard_item_assets" && selected !== "skip") {
++        const nominalClues = otherWorldClueCost(next, node.cost);
++        if (nominalClues && actor.artifactIds?.includes(silverKeyId) && (selected === "accept" || selected === "accept-silver-key")) {
++          const quote = quoteCluePayment(next, actorPlayerId, nominalClues, selected === "accept" ? "clues" : "silver-key", content);
++          if (!quote || !consumeCluePayment(next, quote, content)) return failure("INVALID_DECISION_SELECTION", "The quoted Clue payment is unavailable.");
++          if (quote.cluesSpent) events.push({ type: "CLUES_DISCARDED", playerId: actorPlayerId, amount: quote.cluesSpent });
++          if (quote.silverKeyBinding) events.push({ type: "ARTIFACT_CLUE_DISCOUNT_USED", playerId: actorPlayerId, artifactId: silverKeyId, nominalClues, cluesSpent: quote.cluesSpent });
++          pending.queue.splice(0, 1, node.reward);
++        } else if (node.cost.length === 1 && node.cost[0]?.kind === "discard_item_assets" && selected !== "skip") {
