@@ -25,7 +25,8 @@ it("accepts physical Clues held by players and defeated investigators", () => {
   content.clues = [{ id: "held", locationId: "arkham" }, { id: "defeated", locationId: "arkham" }];
   state.players[0]!.clues = 1;
   state.privateState.tokenPoolById["held_clues:host"] = ["held"];
-  state.privateState.tokenPoolById["defeated_clues:former_investigator"] = ["defeated"];
+  state.defeatedInvestigators = [{ investigatorId: "akachi_onyele", locationId: "arkham", cause: "health", assetIds: [], clues: 1, travelTickets: [] }];
+  state.privateState.tokenPoolById["defeated_clues:akachi_onyele"] = ["defeated"];
   state.privateState.tokenPoolById["held_clues:former_player"] = [];
   expect(artifactCluesAreValid(state, content)).toBe(true);
 });

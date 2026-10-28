@@ -92,6 +92,14 @@ describe("No Peace for the Fallen", () => {
     s.privateState.tokenPoolById["defeated_clues:akachi_onyele"] = [];
     expect(boxed(ok(run(json(s), c)))).toEqual(["jim_culver", "lily_chen", "akachi_onyele"]);
   });
+  it("resolves a restored zero-Clue sheet with an absent pool and an empty stale pool", () => {
+    const { s, c } = fixture();
+    s.defeatedInvestigators!.push({ investigatorId: "akachi_onyele", locationId: "london", cause: "health", assetIds: [], clues: 0, travelTickets: [] });
+    s.privateState.tokenPoolById["defeated_clues:stale"] = [];
+    const after = ok(run(json(s), c));
+    expect(after.defeatedInvestigators).toEqual([]);
+    expect(after.privateState.tokenPoolById.clue_discard).toEqual(["clue1"]);
+  });
   it("cancels Blessed instead of drawing Cursed", () => {
     const { s, c } = fixture(); s.players[0]!.conditionIds = ["condition_blessed_01"];
     const after = ok(run(s, c));
@@ -115,7 +123,7 @@ describe("No Peace for the Fallen", () => {
       if (bad === "duplicate sheet") s.defeatedInvestigators!.push(structuredClone(s.defeatedInvestigators![0]!));
       if (bad === "boxed sheet") Object.assign(s, { boxedInvestigatorIds: ["lily_chen"] });
       if (bad === "clue count") s.defeatedInvestigators![0]!.clues = 0;
-      if (bad === "orphan clue") s.privateState.tokenPoolById["defeated_clues:akachi_onyele"] = [];
+      if (bad === "orphan clue") s.privateState.tokenPoolById["defeated_clues:akachi_onyele"] = [s.privateState.tokenPoolById.clues!.pop()!];
       const original = json(s), shuffle = vi.fn(spellContext.shuffle), drawToken = vi.fn(spellContext.drawToken);
       expect(run(s, c, { ...spellContext, shuffle, drawToken })).toMatchObject({ ok: false });
       expect(s).toEqual(original); expect(shuffle).not.toHaveBeenCalled(); expect(drawToken).not.toHaveBeenCalled();

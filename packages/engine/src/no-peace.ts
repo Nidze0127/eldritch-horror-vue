@@ -18,7 +18,7 @@ export function resolveNoPeace(state: GameState, content: GameContent, context: 
     return invalid("Defeated and boxed investigator identities are inconsistent.");
   }
   const pools = state.privateState.tokenPoolById;
-  if (Object.keys(pools).some(key => key.startsWith("defeated_clues:") && !ids.includes(key.slice("defeated_clues:".length) as typeof ids[number]))) return invalid("A defeated Clue owner is unavailable.");
+  if (Object.entries(pools).some(([key, tokens]) => key.startsWith("defeated_clues:") && tokens.length > 0 && !ids.includes(key.slice("defeated_clues:".length) as typeof ids[number]))) return invalid("A defeated Clue owner is unavailable.");
   if (sheets.length) {
     const assets = [...(state.privateState.deckOrderById.assets ?? []), ...state.reserveAssetIds, ...state.assetDiscardIds,
       ...state.players.flatMap(player => player.assetIds), ...sheets.flatMap(sheet => sheet.assetIds)];
@@ -27,7 +27,7 @@ export function resolveNoPeace(state: GameState, content: GameContent, context: 
       || new Set(assets).size !== assets.length || assets.some(id => !catalog.includes(id))) return invalid("Defeated Asset supply is inconsistent.");
     if (!artifactSupplyIsValid(state, content)) return invalid("Defeated Artifact supply is inconsistent.");
     if (!artifactCluesAreValid(state, content) || sheets.some(sheet => !Number.isSafeInteger(sheet.clues) || sheet.clues < 0
-      || !pools[`defeated_clues:${sheet.investigatorId}`] || pools[`defeated_clues:${sheet.investigatorId}`]!.length !== sheet.clues)) return invalid("Defeated physical Clues are inconsistent.");
+      || (pools[`defeated_clues:${sheet.investigatorId}`]?.length ?? 0) !== sheet.clues)) return invalid("Defeated physical Clues are inconsistent.");
   }
   if (content.spells || state.privateState.spells) {
     if (!content.spells || validateSpellInventory(state, content.spells)) return invalid("Defeated Spell supply is inconsistent.");
@@ -37,7 +37,7 @@ export function resolveNoPeace(state: GameState, content: GameContent, context: 
   for (const sheet of sheets) {
     next.assetDiscardIds.push(...sheet.assetIds);
     (next.artifactDiscardIds ??= []).push(...(sheet.artifactIds ?? []));
-    (next.privateState.tokenPoolById.clue_discard ??= []).push(...pools[`defeated_clues:${sheet.investigatorId}`]!);
+    (next.privateState.tokenPoolById.clue_discard ??= []).push(...(pools[`defeated_clues:${sheet.investigatorId}`] ?? []));
     delete next.privateState.tokenPoolById[`defeated_clues:${sheet.investigatorId}`];
     if (inventory) {
       returnedSpells.push(...(inventory.heldByDefeatedInvestigator[sheet.investigatorId] ?? []));
