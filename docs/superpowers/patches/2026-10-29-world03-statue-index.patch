@@ -1,0 +1,14 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index c04f72f..623d81c 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3005,5 +3005,8 @@ const statueWorld16 = parseLocationEncounterInstruction({ kind: "test", skill: "
+   fail: { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, decline: { kind: "effects", effects: [{ kind: "delay" }] } } });
++const statueWorld03 = parseLocationEncounterInstruction({ kind: "test", skill: "lore", modifier: -1,
++  pass: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, { kind: "test", skill: "will", modifier: 0, pass: { kind: "effects", effects: [{ kind: "clues", amount: 1 }] }, fail: { kind: "effects", effects: [] } }] },
++  fail: { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "sanity", amount: -2 }, { kind: "condition", condition: "paranoia" }] } } });
+ function statueWorldIsValid(state: GameState, player: EnginePlayer, content: GameContent): boolean {
+   const cardId = state.pendingLocationEncounter?.cardId ?? state.privateState.deckOrderById["encounter:other_world"]?.[0];
+-  const expected = cardId === "encounter_other_world_14" ? statueWorld14 : cardId === "encounter_other_world_13" ? statueWorld13 : cardId === "encounter_other_world_10" ? statueWorld10 : cardId === "encounter_other_world_16" ? statueWorld16 : undefined;
++  const expected = cardId === "encounter_other_world_14" ? statueWorld14 : cardId === "encounter_other_world_13" ? statueWorld13 : cardId === "encounter_other_world_10" ? statueWorld10 : cardId === "encounter_other_world_16" ? statueWorld16 : cardId === "encounter_other_world_03" ? statueWorld03 : undefined;
+   const cards = content.otherWorldEncounters?.filter(card => card.id === cardId) ?? [];
