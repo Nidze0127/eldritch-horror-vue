@@ -11,6 +11,12 @@ function fixture(clues = 0) {
   f.state.privateState.tokenPoolById["held_clues:host"] = f.content.clues.map(c => c.id);
   return f;
 }
+it("keeps Norman's unimplemented optional substitution interaction closed before drawing", () => {
+  const { state, content } = fixture(); state.players[0]!.investigatorId = "norman_withers";
+  const before = structuredClone(state); let rolls = 0;
+  expect(resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } }).ok).toBe(false);
+  expect(state).toEqual(before); expect(rolls).toBe(0);
+});
 it("pays card 14 at zero Clues with an explicit discount, restores its Will test and closes the original Gate once", () => {
   const { state, content } = fixture();
   const pending = good(resolveOtherWorldEncounter(state, "host", "gate", content, spellContext));
