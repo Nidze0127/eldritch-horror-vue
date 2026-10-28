@@ -10,6 +10,7 @@ const effect = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("condition"), condition: z.enum(["paranoia", "hallucinations", "amnesia", "injury", "back_injury", "leg_injury"]) }).strict(),
   z.object({ kind: z.literal("improve"), skill: z.enum(["observation", "lore", "will", "influence", "strength"]) }).strict(),
   z.object({ kind: z.literal("discard_item_assets"), amount: z.literal(1) }).strict(),
+  z.object({ kind: z.literal("discard"), target: z.literal("item") }).strict(),
   z.object({ kind: z.literal("delay") }).strict(),
   z.object({ kind: z.literal("doom_advance"), amount: z.literal(1) }).strict(),
 ]);
@@ -116,7 +117,7 @@ export const baseGameOtherWorldEncounterRules = [
   {
     number: 18, name: "The Underworld",
     initial: t("influence", t("will", e(close), e({ kind: "sanity", amount: -1 })),
-      { kind: "optional", cost: [{ kind: "discard_item_assets", amount: 1 }], reward: e(close), decline: e({ kind: "health", amount: -1 }, { kind: "condition", condition: "injury" }) }),
+      { kind: "optional", cost: [{ kind: "discard", target: "item" }], reward: e(close), decline: e({ kind: "health", amount: -1 }, { kind: "condition", condition: "injury" }) }),
   },
   {
     number: 19, name: "City of the Great Race",

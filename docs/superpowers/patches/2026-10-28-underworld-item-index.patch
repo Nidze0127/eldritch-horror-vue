@@ -1,0 +1,36 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -93 +93 @@
+-import { encounterItemAssetIds, encounterItemPossessionIds, encounterItemsAreConserved, encounterDamagePreventions, preventionId, preventionSourceIsValid, physicalAssetIsUnique, nonCombatEncounterAuraBonus, supportsEncounterAssets, supportsEncounterArtifacts } from "./encounter-assets.js";
++import { encounterItemAssetIds, encounterItemPossessionIds, encounterItemsAreConserved, encounterArtifactSupplyIsValid, encounterDamagePreventions, preventionId, preventionSourceIsValid, physicalAssetIsUnique, nonCombatEncounterAuraBonus, supportsEncounterAssets, supportsEncounterArtifacts } from "./encounter-assets.js";
+@@ -2581,0 +2582 @@
++  if (cost.length === 1 && cost[0]?.kind === "discard_item_possession") return encounterItemsAreConserved(state, player, content) && encounterArtifactSupplyIsValid(state, content) && encounterItemPossessionIds(player, content).length > 0;
+@@ -2790,3 +2791,4 @@
+-      if (node.cost.length === 1 && node.cost[0]?.kind === "discard_item_assets") {
+-        createEncounterChoice(next, context, "Discard one of your Item Assets to pay, or decline.", [
+-          ...encounterItemAssetIds(player, content).map(id => [id, `Discard ${content.assets.find(card => card.id === id)?.name ?? id}; then ${encounterInstructionLabel(node.reward)}`] as [string, string]),
++      if (node.cost.length === 1 && (node.cost[0]?.kind === "discard_item_assets" || node.cost[0]?.kind === "discard_item_possession")) {
++        const items = node.cost[0].kind === "discard_item_possession" ? encounterItemPossessionIds(player, content) : encounterItemAssetIds(player, content);
++        createEncounterChoice(next, context, "Discard one of your Items to pay, or decline.", [
++          ...items.map(id => [id, `Discard ${content.assets.find(card => card.id === id)?.name ?? id.replace(/^artifact_/, "").replaceAll("_", " ")}; then ${encounterInstructionLabel(node.reward)}`] as [string, string]),
+@@ -4592,6 +4594,14 @@
+-        } else if (node.cost.length === 1 && node.cost[0]?.kind === "discard_item_assets" && selected !== "skip") {
+-          if (!canPayEncounterCost(next, actor, node.cost, content) || !encounterItemAssetIds(actor, content).includes(selected)) return failure("INVALID_DECISION_SELECTION", "Choose one conserved Item Asset you own.");
+-          actor.assetIds.splice(actor.assetIds.indexOf(selected), 1);
+-          next.assetDiscardIds.push(selected);
+-          events.push({ type: "ASSET_DISCARDED", playerId: actorPlayerId, assetId: selected, reason: "encounter" });
+-          if (!recycleEncounterAssets(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Asset recycling requires valid shuffle input.");
++        } else if (node.cost.length === 1 && (node.cost[0]?.kind === "discard_item_assets" || node.cost[0]?.kind === "discard_item_possession") && selected !== "skip") {
++          const items = node.cost[0].kind === "discard_item_possession" ? encounterItemPossessionIds(actor, content) : encounterItemAssetIds(actor, content);
++          if (!canPayEncounterCost(next, actor, node.cost, content) || !items.includes(selected)) return failure("INVALID_DECISION_SELECTION", "Choose one conserved Item you own.");
++          if (actor.artifactIds?.includes(selected)) {
++            if (!artifactSupplyIsValid(next, content)) return failure("ARTIFACT_CONTENT_MISSING", "The physical Artifact supply is inconsistent.");
++            actor.artifactIds.splice(actor.artifactIds.indexOf(selected), 1);
++            next.artifactDiscardIds = [...(next.artifactDiscardIds ?? []), selected];
++            if (!recycleArtifacts(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Artifact recycling requires valid shuffle input.");
++          } else {
++            actor.assetIds.splice(actor.assetIds.indexOf(selected), 1);
++            next.assetDiscardIds.push(selected);
++            events.push({ type: "ASSET_DISCARDED", playerId: actorPlayerId, assetId: selected, reason: "encounter" });
++            if (!recycleEncounterAssets(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Asset recycling requires valid shuffle input.");
++          }

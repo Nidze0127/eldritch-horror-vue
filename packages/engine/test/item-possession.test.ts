@@ -23,9 +23,9 @@ function choose(s: GameState, c: GameContent, id = item, owner = "host") {
   return executeCommand(s, owner, { type: "RESOLVE_DECISION", decisionId: s.pendingDecision!.id, selectedOptionIds: [id] }, c, failContext);
 }
 describe("printed Item possession discard with Asset-only holdings", () => {
-  it("parses a distinct single possession node, not optional payment", () => {
+  it("parses distinct possession effects and optional payment", () => {
     expect(parseLocationEncounterInstruction({ kind: "effects", effects: [{ kind: "discard", target: "item" }] })).toEqual({ kind: "effects", effects: [{ kind: "discard_item_possession" }] });
-    expect(parseLocationEncounterInstruction({ kind: "optional", cost: [{ kind: "discard", target: "item" }], reward: { kind: "effects", effects: [] } })).toBeUndefined();
+    expect(parseLocationEncounterInstruction({ kind: "optional", cost: [{ kind: "discard", target: "item" }], reward: { kind: "effects", effects: [] } })).toEqual({ kind: "optional", cost: [{ kind: "discard_item_possession" }], reward: { kind: "effects", effects: [] } });
   });
   it.each([false, true])("offers only Items after printed failure city=%s", city => {
     const { s, c } = fixture(city); const paused = ok(resolveLocationEncounter(s, "host", "general", c, failContext));

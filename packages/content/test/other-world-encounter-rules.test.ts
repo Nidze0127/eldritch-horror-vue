@@ -29,7 +29,7 @@ it("preserves card 19's Clues before Lore and Delay instead of both Paranoia and
 it("preserves card 18's Influence/Will and optional Item payment or ordered Health/Injury", () => {
   expect(baseGameOtherWorldEncounterRules[16]!.sections.initial).toEqual({ kind: "test", skill: "influence", modifier: 0,
     pass: { kind: "test", skill: "will", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -1 }] } },
-    fail: { kind: "optional", cost: [{ kind: "discard_item_assets", amount: 1 }], reward: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, decline: { kind: "effects", effects: [{ kind: "health", amount: -1 }, { kind: "condition", condition: "injury" }] } } });
+    fail: { kind: "optional", cost: [{ kind: "discard", target: "item" }], reward: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, decline: { kind: "effects", effects: [{ kind: "health", amount: -1 }, { kind: "condition", condition: "injury" }] } } });
 });
 it("preserves card 17's Will, distinct Lore modifiers, closure and resource losses", () => {
   expect(baseGameOtherWorldEncounterRules[15]!.sections.initial).toEqual({ kind: "test", skill: "will", modifier: 0,

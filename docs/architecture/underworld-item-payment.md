@@ -1,0 +1,9 @@
+# Underworld Item possession payment
+
+The printed Other World card 18 allows the investigator to discard one Item possession to close the encountered Gate. Its previous transcription incorrectly restricted the choice to Item Assets. The canonical cost now includes Item Artifacts, including the Silver Key and Gate Box, with a private owner choice and conserved physical discard/recycle. Gate closure happens after payment, so a discarded Gate Box does not grant its closure Clue. A retained Gate Box still does.
+
+Other World validates initialized Artifact supply before drawing this cost; legacy fixtures with no Artifact domain remain supported. The Key encounter checkpoint binds the offered choice and is validated before accepting it. Invalid selections, foreign owners and failed recycling leave the original state intact; the physical Gate and encounter card complete once. The parser recognizes a single Item-possession cost, but its encounter admission is restricted to Other World; unconditional Key Item discards and mixed costs remain guarded. This change does not admit general Silver Key acquisition.
+
+The engine index, encounter applicability helper and multiplayer test were already dirty before this iteration. Their exact **already-applied** deltas are in `docs/superpowers/patches/2026-10-28-underworld-item-{index,encounter-assets,room}.patch`; do not apply them again. The delivered change depends on the existing dirty foundations and verification covers the combined working tree, not the scoped commit alone.
+
+The scan of Other World card 21 also says Item possession on its failed Observation branch, while its current transcription says Item Asset. That separate unconditional discard remains a confirmed follow-up; do not open it without preserving Key source/checkpoint and physical inventory semantics.

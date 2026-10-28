@@ -1,0 +1,27 @@
+--- a/packages/engine/src/encounter-assets.ts
++++ b/packages/engine/src/encounter-assets.ts
+@@ -22,0 +23,11 @@
++}
++
++function unsafeKeyItemDiscard(instruction: LocationEncounterInstruction, allowWorldCost: boolean): boolean {
++  if (instruction.kind === "effects") return instruction.effects.some(effect => effect.kind === "discard_item_possession");
++  if (instruction.kind === "optional") return (instruction.cost.some(effect => effect.kind === "discard_item_possession") && !(allowWorldCost && instruction.cost.length === 1 && instruction.cost[0]?.kind === "discard_item_possession"))
++    || unsafeKeyItemDiscard(instruction.reward, allowWorldCost) || !!instruction.decline && unsafeKeyItemDiscard(instruction.decline, allowWorldCost);
++  if (instruction.kind === "sequence") return instruction.steps.some(child => unsafeKeyItemDiscard(child, allowWorldCost));
++  if (instruction.kind === "choice") return instruction.options.some(child => unsafeKeyItemDiscard(child, allowWorldCost));
++  if (instruction.kind === "test") return unsafeKeyItemDiscard(instruction.pass, allowWorldCost) || unsafeKeyItemDiscard(instruction.fail, allowWorldCost);
++  if (instruction.kind === "ambush" || instruction.kind === "ambush_result") return unsafeKeyItemDiscard(instruction.defeated, allowWorldCost) || unsafeKeyItemDiscard(instruction.notDefeated, allowWorldCost);
++  return false;
+@@ -75,0 +87,6 @@
++/** A legacy fixture may omit the entire Artifact domain; initialized supplies must be conserved. */
++export function encounterArtifactSupplyIsValid(state: GameState, content: GameContent): boolean {
++  return content.artifacts === undefined && state.privateState.deckOrderById.artifacts === undefined && artifactPhysicalIds(state).length === 0
++    || artifactSupplyIsValid(state, content);
++}
++
+@@ -87,0 +105,2 @@
++  if (instructions.flatMap(nodes).some(node => node.kind === "optional" && node.cost.some(effect => effect.kind === "discard_item_possession"))
++    && (!allowWorldClueCost || !encounterArtifactSupplyIsValid(state, content))) return false;
+@@ -96 +115 @@
+-    if (id === silverKeyId) return !allowSilverKey || !silverKeyStateBinding(state, content) || !artifactCluesAreValid(state, content) || instructions.flatMap(nodes).some(node => node.kind === "ambush" || node.kind === "ambush_result" || node.kind === "optional" && node.cost.some(effect => effect.kind === "clues" && effect.amount < 0) && !(allowWorldClueCost && node.cost.length === 1 && node.cost[0]?.kind === "clues" && Number.isSafeInteger(node.cost[0].amount) && node.cost[0].amount < 0) || node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_possession"));
++    if (id === silverKeyId) return !allowSilverKey || !silverKeyStateBinding(state, content) || !artifactCluesAreValid(state, content) || instructions.flatMap(nodes).some(node => node.kind === "ambush" || node.kind === "ambush_result" || node.kind === "optional" && node.cost.some(effect => effect.kind === "clues" && effect.amount < 0) && !(allowWorldClueCost && node.cost.length === 1 && node.cost[0]?.kind === "clues" && Number.isSafeInteger(node.cost[0].amount) && node.cost[0].amount < 0)  ) || instructions.some(node => unsafeKeyItemDiscard(node, allowWorldClueCost));
