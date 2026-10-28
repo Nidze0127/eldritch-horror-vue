@@ -1,0 +1,36 @@
+import { expect, it } from "vitest";
+import { executeCommand, resolveOtherWorldEncounter } from "../src/index.js";
+import { keyWorldFixture } from "./silver-key-world-fixture.js";
+import { spellContext } from "./spell-fixtures.js";
+it("rejects a restored Key decision when its source, seal and marker are all removed", () => {
+  const { state, content } = keyWorldFixture();
+  const initial = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => 1 });
+  if (!initial.ok) throw new Error(initial.error.code);
+  const restored = JSON.parse(JSON.stringify(initial.state));
+  restored.players[0].artifactIds = [];
+  restored.privateState.deckOrderById.artifacts.push("artifact_the_silver_key");
+  delete restored.privateState.silverKey;
+  delete restored.privateState.silverKeyEncounter;
+  delete restored.pendingLocationEncounter.silverKeyCheckpointRequired;
+  let rolls = 0;
+  const result = executeCommand(restored, "host", { type: "RESOLVE_DECISION", decisionId: restored.pendingDecision.id, selectedOptionIds: [] }, content, { ...spellContext, rollDie: () => { rolls++; return 6; } });
+  expect(result.ok).toBe(false);
+  expect(rolls).toBe(0);
+});
+it("rejects an optional Key payment after its owner and checkpoint are stripped", () => {
+  const { state, content } = keyWorldFixture();
+  const deck = state.privateState.deckOrderById["encounter:other_world"]!;
+  state.privateState.deckOrderById["encounter:other_world"] = ["encounter_other_world_14", ...deck.filter(id => id !== "encounter_other_world_14")];
+  const initial = resolveOtherWorldEncounter(state, "host", "gate", content, spellContext);
+  if (!initial.ok) throw new Error(initial.error.code);
+  const restored = JSON.parse(JSON.stringify(initial.state));
+  restored.players[0].artifactIds = [];
+  restored.privateState.deckOrderById.artifacts.push("artifact_the_silver_key");
+  delete restored.privateState.silverKey;
+  delete restored.privateState.silverKeyEncounter;
+  delete restored.pendingLocationEncounter.silverKeyCheckpointRequired;
+  const before = structuredClone(restored);
+  const result = executeCommand(restored, "host", { type: "RESOLVE_DECISION", decisionId: restored.pendingDecision.id, selectedOptionIds: ["skip"] }, content, spellContext);
+  expect(result.ok).toBe(false);
+  expect(restored).toEqual(before);
+});

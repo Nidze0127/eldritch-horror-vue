@@ -6,7 +6,8 @@ function pending(state: GameState): boolean {
   return !!state.pendingLocationEncounter;
 }
 function relevant(state: GameState, content: GameContent): boolean {
-  return state.pendingLocationEncounter?.silverKeyCheckpointRequired === true || state.players.some(player => player.id === state.pendingLocationEncounter?.playerId && player.artifactIds?.includes(silverKeyId));
+  const keyOptions = state.pendingDecision?.optionIds?.some(id => id.startsWith("silver-key-reroll:") || id.startsWith("silver-key-discount:") || id === "accept-silver-key" || id === "accept-silver-key-norman");
+  return state.pendingLocationEncounter?.silverKeyCheckpointRequired === true || !!keyOptions || state.activeTest?.silverKeyRerollUsed === true || state.players.some(player => player.id === state.pendingLocationEncounter?.playerId && player.artifactIds?.includes(silverKeyId));
 }
 function binding(state: GameState, content: GameContent): string | undefined {
   const source = silverKeyStateBinding(state, content);
