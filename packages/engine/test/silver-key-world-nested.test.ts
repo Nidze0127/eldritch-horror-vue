@@ -31,5 +31,3 @@ it("card 16 offers the Key after a failed test and closes its original Gate once
   expect(done.otherWorldDiscardIds).toEqual([card]);
   expect(done.privateState.silverKey!.discountUsedRound).toBe(1);
 });
-
-
