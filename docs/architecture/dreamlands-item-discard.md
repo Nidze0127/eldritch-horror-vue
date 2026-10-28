@@ -1,0 +1,5 @@
+# Dreamlands Item possession discard
+
+The scan of Other World card 21 requires discarding an Item possession after losing 1 Health and failing Observation. The transcription now includes Item Artifacts as well as Assets. Silver Key support is restricted to the complete scan-verified instruction; changed or duplicate card definitions are rejected before drawing. Initialized Artifact supply is checked even when the investigator has no Artifacts, while legacy fixtures that omit the Artifact domain remain supported. The existing owner-only decision, physical discard/recycling and Silver Key checkpoint protect the continuation. The Gate remains open and the encounter card is discarded once.
+
+The engine index, encounter applicability helper and room test were already dirty. The exact **already-applied** deltas are in `docs/superpowers/patches/2026-10-28-dreamlands-{index,encounter-assets,room}.patch`; do not apply them again. This scoped change depends on the existing dirty foundations, and verification covers the combined working tree rather than the scoped commit alone.

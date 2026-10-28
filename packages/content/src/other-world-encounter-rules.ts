@@ -128,7 +128,7 @@ export const baseGameOtherWorldEncounterRules = [
     number: 21, name: "The Dreamlands",
     initial: t("lore", { kind: "sequence", steps: [e({ kind: "clues", amount: 2 }),
       { kind: "optional", cost: [{ kind: "health", amount: -1 }], reward: e(close), decline: e({ kind: "delay" }) }] },
-      { kind: "sequence", steps: [e({ kind: "health", amount: -1 }), t("observation", e(), e({ kind: "discard_item_assets", amount: 1 }))] }),
+      { kind: "sequence", steps: [e({ kind: "health", amount: -1 }), t("observation", e(), e({ kind: "discard", target: "item" }))] }),
   },
   {
     number: 23, name: "The Abyss",

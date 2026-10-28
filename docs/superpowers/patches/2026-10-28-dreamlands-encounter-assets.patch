@@ -1,0 +1,41 @@
+--- a/packages/engine/src/encounter-assets.ts
++++ b/packages/engine/src/encounter-assets.ts
+@@ -9 +9 @@
+-import type { LocationEncounterInstruction } from "./encounter-instructions.js";
++import { parseLocationEncounterInstruction, type LocationEncounterInstruction } from "./encounter-instructions.js";
+@@ -25,2 +25,13 @@
+-function unsafeKeyItemDiscard(instruction: LocationEncounterInstruction, allowWorldCost: boolean): boolean {
+-  if (instruction.kind === "effects") return instruction.effects.some(effect => effect.kind === "discard_item_possession");
++// Only the scan-verified terminal Dreamlands discard is admitted for the Key.
++const dreamlandsInstruction = parseLocationEncounterInstruction({ kind: "test", skill: "lore", modifier: 0,
++  pass: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "clues", amount: 2 }] },
++    { kind: "optional", cost: [{ kind: "health", amount: -1 }], reward: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, decline: { kind: "effects", effects: [{ kind: "delay" }] } }] },
++  fail: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "health", amount: -1 }] },
++    { kind: "test", skill: "observation", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "discard", target: "item" }] } }] } });
++function verifiedDreamlands(content: GameContent): boolean {
++  const cards = content.otherWorldEncounters?.filter(card => card.id === "encounter_other_world_21") ?? [];
++  return cards.length === 1 && JSON.stringify(parseLocationEncounterInstruction(cards[0]?.sections.initial)) === JSON.stringify(dreamlandsInstruction);
++}
++
++function unsafeKeyItemDiscard(instruction: LocationEncounterInstruction, allowWorldCost: boolean, allowDreamlandsDiscard = false): boolean {
++  if (instruction.kind === "effects") return instruction.effects.some(effect => effect.kind === "discard_item_possession") && !(allowDreamlandsDiscard && instruction.effects.length === 1 && instruction.effects[0]?.kind === "discard_item_possession");
+@@ -28,5 +39,5 @@
+-    || unsafeKeyItemDiscard(instruction.reward, allowWorldCost) || !!instruction.decline && unsafeKeyItemDiscard(instruction.decline, allowWorldCost);
+-  if (instruction.kind === "sequence") return instruction.steps.some(child => unsafeKeyItemDiscard(child, allowWorldCost));
+-  if (instruction.kind === "choice") return instruction.options.some(child => unsafeKeyItemDiscard(child, allowWorldCost));
+-  if (instruction.kind === "test") return unsafeKeyItemDiscard(instruction.pass, allowWorldCost) || unsafeKeyItemDiscard(instruction.fail, allowWorldCost);
+-  if (instruction.kind === "ambush" || instruction.kind === "ambush_result") return unsafeKeyItemDiscard(instruction.defeated, allowWorldCost) || unsafeKeyItemDiscard(instruction.notDefeated, allowWorldCost);
++    || unsafeKeyItemDiscard(instruction.reward, allowWorldCost, allowDreamlandsDiscard) || !!instruction.decline && unsafeKeyItemDiscard(instruction.decline, allowWorldCost, allowDreamlandsDiscard);
++  if (instruction.kind === "sequence") return instruction.steps.some(child => unsafeKeyItemDiscard(child, allowWorldCost, allowDreamlandsDiscard));
++  if (instruction.kind === "choice") return instruction.options.some(child => unsafeKeyItemDiscard(child, allowWorldCost, allowDreamlandsDiscard));
++  if (instruction.kind === "test") return unsafeKeyItemDiscard(instruction.pass, allowWorldCost, allowDreamlandsDiscard) || unsafeKeyItemDiscard(instruction.fail, allowWorldCost, allowDreamlandsDiscard);
++  if (instruction.kind === "ambush" || instruction.kind === "ambush_result") return unsafeKeyItemDiscard(instruction.defeated, allowWorldCost, allowDreamlandsDiscard) || unsafeKeyItemDiscard(instruction.notDefeated, allowWorldCost, allowDreamlandsDiscard);
+@@ -103 +114,2 @@
+-export function supportsEncounterArtifacts(state: GameState, player: EnginePlayer, content: GameContent, instructions: readonly LocationEncounterInstruction[], allowSilverKey = false, allowWorldClueCost = state.pendingLocationEncounter?.deck === "other_world"): boolean {
++export function supportsEncounterArtifacts(state: GameState, player: EnginePlayer, content: GameContent, instructions: readonly LocationEncounterInstruction[], allowSilverKey = false, allowWorldClueCost = state.pendingLocationEncounter?.deck === "other_world", allowDreamlandsDiscard = state.pendingLocationEncounter?.deck === "other_world" && state.pendingLocationEncounter.cardId === "encounter_other_world_21"): boolean {
++  allowDreamlandsDiscard = allowDreamlandsDiscard && verifiedDreamlands(content);
+@@ -106,0 +119 @@
++  if (allowWorldClueCost && instructions.flatMap(nodes).some(node => node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_possession")) && !encounterArtifactSupplyIsValid(state, content)) return false;
+@@ -115 +128 @@
+-    if (id === silverKeyId) return !allowSilverKey || !silverKeyStateBinding(state, content) || !artifactCluesAreValid(state, content) || instructions.flatMap(nodes).some(node => node.kind === "ambush" || node.kind === "ambush_result" || node.kind === "optional" && node.cost.some(effect => effect.kind === "clues" && effect.amount < 0) && !(allowWorldClueCost && node.cost.length === 1 && node.cost[0]?.kind === "clues" && Number.isSafeInteger(node.cost[0].amount) && node.cost[0].amount < 0)  ) || instructions.some(node => unsafeKeyItemDiscard(node, allowWorldClueCost));
++    if (id === silverKeyId) return !allowSilverKey || !silverKeyStateBinding(state, content) || !artifactCluesAreValid(state, content) || instructions.flatMap(nodes).some(node => node.kind === "ambush" || node.kind === "ambush_result" || node.kind === "optional" && node.cost.some(effect => effect.kind === "clues" && effect.amount < 0) && !(allowWorldClueCost && node.cost.length === 1 && node.cost[0]?.kind === "clues" && Number.isSafeInteger(node.cost[0].amount) && node.cost[0].amount < 0)  ) || instructions.some(node => unsafeKeyItemDiscard(node, allowWorldClueCost, allowDreamlandsDiscard));

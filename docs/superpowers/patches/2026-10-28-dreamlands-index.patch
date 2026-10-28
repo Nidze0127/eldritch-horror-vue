@@ -1,0 +1,5 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3033 +3033 @@
+-  if (!supportsEncounterArtifacts(state, player, content, [instruction], true, true)) return failure("ENCOUNTER_UNSUPPORTED", "Unsupported Other World Artifact interaction.");
++  if (!supportsEncounterArtifacts(state, player, content, [instruction], true, true, cardId === "encounter_other_world_21")) return failure("ENCOUNTER_UNSUPPORTED", "Unsupported Other World Artifact interaction.");

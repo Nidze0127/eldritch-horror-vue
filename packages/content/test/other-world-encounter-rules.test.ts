@@ -19,7 +19,7 @@ it("preserves card 21's reward before Health payment and damage before Observati
     pass: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "clues", amount: 2 }] },
       { kind: "optional", cost: [{ kind: "health", amount: -1 }], reward: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, decline: { kind: "effects", effects: [{ kind: "delay" }] } }] },
     fail: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "health", amount: -1 }] },
-      { kind: "test", skill: "observation", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "discard_item_assets", amount: 1 }] } }] } });
+      { kind: "test", skill: "observation", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "discard", target: "item" }] } }] } });
 });
 it("preserves card 19's Clues before Lore and Delay instead of both Paranoia and Sanity loss", () => {
   expect(baseGameOtherWorldEncounterRules[17]!.sections.initial).toEqual({ kind: "test", skill: "influence", modifier: 0,
