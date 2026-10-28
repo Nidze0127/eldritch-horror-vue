@@ -50,7 +50,7 @@ it.each(["unsupported", "definition", "clues"])("rejects %s before drawing or ro
   const { state, content } = keyWorldFixture(); const statue = "artifact_grotesque_statue";
   state.players[0]!.artifactIds!.push(statue);
   state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== statue);
-  const id = kind === "unsupported" ? "encounter_other_world_02" : "encounter_other_world_14";
+  const id = kind === "unsupported" ? "encounter_other_world_08" : "encounter_other_world_14";
   const deck = state.privateState.deckOrderById["encounter:other_world"]!;
   state.privateState.deckOrderById["encounter:other_world"] = [id, ...deck.filter(x => x !== id)];
   if (kind === "definition") content.otherWorldEncounters = content.otherWorldEncounters!.map(c => c.id === id ? { ...c, sections: { ...c.sections, initial: { kind: "effects", effects: [] } } } : c);
