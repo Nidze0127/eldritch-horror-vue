@@ -1,0 +1,7 @@
+# Other World 14: Silver Key and Grotesque Statue
+
+The scan of City of the Great Race (14) offers a one-Clue payment before Will; declining leads to Strength. Failed Strength loses one Health and one Sanity. The Statue can prevent the Sanity loss by its one-Clue payment, including the Key's explicit discount. Health still applies. The original Gate stays open on failure; the resolved encounter is discarded once. The paid Will branch consumes the Key discount before any later Statue reaction.
+
+Admission is limited to the encounter owner holding both physically valid artifacts, the conserved Clue inventory and the complete parsed card 14 tree. This check repeats for continuation; other cards and other holders' Statues remain guarded. Norman's usage is validated before draw. Existing private checkpoint binds the reaction, payment and Gate; it is a consistency check, not authentication of arbitrary untrusted snapshots (see `norman-statue-payment.md`).
+
+The code and room test depend on the pre-existing uncommitted foundations in `index.ts` and `SilverKeyOtherWorld.test.ts`. Their exact already-applied changes are in `docs/superpowers/patches/2026-10-28-world-statue-{index,room}.patch`; do not apply them again. Reverse checks verify the patches against this working tree. Tests and build cover the combined working tree, not this scoped commit alone. Other World Statue cases remain guarded until individually audited.

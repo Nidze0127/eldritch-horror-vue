@@ -1,0 +1,24 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index 5ded108..ccd0fb4 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -35 +35 @@ import { validateItemRewards, reserveItemRewardIds, gainEncounterItem, recycleEn
+-import { hasStatueDefinition, artifactCluesAreValid, statueId } from "./statue.js";
++import { hasStatueDefinition, artifactCluesAreValid, uniqueStatue, statueId } from "./statue.js";
+@@ -2992,0 +2993,13 @@ function validateEncounterDoomInstructions(state: GameState, instructions: reado
++// The card's complete printed tree is checked both on draw and continuation.
++const statueWorld14 = parseLocationEncounterInstruction({ kind: "optional", cost: [{ kind: "clues", amount: -1 }],
++  reward: { kind: "test", skill: "will", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -1 }] } },
++  decline: { kind: "test", skill: "strength", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "health", amount: -1 }, { kind: "sanity", amount: -1 }] } } });
++function statueWorld14IsValid(state: GameState, player: EnginePlayer, content: GameContent): boolean {
++  const cardId = state.pendingLocationEncounter?.cardId ?? state.privateState.deckOrderById["encounter:other_world"]?.[0];
++  const cards = content.otherWorldEncounters?.filter(card => card.id === "encounter_other_world_14") ?? [];
++  return cardId === "encounter_other_world_14" && cards.length === 1 && !!statueWorld14
++    && JSON.stringify(parseLocationEncounterInstruction(cards[0]?.sections.initial)) === JSON.stringify(statueWorld14)
++    && !!player.artifactIds?.includes(silverKeyId) && !!silverKeyStateBinding(state, content)
++    && uniqueStatue(state, player, content) && artifactCluesAreValid(state, content)
++    && !(player.investigatorId === "norman_withers" && validateInvestigatorAbilityUsage(state));
++}
+@@ -2996 +3009 @@ function otherWorldPossessionsAreSupported(state: GameState, player: EnginePlaye
+-    (holder.artifactIds?.some(id => id === silverKeyId ? !silverKeyStateBinding(state, content) : id === glassId ? !hasUniqueGlass(state, holder, content) : id === gateBoxId ? !hasUniqueGateBox(state, holder, content) : id !== pallidMaskId || !hasUniquePallidMask(state, holder, content)) || holder.assetIds.some(id => content.assets.find(card => card.id === id)?.nonCombatEncounterSupport !== "irrelevant" || !physicalAssetIsUnique(state, id))));
++    (holder.artifactIds?.some(id => id === silverKeyId ? !silverKeyStateBinding(state, content) : id === glassId ? !hasUniqueGlass(state, holder, content) : id === gateBoxId ? !hasUniqueGateBox(state, holder, content) : id === statueId && holder.id === player.id ? !statueWorld14IsValid(state, holder, content) : id !== pallidMaskId || !hasUniquePallidMask(state, holder, content)) || holder.assetIds.some(id => content.assets.find(card => card.id === id)?.nonCombatEncounterSupport !== "irrelevant" || !physicalAssetIsUnique(state, id))));
