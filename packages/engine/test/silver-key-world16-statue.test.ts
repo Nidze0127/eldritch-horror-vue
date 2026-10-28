@@ -76,4 +76,3 @@ it.each(["close", "delay", "tamper"])("handles Other World 16 %s continuation", 
   if (branch === "close") { expect(done.activeGateIds).toEqual([]); expect(done.privateState.deckOrderById.gates).toContain("gate"); }
   else { expect(done.activeGateIds).toEqual(["gate"]); expect(done.players[0]!.delayed).toBe(true); expect(done.privateState.silverKey!.discountUsedRound).toBeUndefined(); }
 });
-
