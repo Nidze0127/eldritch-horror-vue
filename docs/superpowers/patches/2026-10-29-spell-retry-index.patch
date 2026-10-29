@@ -1,0 +1,26 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -4474,13 +4474,17 @@
+           if (!context) return failure("RANDOM_INPUT_REQUIRED", "Spell gain requires server randomness.");
+           // Each request validates the evolving inventory. Keep both gains on their
+           // own copies until successful so a failed second shuffle cannot partly pay.
+-          const first = gainSpell(next, actor.id, { type: "random" }, content, context);
+-          if (!first.ok) return first;
+-          const second = gainSpell(first.state, actor.id, { type: "random" }, content, context);
+-          if (!second.ok) return second;
+-          next.privateState.spells = second.state.privateState.spells;
++          const gains = withStartingSpellRandomTransaction(context, () => {
++            const first = gainSpell(next, actor.id, { type: "random" }, content, context);
++            if (!first.ok) return first;
++            const second = gainSpell(first.state, actor.id, { type: "random" }, content, context);
++            if (!second.ok) return second;
++            return { ...second, events: [...first.events, ...second.events] };
++          });
++          if (!gains.ok) return gains;
++          next.privateState.spells = gains.state.privateState.spells;
+           actor.sanity = actor.sanity! - 1;
+-          events.push(...first.events, ...second.events);
++          events.push(...gains.events);
+         }
+         next.pendingDecision = undefined;
+         completeArtifactAction(next, actor.id, events, source);

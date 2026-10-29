@@ -80,6 +80,10 @@ function shuffleSupply(inventory: PrivateSpellInventory, context: EngineContext)
   inventory.deck = shuffled;
 }
 
+// A broken or adversarial random source must not monopolize a room forever.
+// Exhaustion fails the whole gain; it never substitutes a non-random card.
+const MAX_RANDOM_DUPLICATE_RESHUFFLES = 256;
+
 /** Version-neutral: only an enclosing authoritative command increments stateVersion. */
 export function gainSpell(state: GameState, playerId: string, request: SpellGainRequest, content: GameContent, context: EngineContext): CommandResult {
   const invalid = validateRecipient(state, playerId, content);
@@ -100,11 +104,14 @@ export function gainSpell(state: GameState, playerId: string, request: SpellGain
     if (request.type === "random" && !inventory.deck.some(id => !owns(id))) return { ok: true, state: next, events: [] };
     let selected: string | undefined;
     if (request.type === "random") {
+      let reshuffles = 0;
       while (inventory.deck.length) {
         const drawn = inventory.deck.pop()!;
         if (!owns(drawn)) { selected = drawn; break; }
         inventory.deck.push(drawn);
+        if (reshuffles === MAX_RANDOM_DUPLICATE_RESHUFFLES) throw new Error("Spell random retries exhausted.");
         shuffleSupply(inventory, context);
+        reshuffles++;
       }
     } else {
       let index = inventory.deck.length - 1;

@@ -104,6 +104,16 @@ describe("Necronomicon", () => {
     const result = resolve(pending, "necronomicon:accept", "host", rng);
     expect(result).toMatchObject({ ok: false, error: { code: "SPELL_RANDOM_INPUT_INVALID" } }); expect(pending).toEqual(before);
   });
+  it("restores checkpointed randomness when the second Spell gain fails", () => {
+    const pending = begin(), inventory = pending.privateState.spells!;
+    const first = inventory.deck.pop()!, duplicate = first.replace(/_02$/, "_01");
+    inventory.deck = inventory.deck.filter(id => id !== duplicate); inventory.deck.push(duplicate, first);
+    let consumed = 0, calls = 0;
+    const rng: EngineContext = { ...context(), checkpoint: () => { const saved = consumed; return { commit() {}, rollback() { consumed = saved; } }; },
+      shuffle: <T,>(_items: readonly T[]): T[] => { calls++; consumed++; return []; } };
+    expect(resolve(pending, "necronomicon:accept", "host", rng)).toMatchObject({ ok: false, error: { code: "SPELL_RANDOM_INPUT_INVALID" } });
+    expect(calls).toBe(1); expect(consumed).toBe(0);
+  });
   it.each(["missing", "wrong-amount", "extra", "duplicate-card"])("rejects %s descriptor before RNG and restored payment", variant => {
     const card = baseGameArtifacts.find(card => card.id === tome)!;
     const effects = variant === "missing" ? [] : variant === "wrong-amount" ? [{ type: "action_lore_spend_sanity_gain_spells", amount: 3 }] : [...(card.engineEffects ?? []), { type: "action_lore_spend_sanity_improve_skill" }];
