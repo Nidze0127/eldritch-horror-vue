@@ -59,7 +59,7 @@ export function parseLocationEncounterInstruction(value: unknown, depth = 0): Lo
       if (raw.kind === "discard_item_assets" && "amount" in raw && (raw.amount === 1 || raw.amount === 2)) { effects.push({ kind: raw.kind, amount: raw.amount }); continue; }
       if (raw.kind === "discard" && "target" in raw && raw.target === "item") { effects.push({ kind: "discard_item_possession" }); continue; }
       if (raw.kind === "artifact") {
-        if (!("id" in raw) || (raw.id !== "artifact_ttka_halot" && raw.id !== "artifact_ruby_of_rlyeh" && raw.id !== "artifact_grotesque_statue")) return undefined;
+        if (Object.keys(raw).length !== 2 || !("id" in raw) || (raw.id !== "artifact_ttka_halot" && raw.id !== "artifact_ruby_of_rlyeh" && raw.id !== "artifact_grotesque_statue")) return undefined;
         effects.push({ kind: "artifact", id: raw.id });
         continue;
       }
