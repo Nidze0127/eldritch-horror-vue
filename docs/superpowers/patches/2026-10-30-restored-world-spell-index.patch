@@ -1,0 +1,7 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -2636,2 +2636,4 @@
+ function validateEncounterDynamicInstructions(state: GameState, nodes: readonly LocationEncounterInstruction[], content: GameContent, checkItems = true): CommandResult | undefined {
++  if (checkItems && state.pendingLocationEncounter?.deck === "other_world"
++    && nodes.some((node, index) => hasNonterminalSpell(node, index < nodes.length - 1))) return failure("ENCOUNTER_UNSUPPORTED", "Other World Spell gains with a continuation are not supported.");
+   const invalidItems = checkItems ? validateItemRewards(state, nodes, content) : undefined;
