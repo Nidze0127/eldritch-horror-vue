@@ -77,6 +77,11 @@ export function registerSilverKeyConditionRoomTests(
       );
       s.privateState.tokenPoolById[`held_clues:${hostId}`] = [];
       s.players[0]!.clues = 0;
+      // Starting monsters can curse the lead investigator. Exercise that valid
+      // setup deterministically, without creating a duplicate physical card.
+      if (!s.players[0]!.conditionIds!.some((id) => id.startsWith("condition_cursed_"))) {
+        s.players[0]!.conditionIds!.push(s.privateState.tokenPoolById["condition:cursed"]!.shift()!);
+      }
       const debt = s.privateState.tokenPoolById["condition:debt"]!.shift()!;
       s.players[1]!.conditionIds = [debt];
       Object.assign(s, {
@@ -196,7 +201,7 @@ export function registerSilverKeyConditionRoomTests(
       );
       assert.equal(paid.players[0]!.clues, 0);
       assert.deepEqual(paid.players[0]!.assetIds, []);
-      assert.deepEqual(paid.players[0]!.conditionIds, []);
+      assert.deepEqual(paid.players[0]!.conditionIds, before.players[0]!.conditionIds);
       assert.deepEqual(
         paid.privateState.tokenPoolById.clue_discard,
         before.privateState.tokenPoolById.clue_discard,
