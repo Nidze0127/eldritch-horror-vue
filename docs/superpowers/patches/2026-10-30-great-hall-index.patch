@@ -1,0 +1,20 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -2456,7 +2456,7 @@
+       next = moved.state; events.push(...moved.events); continue;
+     }
+     if (effect.kind === "spell") {
+-      const gained = gainSpell(next, playerId, { type: "kind", kind: "mists_of_releh" }, content, context);
++      const gained = gainSpell(next, playerId, "id" in effect ? { type: "kind", kind: "mists_of_releh" } : { type: "random" }, content, context);
+       if (!gained.ok) return gained;
+       next = gained.state; events.push(...gained.events); continue;
+     }
+@@ -2653,7 +2653,7 @@
+       }
+     }
+     if (node.kind === "effects" && node.effects.some(effect => effect.kind === "spell")) {
+-      if (!content.spells?.some(spell => spell.kind === "mists_of_releh")) return failure("SPELL_CONTENT_MISSING", "The named Spell catalog is unavailable.");
++      if (!content.spells || node.effects.some(effect => effect.kind === "spell" && "id" in effect) && !content.spells.some(spell => spell.kind === "mists_of_releh")) return failure("SPELL_CONTENT_MISSING", "The Spell catalog is unavailable.");
+       const invalid = validateSpellInventory(state, content.spells);
+       if (invalid) return failure("SPELL_INVENTORY_INVALID", invalid);
+     }

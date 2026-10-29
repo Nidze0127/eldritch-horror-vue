@@ -1841,9 +1841,9 @@ describe("Gate-bound Other World card 2", () => {
     const snapshot = structuredClone(before);
     expect(keep(before).ok).toBe(false); expect(before).toEqual(snapshot);
   });
-  it("retains card 1's Spell alternative rather than enabling a partial tree", () => {
+  it("parses card 1 including its random Spell alternative", () => {
     expect(JSON.stringify(baseGameOtherWorldEncounterRules[0])).toContain('"kind":"spell"');
-    expect(parseLocationEncounterInstruction(baseGameOtherWorldEncounterRules[0]!.sections.initial)).toBeUndefined();
+    expect(parseLocationEncounterInstruction(baseGameOtherWorldEncounterRules[0]!.sections.initial)).toBeDefined();
   });
 });
 
@@ -2027,7 +2027,7 @@ describe("Other World card 3: City of the Great Race", () => {
     expect(result.state.otherWorldDiscardIds?.at(-1)).toBe(ids[3]);
   });
   it("rejects unsupported refusal branches instead of silently dropping them", () => {
-    const node = { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "spell", amount: 1 }] } };
+    const node = { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "spell", amount: 1, trait: "ritual" }] } };
     expect(parseLocationEncounterInstruction(node)).toBeUndefined();
   });
 });

@@ -12,6 +12,7 @@ export type LocationEncounterEffect =
   | { kind: "discard_item_possession" }
   | { kind: "artifact"; id: "artifact_ttka_halot" | "artifact_ruby_of_rlyeh" | "artifact_grotesque_statue" }
   | { kind: "spell"; id: "spell_mists_of_releh" }
+  | { kind: "spell"; amount: 1 }
   | { kind: "return_solved_mystery"; selection: "random"; shuffle: true }
   | { kind: "omen_move"; destination: "chosen"; advanceDoom: false; position?: number }
   | { kind: "omen_advance"; amount: 1 }
@@ -63,7 +64,8 @@ export function parseLocationEncounterInstruction(value: unknown, depth = 0): Lo
         continue;
       }
       if (raw.kind === "spell") {
-        if (!("id" in raw) || raw.id !== "spell_mists_of_releh") return undefined;
+        if ("amount" in raw && raw.amount === 1 && Object.keys(raw).length === 2) { effects.push({ kind: "spell", amount: 1 }); continue; }
+        if (!("id" in raw) || raw.id !== "spell_mists_of_releh" || "amount" in raw) return undefined;
         effects.push({ kind: "spell", id: raw.id });
         continue;
       }
@@ -134,7 +136,7 @@ export function encounterInstructionLabel(instruction: LocationEncounterInstruct
     if (effect.kind === "discard_item_assets") return `Discard ${effect.amount} Item Assets`;
     if (effect.kind === "discard_item_possession") return "Discard 1 Item possession";
     if (effect.kind === "artifact") return effect.id === "artifact_grotesque_statue" ? "Gain Grotesque Statue" : effect.id === "artifact_ruby_of_rlyeh" ? "Gain Ruby of R'lyeh" : "Gain T'tka Halot";
-    if (effect.kind === "spell") return "Gain Mists of Releh";
+    if (effect.kind === "spell") return "id" in effect ? "Gain Mists of Releh" : "Gain 1 random Spell";
     if (effect.kind === "return_solved_mystery") return "Shuffle a random solved Mystery back into its deck";
     if (effect.kind === "omen_move") return "Move Omen without advancing Doom";
     if (effect.kind === "omen_advance") return "Advance Omen by 1";

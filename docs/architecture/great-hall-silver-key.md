@@ -1,0 +1,5 @@
+# Great Hall 01 and Silver Key
+
+The printed Great Hall encounter can now award a random physical Spell after the bound Gate closes and its Lore test succeeds. The existing private checkpoint protects the post-closure choice and Spell inventory; the Other World random transaction rolls back failed duplicate retries. Initial failure offers the transcribed optional Clue payment, including the existing Silver Key and Norman payment modes. Spell effects with a trait remain unsupported rather than being treated as unrestricted random draws.
+
+The implementation depends on the pre-existing dirty engine and server foundations. The exact deltas for those already-modified files are stored in `docs/superpowers/patches/2026-10-30-great-hall-{index,room,game-room}.patch`; they are already applied and must not be applied again. Checks cover the combined working tree, not this scoped commit in isolation. The existing untracked `silver-key-world01.test.ts` predates this iteration and is intentionally not committed.
