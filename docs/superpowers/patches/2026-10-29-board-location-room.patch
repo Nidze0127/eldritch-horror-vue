@@ -1,0 +1,20 @@
+--- a/apps/server/test/SilverKeyOtherWorld.test.ts
++++ b/apps/server/test/SilverKeyOtherWorld.test.ts
+@@ -150,0 +151,17 @@
++    it("rejects an inaccessible board Clue before the Yuggoth 10 encounter", async () => {
++      const f = await fixture("encounter_other_world_10");
++      const state = f.internal.toEngineState();
++      const statue = "artifact_grotesque_statue";
++      state.players[0]!.artifactIds!.push(statue);
++      state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== statue);
++      const clue = state.privateState.tokenPoolById.clues!.pop()!;
++      state.boardClues = [...(state.boardClues ?? []), { id: "invalid-marker", locationId: "not_a_space" as typeof state.players[number]["locationId"] }];
++      state.privateState.tokenPoolById["board_clue:invalid-marker"] = [clue];
++      f.internal.applyEngineState(state);
++      const before = f.internal.toEngineState();
++      assert.deepEqual(f.commandErrors, []);
++      await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
++      await eventually(() => f.commandErrors.length > 0);
++      assert.equal((f.commandErrors[0] as { code: string }).code, "ENCOUNTER_UNSUPPORTED");
++      assert.deepEqual(f.internal.toEngineState(), before);
++    });

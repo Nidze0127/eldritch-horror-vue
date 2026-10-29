@@ -22,7 +22,7 @@ export function artifactCluesAreValid(state: GameState, content: GameContent): b
   const markers = state.boardClues ?? [];
   const defeated = state.defeatedInvestigators ?? [];
   return new Set(markers.map(marker => marker.id)).size === markers.length
-    && markers.every(marker => pools[`board_clue:${marker.id}`]?.length === 1)
+    && markers.every(marker => Object.hasOwn(content.map.locationTypes, marker.locationId) && !!content.map.locationTypes[marker.locationId] && pools[`board_clue:${marker.id}`]?.length === 1)
     && Object.entries(pools).every(([key]) => !key.startsWith("board_clue:") || markers.some(marker => key === `board_clue:${marker.id}`))
     && !!pools.clues && !!content.clues && new Set(content.clues.map(card => card.id)).size === content.clues.length && physical.length === content.clues.length
     && new Set(physical).size === physical.length && physical.every(id => content.clues!.some(card => card.id === id))
