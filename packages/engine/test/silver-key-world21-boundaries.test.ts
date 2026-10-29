@@ -1,0 +1,50 @@
+import { expect, it } from "vitest";
+import { baseGameAssets } from "../../content/src/assets.js";
+import { createDeterministicEngineContext, executeCommand, resolveOtherWorldEncounter } from "../src/index.js";
+import { keyWorldFixture } from "./silver-key-world-fixture.js";
+import { spellContext } from "./spell-fixtures.js";
+const key = "artifact_the_silver_key", statue = "artifact_grotesque_statue", card = "encounter_other_world_21";
+function setup(recycle = false) {
+  const { state, content } = keyWorldFixture();
+  content.assets = baseGameAssets;
+  state.players[0]!.assetIds = ["asset_38_revolver"];
+  state.privateState.deckOrderById.assets = baseGameAssets.filter(c => c.id !== "asset_38_revolver").map(c => c.id);
+  state.players[0]!.artifactIds!.push(statue);
+  const remaining = state.privateState.deckOrderById.artifacts!.filter(id => id !== statue);
+  state.privateState.deckOrderById.artifacts = recycle ? [] : remaining;
+  if (recycle) state.artifactDiscardIds = remaining;
+  const deck = state.privateState.deckOrderById["encounter:other_world"]!;
+  state.privateState.deckOrderById["encounter:other_world"] = [card, ...deck.filter(id => id !== card)];
+  const ctx = { ...spellContext, rollDie: () => 1 };
+  const good = (r: ReturnType<typeof executeCommand>) => { if (!r.ok) throw new Error(r.error.code + ": " + r.error.message); return r.state; };
+  const first = good(resolveOtherWorldEncounter(state, "host", "gate", content, ctx));
+  const decline = (s: typeof state) => good(executeCommand(s, "host", { type: "RESOLVE_DECISION", decisionId: s.pendingDecision!.id, selectedOptionIds: [] }, content, ctx));
+  return { offer: decline(decline(first)), content, ctx, good };
+}
+it("discards an ordinary Item while both Artifacts and the Gate remain", () => {
+  const { offer, content, ctx, good } = setup();
+  const done = good(executeCommand(JSON.parse(JSON.stringify(offer)), "host", { type: "RESOLVE_DECISION", decisionId: offer.pendingDecision!.id, selectedOptionIds: ["asset_38_revolver"] }, content, ctx));
+  expect(done.players[0]!.assetIds).toEqual([]);
+  expect(done.assetDiscardIds).toContain("asset_38_revolver");
+  expect(done.players[0]!.artifactIds).toEqual([key, statue]);
+  expect(done.activeGateIds).toEqual(["gate"]);
+  expect(done.otherWorldDiscardIds).toContain(card);
+  expect(done.pendingLocationEncounter).toBeUndefined();
+});
+it("restores the random sequence when terminal Key recycling throws", () => {
+  const { offer, content, ctx, good } = setup(true);
+  const command = { type: "RESOLVE_DECISION" as const, decisionId: offer.pendingDecision!.id, selectedOptionIds: [key] };
+  const random = createDeterministicEngineContext({ shuffleIndexes: [0] });
+  const before = structuredClone(offer);
+  let shuffles = 0;
+  const failed = executeCommand(offer, "host", command, content, { ...random, shuffle: () => { shuffles++; random.shuffle([1, 2]); throw new Error("shuffle failed"); } });
+  expect(shuffles).toBe(1);
+  expect(failed).toMatchObject({ ok: false, error: { code: "RANDOM_INPUT_REQUIRED" } });
+  expect(offer).toEqual(before);
+  expect(random.shuffle([1, 2])).toEqual([2, 1]);
+  const done = good(executeCommand(offer, "host", command, content, ctx));
+  expect(done.privateState.deckOrderById.artifacts).toContain(key);
+  expect(done.players[0]!.artifactIds).toEqual([statue]);
+  expect(done.activeGateIds).toEqual(["gate"]);
+  expect(done.otherWorldDiscardIds).toContain(card);
+});
