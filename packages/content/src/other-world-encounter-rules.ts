@@ -37,7 +37,7 @@ export const baseGameOtherWorldEncounterRules = [
   {
     number: 1, name: "Great Hall of Celaeno",
     initial: t("observation", { kind: "sequence", steps: [e(close), t("lore", { kind: "choice", options: [e({ kind: "clues", amount: 1 }), e({ kind: "spell", amount: 1 })] }, e({ kind: "sanity", amount: -2 }))] },
-      { kind: "choice", options: [e({ kind: "clues", amount: -1 }), e({ kind: "sanity", amount: -3 })] }, -1),
+      { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: e(), decline: e({ kind: "sanity", amount: -3 }) }, -1),
   },
   {
     number: 2, name: "The Future",
