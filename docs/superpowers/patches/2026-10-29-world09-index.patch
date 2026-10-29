@@ -1,0 +1,16 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3030,9 +3030,12 @@
+ const statueWorld05 = parseLocationEncounterInstruction({ kind: "test", skill: "influence", modifier: -1,
+   pass: { kind: "sequence", steps: [{ kind: "optional", cost: [{ kind: "delay" }], reward: { kind: "effects", effects: [{ kind: "clues", amount: 2 }] } }, { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }] },
+   fail: { kind: "test", skill: "strength", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "health", amount: -6 }] } } });
++const statueWorld09 = parseLocationEncounterInstruction({ kind: "test", skill: "will", modifier: 0,
++  pass: { kind: "test", skill: "lore", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "health", amount: -2 }] } },
++  fail: { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "condition", condition: "hallucinations" }] } } });
+ function statueWorldIsValid(state: GameState, player: EnginePlayer, content: GameContent): boolean {
+   const cardId = state.pendingLocationEncounter?.cardId ?? state.privateState.deckOrderById["encounter:other_world"]?.[0];
+-  const expected = cardId === "encounter_other_world_05" ? statueWorld05 : cardId === "encounter_other_world_08" ? statueWorld08 : cardId === "encounter_other_world_04" ? statueWorld04 : cardId === "encounter_other_world_14" ? statueWorld14 : cardId === "encounter_other_world_13" ? statueWorld13 : cardId === "encounter_other_world_10" ? statueWorld10 : cardId === "encounter_other_world_16" ? statueWorld16 : cardId === "encounter_other_world_03" ? statueWorld03 : cardId === "encounter_other_world_02" ? statueWorld02 : cardId === "encounter_other_world_17" ? statueWorld17 : cardId === "encounter_other_world_12" ? statueWorld12 : cardId === "encounter_other_world_19" ? statueWorld19 : cardId === "encounter_other_world_11" ? statueWorld11 : undefined;
++  const expected = cardId === "encounter_other_world_09" ? statueWorld09 : cardId === "encounter_other_world_05" ? statueWorld05 : cardId === "encounter_other_world_08" ? statueWorld08 : cardId === "encounter_other_world_04" ? statueWorld04 : cardId === "encounter_other_world_14" ? statueWorld14 : cardId === "encounter_other_world_13" ? statueWorld13 : cardId === "encounter_other_world_10" ? statueWorld10 : cardId === "encounter_other_world_16" ? statueWorld16 : cardId === "encounter_other_world_03" ? statueWorld03 : cardId === "encounter_other_world_02" ? statueWorld02 : cardId === "encounter_other_world_17" ? statueWorld17 : cardId === "encounter_other_world_12" ? statueWorld12 : cardId === "encounter_other_world_19" ? statueWorld19 : cardId === "encounter_other_world_11" ? statueWorld11 : undefined;
+   const cards = content.otherWorldEncounters?.filter(card => card.id === cardId) ?? [];
+   return cards.length === 1 && !!expected
+     && JSON.stringify(parseLocationEncounterInstruction(cards[0]?.sections.initial)) === JSON.stringify(expected)
