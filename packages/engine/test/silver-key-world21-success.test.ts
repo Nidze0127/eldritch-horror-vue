@@ -1,0 +1,21 @@
+import { expect, it } from "vitest";
+import { executeCommand, resolveOtherWorldEncounter } from "../src/index.js";
+import { keyWorldFixture } from "./silver-key-world-fixture.js";
+import { spellContext } from "./spell-fixtures.js";
+it.each(["accept", "skip"])("resolves Dreamlands Lore success with %s", choice => {
+  const { state, content } = keyWorldFixture(); const statue = "artifact_grotesque_statue", card = "encounter_other_world_21";
+  content.clues = [{ id: "clue-0", locationId: "arkham" }, { id: "clue-1", locationId: "london" }];
+  state.privateState.tokenPoolById.clues = ["clue-0", "clue-1"];
+  state.players[0]!.investigatorId = "lily_chen"; state.players[0]!.artifactIds!.push(statue);
+  state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== statue);
+  state.privateState.deckOrderById["encounter:other_world"] = [card, ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== card)];
+  const ctx = { ...spellContext, rollDie: () => 6 };
+  const good = (r: ReturnType<typeof executeCommand>) => { if (!r.ok) throw new Error(r.error.code); return r.state; };
+  const start = good(resolveOtherWorldEncounter(state, "host", "gate", content, ctx));
+  const offer = good(executeCommand(start, "host", { type: "RESOLVE_DECISION", decisionId: start.pendingDecision!.id, selectedOptionIds: [] }, content, ctx));
+  const done = good(executeCommand(JSON.parse(JSON.stringify(offer)), "host", { type: "RESOLVE_DECISION", decisionId: offer.pendingDecision!.id, selectedOptionIds: [choice] }, content, ctx));
+  expect(done.privateState.tokenPoolById["held_clues:host"]).toHaveLength(2);
+  expect(done.players[0]!.health).toBe(state.players[0]!.health - (choice === "accept" ? 1 : 0));
+  expect(Boolean(done.players[0]!.delayed)).toBe(choice === "skip");
+  expect(done.activeGateIds).toEqual(choice === "accept" ? [] : ["gate"]);
+});
