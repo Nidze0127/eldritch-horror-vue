@@ -1,19 +1,13 @@
 --- a/apps/server/test/GameRoom.test.ts
 +++ b/apps/server/test/GameRoom.test.ts
-@@ -1491,13 +1491,14 @@
-     state.activeGateIds = ["gate_arkham"]; state.discardedGateIds = [];
-     state.privateState.deckOrderById.gates = baseGameGates.filter(gate => gate.id !== "gate_arkham").map(gate => gate.id);
+@@ -1493,3 +1493,4 @@
      state.privateState.deckOrderById.artifacts = baseGameArtifacts.map(card => card.id);
 -    state.privateState.deckOrderById["encounter:other_world"] = baseGameScannedTokenEncounters.filter(card => card.deck === "other_world").map(card => card.id);
 +    const otherWorldIds = baseGameScannedTokenEncounters.filter(card => card.deck === "other_world").map(card => card.id);
 +    state.privateState.deckOrderById["encounter:other_world"] = ["encounter_other_world_06", ...otherWorldIds.filter(id => id !== "encounter_other_world_06")];
      internal.applyEngineState(state);
-     const before = internal.toEngineState(); const error = host.waitForMessage(commandErrorMessageType);
-     sendCommand(room, host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: "gate_arkham" }); await room.waitForMessage(commandMessageType);
-     assert.equal((await error as { code: string }).code, "ENCOUNTER_UNSUPPORTED");
+@@ -1499,3 +1500,3 @@
      assert.deepEqual(internal.toEngineState(), before);
 -    assert.equal(JSON.stringify(room.state).includes("encounter_other_world_01"), false);
 +    assert.equal(JSON.stringify(room.state).includes("encounter_other_world_06"), false);
    });
- 
-   for (const source of ["artifact_cultes_des_goules", "artifact_de_vermis_mysteriis"] as const) {
