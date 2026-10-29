@@ -119,6 +119,25 @@ describe("guarded location encounter", () => {
     expect(JSON.stringify(projectStateForPlayer(placed.state))).not.toContain("clue_arkham");
   });
 
+  it("rejects an inherited destination in a restored zero-Clue choice", () => {
+    const rules = withInstruction({ kind: "effects", effects: [{ kind: "spawn_clues", amount: 0, target: "chosen_space" }] });
+    const started = resolveLocationEncounter(state(), "host", "general", rules, createDeterministicEngineContext({ ids: ["space-choice"] }));
+    if (!started.ok) throw new Error(started.error.message);
+    const restored = JSON.parse(JSON.stringify(started.state)) as GameState;
+    restored.pendingDecision!.optionIds = ["constructor"];
+    const snapshot = structuredClone(restored);
+    expect(choose(restored, ["constructor"], rules)).toMatchObject({ ok: false, error: { code: "INVALID_DECISION_SELECTION" } });
+    expect(restored).toEqual(snapshot);
+  });
+
+  it("rejects a destination with an invalid map value for a zero-Clue choice", () => {
+    const rules = withInstruction({ kind: "effects", effects: [{ kind: "spawn_clues", amount: 0, target: "chosen_space" }] });
+    rules.map = { ...rules.map, locationTypes: { ...rules.map.locationTypes, invalid: undefined as never } };
+    const started = resolveLocationEncounter(state(), "host", "general", rules, createDeterministicEngineContext({ ids: ["space-choice"] }));
+    if (!started.ok) throw new Error(started.error.message);
+    expect(choose(started.state, ["invalid"], rules)).toMatchObject({ ok: false, error: { code: "INVALID_DECISION_SELECTION" } });
+  });
+
   it("rejects any unmodeled nested outcome before rolling or applying sequence prefixes", () => {
     const rules = withInstruction({ kind: "sequence", steps: [
       { kind: "effects", effects: [{ kind: "clues", amount: 1 }] },
