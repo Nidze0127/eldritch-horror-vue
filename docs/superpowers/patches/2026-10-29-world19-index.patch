@@ -1,0 +1,9 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3017,0 +3018,3 @@
++const statueWorld19 = parseLocationEncounterInstruction({ kind: "test", skill: "influence", modifier: 0,
++  pass: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "clues", amount: 2 }] }, { kind: "test", skill: "lore", modifier: -1, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -1 }] } }] },
++  fail: { kind: "optional", cost: [{ kind: "delay" }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "condition", condition: "paranoia" }, { kind: "sanity", amount: -1 }] } } });
+@@ -3020 +3023 @@
+-  const expected = cardId === "encounter_other_world_14" ? statueWorld14 : cardId === "encounter_other_world_13" ? statueWorld13 : cardId === "encounter_other_world_10" ? statueWorld10 : cardId === "encounter_other_world_16" ? statueWorld16 : cardId === "encounter_other_world_03" ? statueWorld03 : cardId === "encounter_other_world_02" ? statueWorld02 : cardId === "encounter_other_world_17" ? statueWorld17 : cardId === "encounter_other_world_12" ? statueWorld12 : undefined;
++  const expected = cardId === "encounter_other_world_14" ? statueWorld14 : cardId === "encounter_other_world_13" ? statueWorld13 : cardId === "encounter_other_world_10" ? statueWorld10 : cardId === "encounter_other_world_16" ? statueWorld16 : cardId === "encounter_other_world_03" ? statueWorld03 : cardId === "encounter_other_world_02" ? statueWorld02 : cardId === "encounter_other_world_17" ? statueWorld17 : cardId === "encounter_other_world_12" ? statueWorld12 : cardId === "encounter_other_world_19" ? statueWorld19 : undefined;
