@@ -1,0 +1,10 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3099,2 +3099,3 @@
+   const player = state.players.find(player => player.id === playerId)!;
++  if (player.investigatorId === "norman_withers" && !player.artifactIds?.includes(silverKeyId)) return failure("ENCOUNTER_UNSUPPORTED", "Norman Other World encounters without Silver Key are not executable yet.");
+   if (monstersBlockEncounterSelection(state, player, content)) return failure("ENCOUNTER_UNSUPPORTED", "Monsters must be encountered before Other Worlds.");
+@@ -3901,2 +3902,3 @@
+   }
++  if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && state.players.some(player => player.id === state.pendingLocationEncounter?.playerId && player.investigatorId === "norman_withers" && !player.artifactIds?.includes(silverKeyId))) return failure("ENCOUNTER_UNSUPPORTED", "Norman Other World encounters without Silver Key are not executable yet.");
+   if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && !otherWorldBindingIsValid(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The bound Gate or Other World deck changed.");
