@@ -1,0 +1,7 @@
+# World 23 Statue reaction and Dreamlands 21 boundary
+
+A real two-client test covers The Abyss 23's simultaneous Health and Sanity loss with Silver Key and Statue: after the Key discount is already used, the owner reconnects at the private reaction and spends one physical Clue to prevent Sanity loss. Health is still lost, Leg Injury is gained, the Gate remains open, the encounter is discarded, a foreign command and replay are rejected, and the physical Clue reaches the discard supply.
+
+Dreamlands 21 was inspected against the printed scan. A test-first experiment with both Artifacts initially failed with ENCOUNTER_UNSUPPORTED. Admitting its exact tree allowed discarding Statue, but discarding the Key failed with ENCOUNTER_CONTENT_MISSING: the internal continuation revalidates the Statue while requiring the just-discarded Key to remain held. The experimental admission was removed; the card remains closed for this combination. A safe implementation must constrain any exception to the already-authorized atomic terminal Item discard, preserve Gate, supply and checkpoint validation, reject intermediate pending state, and test recycling, tampering and RNG rollback. Global relaxation of Key ownership would weaken restoration protection.
+
+The room test depends on the pre-existing uncommitted test foundation. Its exact already-applied delta is in `docs/superpowers/patches/2026-10-29-world23-reaction-room.patch`; never reapply it. Verification covers the combined workspace, not this scoped commit alone.

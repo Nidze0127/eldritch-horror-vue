@@ -1,0 +1,38 @@
+--- a/apps/server/test/SilverKeyOtherWorld.test.ts
++++ b/apps/server/test/SilverKeyOtherWorld.test.ts
+@@ -475,0 +476,33 @@
++    it("restores Other World 23 simultaneous loss reaction with a physical Clue", async () => {
++      const f = await fixture("encounter_other_world_23"); const statue = "artifact_grotesque_statue";
++      const initial = f.internal.toEngineState(); initial.players[0]!.artifactIds!.push(statue);
++      initial.privateState.deckOrderById.artifacts = initial.privateState.deckOrderById.artifacts!.filter(id => id !== statue);
++      const clue = initial.privateState.tokenPoolById.clues!.pop()!;
++      initial.privateState.tokenPoolById[`held_clues:${f.hostId}`] = [clue]; initial.players[0]!.clues = 1;
++      initial.privateState.silverKey!.discountUsedRound = initial.turnNumber;
++      f.internal.applyEngineState(initial);
++      const own: PendingDecision[] = [], foreign: PendingDecision[] = [], errors: unknown[] = [];
++      f.host.onMessage(pendingDecisionMessageType, d => own.push(d)); f.guest.onMessage(pendingDecisionMessageType, d => foreign.push(d)); f.guest.onMessage(commandErrorMessageType, e => errors.push(e));
++      await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
++      for (let i = 0; i < 2; i++) { const s = f.internal.toEngineState(); await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: s.pendingDecision!.id, selectedOptionIds: [] }); }
++      await eventually(() => own.some(d => d.optionIds.includes(statue)));
++      const before = f.internal.toEngineState(); const command: GameCommand = { type: "RESOLVE_DECISION", decisionId: before.pendingDecision!.id, selectedOptionIds: [statue] };
++      await f.send(f.guest, command); await eventually(() => errors.length > 0); assert.deepEqual(f.internal.toEngineState(), before);
++      f.internal.applyEngineState(JSON.parse(JSON.stringify(before)));
++      const token = f.host.reconnectionToken; f.host.reconnection.enabled = false; f.host.connection.close();
++      await eventually(() => !f.room.state.players.get(f.hostId)?.connected);
++      const restored = await f.server.sdk.reconnect(token), resumed: PendingDecision[] = [];
++      restored.onMessage(pendingDecisionMessageType, d => resumed.push(d)); restored.send("request-seat-token");
++      await eventually(() => resumed.some(d => d.id === command.decisionId && d.optionIds.includes(statue)));
++      await f.send(restored, command); const after = f.internal.toEngineState();
++      assert.equal(after.players[0]!.sanity, initial.players[0]!.sanity);
++      assert.equal(after.players[0]!.health, initial.players[0]!.health - 1);
++      assert.equal(after.players[0]!.clues, 0); assert.ok(after.privateState.tokenPoolById.clue_discard!.includes(clue));
++      assert.ok(after.activeGateIds!.includes(f.gateId)); assert.ok(after.otherWorldDiscardIds!.includes("encounter_other_world_23"));
++      assert.ok(after.players[0]!.conditionIds!.some(id => id.startsWith("condition_leg_injury")));
++      const replayErrors: unknown[] = []; restored.onMessage(commandErrorMessageType, e => replayErrors.push(e));
++      await f.send(restored, command); await eventually(() => replayErrors.length > 0);
++      assert.deepEqual(f.internal.toEngineState(), after);
++      assert.ok(!foreign.some(d => d.id === command.decisionId));
++      for (const value of [f.room.state.toJSON(), f.guest.state.toJSON(), ...foreign]) assert.doesNotMatch(JSON.stringify(value), /silverKeyEncounter|tokenPoolById/);
++    });
+@@ -798,0 +832 @@
++
