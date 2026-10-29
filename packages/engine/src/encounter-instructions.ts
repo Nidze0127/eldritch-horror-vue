@@ -65,7 +65,7 @@ export function parseLocationEncounterInstruction(value: unknown, depth = 0): Lo
       }
       if (raw.kind === "spell") {
         if ("amount" in raw && raw.amount === 1 && Object.keys(raw).length === 2) { effects.push({ kind: "spell", amount: 1 }); continue; }
-        if (!("id" in raw) || raw.id !== "spell_mists_of_releh" || "amount" in raw) return undefined;
+        if (Object.keys(raw).length !== 2 || !("id" in raw) || raw.id !== "spell_mists_of_releh") return undefined;
         effects.push({ kind: "spell", id: raw.id });
         continue;
       }
