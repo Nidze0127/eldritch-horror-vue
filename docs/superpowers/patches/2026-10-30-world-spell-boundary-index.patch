@@ -1,0 +1,21 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index 2c7dbfa..6541c7f 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -95,6 +95,7 @@ import { resolveStandardCombat, type CombatCheck } from "./combat.js";
+ import { conditionSuccessThreshold, publicConditionId, resolveBoonBaneGain } from "./conditions.js";
+ import { createSpellInventory, gainSpell, publicSpellId, spellEffectIsUnsupported, validateSpellInventory } from "./spells.js";
+ import { advanceOmenTrack, omenTrack } from "./omen.js";
++import { hasNonterminalSpell } from "./encounter-spell-boundary.js";
+ import { parseLocationEncounterInstruction, encounterInstructionLabel, type LocationEncounterInstruction, type LocationEncounterEffect } from "./encounter-instructions.js";
+ export * from "./setup.js";
+ export * from "./skill-tests.js";
+@@ -3100,7 +3101,7 @@ function resolveOtherWorldEncounterImpl(state: GameState, playerId: string, gate
+   const cardId = state.privateState.deckOrderById["encounter:other_world"]?.[0];
+   const card = content.otherWorldEncounters?.find(card => card.id === cardId);
+   const instruction = parseLocationEncounterInstruction(card?.sections.initial);
+-  if (!cardId || !instruction) return failure("ENCOUNTER_UNSUPPORTED", "The actual top Other World card has unsupported or untranscribed effects.");
++  if (!cardId || !instruction || hasNonterminalSpell(instruction)) return failure("ENCOUNTER_UNSUPPORTED", "The actual top Other World card has unsupported or untranscribed effects.");
+   if (!supportsEncounterArtifacts(state, player, content, [instruction], true, true, cardId === "encounter_other_world_21")) return failure("ENCOUNTER_UNSUPPORTED", "Unsupported Other World Artifact interaction.");
+   const next = structuredClone(state);
+   next.currentLocationEncounterCardId = cardId;
