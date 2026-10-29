@@ -1,0 +1,10 @@
+diff --git a/apps/server/test/GameRoom.test.ts b/apps/server/test/GameRoom.test.ts
+index 1feba32..795e464 100644
+--- a/apps/server/test/GameRoom.test.ts
++++ b/apps/server/test/GameRoom.test.ts
+@@ -1495 +1495 @@ describe("authoritative game room", () => {
+-    state.privateState.deckOrderById["encounter:other_world"] = ["encounter_other_world_06", ...otherWorldIds.filter(id => id !== "encounter_other_world_06")];
++    state.privateState.deckOrderById["encounter:other_world"] = ["encounter_other_world_20", ...otherWorldIds.filter(id => id !== "encounter_other_world_20")];
+@@ -1501 +1501 @@ describe("authoritative game room", () => {
+-    assert.equal(JSON.stringify(room.state).includes("encounter_other_world_06"), false);
++    assert.equal(JSON.stringify(room.state).includes("encounter_other_world_20"), false);

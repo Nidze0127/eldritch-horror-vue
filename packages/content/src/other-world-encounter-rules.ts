@@ -60,6 +60,11 @@ export const baseGameOtherWorldEncounterRules = [
       t("strength", e(), e({ kind: "health", amount: -6 })), -1),
   },
   {
+    number: 6, name: "The Past",
+    initial: t("lore", { kind: "sequence", steps: [e(close), { kind: "optional", cost: [{ kind: "delay" }], reward: e({ kind: "spell", amount: 1 }) }] },
+      t("will", e(), e({ kind: "sanity", amount: -3 }))),
+  },
+  {
     number: 7, name: "The Dreamlands",
     initial: { ...t("will", t("strength", e(close), e({ kind: "health", amount: -2 }, { kind: "delay" })),
       e({ kind: "delay" }, { kind: "condition", condition: "hallucinations" }), -1), diceBonus: "held_clues" as const },
