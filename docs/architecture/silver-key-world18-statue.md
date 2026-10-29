@@ -1,0 +1,9 @@
+# Underworld 18 with Silver Key and Statue
+
+The scan of Other World 18 specifies Influence; on success Will closes the Gate or loses one Sanity. On failure the investigator may discard one Item possession to close the Gate; declining loses one Health and gains an Injury. The complete parsed tree must match the printed card before this combination is admitted.
+
+The original private checkpoint, physical Item supply and Gate binding are validated before the decision. If the Key itself pays the sole terminal cost, the continuation can complete the one Gate closure atomically: only the already-validated Statue's Key ownership requirement is bypassed, while other possessions and Gate/card inventories remain checked. A pending continuation cannot escape this path. The original card is discarded once. Gate Box still gains a physical Clue after closure. Rejected or throwing random input rolls back when the context provides a checkpoint; contexts without one retain the existing compatibility limitation.
+
+Tests cover both Artifact payments, decline and Will outcomes, Gate Box physical reward, foreign and replay rejection, JSON restoration, changed source/checkpoint/queue/Gate/supply, and rollback on Gate shuffle and Clue draw failure. Real two-client reconnect exercises the Key payment. Independent review found no concrete defect and requested the Gate Box and random rollback tests, which were added.
+
+The index and room test were already dirty. Their exact already-applied deltas are recorded in docs/superpowers/patches/2026-10-29-world18-{index,room}.patch; never reapply them. They depend on prior uncommitted foundations; verification applies to the combined working tree, not this commit alone. The unrelated intermittent Silver Key Condition room test failed once at line 199; isolated and full-suite retry passed, and its root cause remains unconfirmed.

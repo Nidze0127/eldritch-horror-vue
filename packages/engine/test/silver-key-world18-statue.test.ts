@@ -1,0 +1,95 @@
+import { expect, it } from "vitest";
+import { executeCommand, resolveOtherWorldEncounter } from "../src/index.js";
+import { keyWorldFixture } from "./silver-key-world-fixture.js";
+import { spellContext } from "./spell-fixtures.js";
+it.each(["artifact_the_silver_key", "artifact_grotesque_statue"])("closes Underworld Gate after paying with %s", selected => {
+  const { state, content } = keyWorldFixture();
+  const key = "artifact_the_silver_key", statue = "artifact_grotesque_statue", card = "encounter_other_world_18";
+  content.conditions = [{ id: "condition_back_injury_01", kind: "back_injury", trait: "injury" }, { id: "condition_leg_injury_01", kind: "leg_injury", trait: "injury" }];
+  state.privateState.tokenPoolById["condition:back_injury"] = ["condition_back_injury_01"];
+  state.privateState.tokenPoolById["condition:leg_injury"] = ["condition_leg_injury_01"];
+  content.clues = [{ id: "clue-0", locationId: "arkham" }];
+  state.privateState.tokenPoolById.clues = ["clue-0"];
+  state.players[0]!.artifactIds!.push(statue, "artifact_gate_box");
+  state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== statue && id !== "artifact_gate_box");
+  const deck = state.privateState.deckOrderById["encounter:other_world"]!;
+  state.privateState.deckOrderById["encounter:other_world"] = [card, ...deck.filter(id => id !== card)];
+  const ctx = { ...spellContext, rollDie: () => 1 };
+  const good = (r: ReturnType<typeof executeCommand>) => { if (!r.ok) throw new Error(r.error.code + ": " + r.error.message); return r.state; };
+  const start = good(resolveOtherWorldEncounter(state, "host", "gate", content, ctx));
+  const offer = good(executeCommand(start, "host", { type: "RESOLVE_DECISION", decisionId: start.pendingDecision!.id, selectedOptionIds: [] }, content, ctx));
+  const command = { type: "RESOLVE_DECISION" as const, decisionId: offer.pendingDecision!.id, selectedOptionIds: [selected] };
+  expect(executeCommand(offer, "guest", command, content, ctx).ok).toBe(false);
+  for (const field of ["gate", "queue", "checkpoint", "content", "supply"]) {
+    const altered = structuredClone(offer), rules = structuredClone(content);
+    if (field === "gate") altered.activeGateIds = [];
+    if (field === "queue") altered.pendingLocationEncounter!.queue.push({ kind: "effects", effects: [{ kind: "health", amount: 1 }] });
+    if (field === "checkpoint") delete altered.privateState.silverKeyEncounter;
+    if (field === "content") rules.otherWorldEncounters!.find(c => c.id === card)!.sections.initial = { kind: "effects", effects: [] };
+    if (field === "supply") altered.privateState.deckOrderById.artifacts!.push(key);
+    const before = structuredClone(altered);
+    expect(executeCommand(altered, "host", command, rules, ctx).ok).toBe(false);
+    expect(altered).toEqual(before);
+  }
+  if (selected === key) {
+    const random = createDeterministicEngineContext({ tokenIndexes: [0] });
+    const before = structuredClone(offer);
+    const failed = executeCommand(offer, "host", command, content, { ...random, drawToken: items => { random.drawToken(["kept"]); throw new Error("draw failed"); } });
+    expect(failed.ok).toBe(false); expect(offer).toEqual(before);
+    expect(random.drawToken(["kept"]).token).toBe("kept");
+  }
+  const result = executeCommand(JSON.parse(JSON.stringify(offer)), "host", command, content, ctx);
+  const done = good(result);
+  expect(done.players[0]!.artifactIds).toEqual([selected === key ? statue : key, "artifact_gate_box"]);
+  expect(done.privateState.tokenPoolById["held_clues:host"]).toEqual(["clue-0"]);
+  expect(result.ok && result.events.filter(event => event.type === "CLUE_GAINED")).toHaveLength(1);
+  expect(done.activeGateIds).toEqual([]);
+  expect(done.pendingLocationEncounter).toBeUndefined();
+  expect(done.otherWorldDiscardIds).toContain(card);
+  expect(executeCommand(done, "host", command, content, ctx).ok).toBe(false);
+});
+
+import { createDeterministicEngineContext } from "../src/index.js";
+it("rolls back the Key payment if Gate recycling fails", () => {
+  const { state, content } = keyWorldFixture();
+  const key = "artifact_the_silver_key", statue = "artifact_grotesque_statue", card = "encounter_other_world_18";
+  content.conditions = [{ id: "condition_back_injury_01", kind: "back_injury", trait: "injury" }, { id: "condition_leg_injury_01", kind: "leg_injury", trait: "injury" }];
+  state.privateState.tokenPoolById["condition:back_injury"] = ["condition_back_injury_01"];
+  state.privateState.tokenPoolById["condition:leg_injury"] = ["condition_leg_injury_01"];
+  state.players[0]!.artifactIds!.push(statue);
+  state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== statue);
+  const deck = state.privateState.deckOrderById["encounter:other_world"]!;
+  state.privateState.deckOrderById["encounter:other_world"] = [card, ...deck.filter(id => id !== card)];
+  const ctx = { ...spellContext, rollDie: () => 1 };
+  const good = (r: ReturnType<typeof executeCommand>) => { if (!r.ok) throw new Error(r.error.message); return r.state; };
+  const start = good(resolveOtherWorldEncounter(state, "host", "gate", content, ctx));
+  const offer = good(executeCommand(start, "host", { type: "RESOLVE_DECISION", decisionId: start.pendingDecision!.id, selectedOptionIds: [] }, content, ctx));
+  const command = { type: "RESOLVE_DECISION" as const, decisionId: offer.pendingDecision!.id, selectedOptionIds: [key] };
+  const before = structuredClone(offer);
+  const random = createDeterministicEngineContext({ shuffleIndexes: [0] });
+  const result = executeCommand(offer, "host", command, content, { ...random, shuffle: items => { random.shuffle([1, 2]); throw new Error("failed"); } });
+  expect(result.ok).toBe(false); expect(offer).toEqual(before);
+  expect(random.shuffle([1, 2])).toEqual([2, 1]);
+  expect(good(executeCommand(offer, "host", command, content, ctx)).activeGateIds).toEqual([]);
+});
+it.each([[6, 6], [6, 1], [1, 1]] as const)("resolves Underworld Influence %i and follow-up %i", (initialDie, followDie) => {
+  const { state, content } = keyWorldFixture();
+  const statue = "artifact_grotesque_statue", card = "encounter_other_world_18";
+  content.conditions = [{ id: "condition_back_injury_01", kind: "back_injury", trait: "injury" }, { id: "condition_leg_injury_01", kind: "leg_injury", trait: "injury" }];
+  state.privateState.tokenPoolById["condition:back_injury"] = ["condition_back_injury_01"];
+  state.privateState.tokenPoolById["condition:leg_injury"] = ["condition_leg_injury_01"];
+  state.players[0]!.artifactIds!.push(statue);
+  state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== statue);
+  const deck = state.privateState.deckOrderById["encounter:other_world"]!;
+  state.privateState.deckOrderById["encounter:other_world"] = [card, ...deck.filter(id => id !== card)];
+  const good = (r: ReturnType<typeof executeCommand>) => { if (!r.ok) throw new Error(r.error.message); return r.state; };
+  const first = good(resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => initialDie }));
+  const second = good(executeCommand(first, "host", { type: "RESOLVE_DECISION", decisionId: first.pendingDecision!.id, selectedOptionIds: [] }, content, { ...spellContext, rollDie: () => followDie }));
+  let done = good(executeCommand(second, "host", { type: "RESOLVE_DECISION", decisionId: second.pendingDecision!.id, selectedOptionIds: initialDie === 1 ? ["skip"] : [] }, content, spellContext));
+  if (done.pendingDecision) done = good(executeCommand(done, "host", { type: "RESOLVE_DECISION", decisionId: done.pendingDecision.id, selectedOptionIds: ["artifact_grotesque_statue:silver-key"] }, content, spellContext));
+  expect(done.activeGateIds).toEqual(initialDie === 6 && followDie === 6 ? [] : ["gate"]);
+  expect(done.players[0]!.health).toBe(state.players[0]!.health - (initialDie === 1 ? 1 : 0));
+  expect(done.players[0]!.sanity).toBe(state.players[0]!.sanity);
+  expect(done.players[0]!.conditionIds ?? []).toHaveLength(initialDie === 1 ? 1 : 0);
+  expect(done.otherWorldDiscardIds).toContain(card);
+});

@@ -1,0 +1,42 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -2384 +2384 @@
+-  state: GameState, playerId: string, effects: LocationEncounterEffect[], content: GameContent, context: EngineContext,
++  state: GameState, playerId: string, effects: LocationEncounterEffect[], content: GameContent, context: EngineContext, terminalKeyPayment = false,
+@@ -2408 +2408 @@
+-      if (pending?.deck !== "other_world" || pending.playerId !== playerId || !pending.gateId || pending.gateClosed || !otherWorldBindingIsValid(next, content)) return failure("ENCOUNTER_CONTENT_MISSING", "Gate closure requires the original bound Other World encounter.");
++      if (pending?.deck !== "other_world" || pending.playerId !== playerId || !pending.gateId || pending.gateClosed || !otherWorldBindingIsValid(next, content, terminalKeyPayment)) return failure("ENCOUNTER_CONTENT_MISSING", "Gate closure requires the original bound Other World encounter.");
+@@ -2921 +2921 @@
+-    const applied = applyLocationEncounterEffects(next, player.id, effects, content, context);
++    const applied = applyLocationEncounterEffects(next, player.id, effects, content, context, terminalKeyDiscard);
+@@ -3041,0 +3042,3 @@
++const statueWorld18 = parseLocationEncounterInstruction({ kind: "test", skill: "influence", modifier: 0,
++  pass: { kind: "test", skill: "will", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -1 }] } },
++  fail: { kind: "optional", cost: [{ kind: "discard", target: "item" }], reward: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, decline: { kind: "effects", effects: [{ kind: "health", amount: -1 }, { kind: "condition", condition: "injury" }] } } });
+@@ -3050 +3053 @@
+-  const expected = cardId === "encounter_other_world_21" ? statueWorld21 : cardId === "encounter_other_world_23" ? statueWorld23 : cardId === "encounter_other_world_07" ? statueWorld07 : cardId === "encounter_other_world_15" ? statueWorld15 : cardId === "encounter_other_world_09" ? statueWorld09 : cardId === "encounter_other_world_05" ? statueWorld05 : cardId === "encounter_other_world_08" ? statueWorld08 : cardId === "encounter_other_world_04" ? statueWorld04 : cardId === "encounter_other_world_14" ? statueWorld14 : cardId === "encounter_other_world_13" ? statueWorld13 : cardId === "encounter_other_world_10" ? statueWorld10 : cardId === "encounter_other_world_16" ? statueWorld16 : cardId === "encounter_other_world_03" ? statueWorld03 : cardId === "encounter_other_world_02" ? statueWorld02 : cardId === "encounter_other_world_17" ? statueWorld17 : cardId === "encounter_other_world_12" ? statueWorld12 : cardId === "encounter_other_world_19" ? statueWorld19 : cardId === "encounter_other_world_11" ? statueWorld11 : undefined;
++  const expected = cardId === "encounter_other_world_18" ? statueWorld18 : cardId === "encounter_other_world_21" ? statueWorld21 : cardId === "encounter_other_world_23" ? statueWorld23 : cardId === "encounter_other_world_07" ? statueWorld07 : cardId === "encounter_other_world_15" ? statueWorld15 : cardId === "encounter_other_world_09" ? statueWorld09 : cardId === "encounter_other_world_05" ? statueWorld05 : cardId === "encounter_other_world_08" ? statueWorld08 : cardId === "encounter_other_world_04" ? statueWorld04 : cardId === "encounter_other_world_14" ? statueWorld14 : cardId === "encounter_other_world_13" ? statueWorld13 : cardId === "encounter_other_world_10" ? statueWorld10 : cardId === "encounter_other_world_16" ? statueWorld16 : cardId === "encounter_other_world_03" ? statueWorld03 : cardId === "encounter_other_world_02" ? statueWorld02 : cardId === "encounter_other_world_17" ? statueWorld17 : cardId === "encounter_other_world_12" ? statueWorld12 : cardId === "encounter_other_world_19" ? statueWorld19 : cardId === "encounter_other_world_11" ? statueWorld11 : undefined;
+@@ -3059 +3062 @@
+-function otherWorldPossessionsAreSupported(state: GameState, player: EnginePlayer, content: GameContent): boolean {
++function otherWorldPossessionsAreSupported(state: GameState, player: EnginePlayer, content: GameContent, terminalKeyPayment = false): boolean {
+@@ -3061,4 +3064,4 @@
+-    (holder.artifactIds?.some(id => id === silverKeyId ? !silverKeyStateBinding(state, content) : id === glassId ? !hasUniqueGlass(state, holder, content) : id === gateBoxId ? !hasUniqueGateBox(state, holder, content) : id === statueId && holder.id === player.id ? !statueWorldIsValid(state, holder, content) : id !== pallidMaskId || !hasUniquePallidMask(state, holder, content)) || holder.assetIds.some(id => content.assets.find(card => card.id === id)?.nonCombatEncounterSupport !== "irrelevant" || !physicalAssetIsUnique(state, id))));
+-}
+-
+-function otherWorldBindingIsValid(state: GameState, content: GameContent): boolean {
++    (holder.artifactIds?.some(id => id === silverKeyId ? !silverKeyStateBinding(state, content) : id === glassId ? !hasUniqueGlass(state, holder, content) : id === gateBoxId ? !hasUniqueGateBox(state, holder, content) : id === statueId && holder.id === player.id ? terminalKeyPayment ? !uniqueStatue(state, holder, content) : !statueWorldIsValid(state, holder, content) : id !== pallidMaskId || !hasUniquePallidMask(state, holder, content)) || holder.assetIds.some(id => content.assets.find(card => card.id === id)?.nonCombatEncounterSupport !== "irrelevant" || !physicalAssetIsUnique(state, id))));
++}
++
++function otherWorldBindingIsValid(state: GameState, content: GameContent, terminalKeyPayment = false): boolean {
+@@ -3073 +3076 @@
+-    && otherWorldPossessionsAreSupported(state, player, content)
++    && otherWorldPossessionsAreSupported(state, player, content, terminalKeyPayment)
+@@ -4674,0 +4678,3 @@
++          const terminalKeyPayment = selected === silverKeyId && pending.deck === "other_world" && pending.cardId === "encounter_other_world_18"
++            && pending.queue.length === 1 && node.cost[0].kind === "discard_item_possession"
++            && node.reward.kind === "effects" && node.reward.effects.length === 1 && node.reward.effects[0]?.kind === "close_encountered_gate";
+@@ -4675,0 +4682,4 @@
++          if (terminalKeyPayment) {
++            const result = continueLocationEncounter(next, content, context, events, true);
++            return result.ok && result.state.pendingLocationEncounter ? failure("ENCOUNTER_CONTENT_MISSING", "Terminal payment did not finish the encounter.") : result;
++          }
