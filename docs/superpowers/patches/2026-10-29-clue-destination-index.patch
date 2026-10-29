@@ -1,0 +1,16 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index 23bebe1..b12c25c 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -937 +937 @@ export function spawnClueFromPool(state: GameState, content: GameContent, contex
+-  if (atLocationId && !content.map.locationTypes[atLocationId]) return failure("CLUE_CONTENT_MISSING", "The specified Clue space is not on the board.");
++  if (atLocationId && (!Object.hasOwn(content.map.locationTypes, atLocationId) || !content.map.locationTypes[atLocationId])) return failure("CLUE_CONTENT_MISSING", "The specified Clue space is not on the board.");
+@@ -947 +947 @@ export function spawnClueFromPool(state: GameState, content: GameContent, contex
+-  if (!content.map.locationTypes[locationId]) return failure("CLUE_CONTENT_MISSING", "The Clue's printed space is not on the board.");
++  if (!Object.hasOwn(content.map.locationTypes, locationId) || !content.map.locationTypes[locationId]) return failure("CLUE_CONTENT_MISSING", "The Clue's printed space is not on the board.");
+@@ -1217 +1217 @@ export function resolveBoardClueEffect(state: GameState, markerId: string, effec
+-  if (effect.kind === "relocate" && !content.map.locationTypes[effect.locationId]) return failure("CLUE_CONTENT_MISSING", "The destination is not on the board.");
++  if (effect.kind === "relocate" && (!Object.hasOwn(content.map.locationTypes, effect.locationId) || !content.map.locationTypes[effect.locationId])) return failure("CLUE_CONTENT_MISSING", "The destination is not on the board.");
+@@ -5176 +5176 @@ function executeCommandImpl(
+-        || content.clues.some(clue => !content.map.locationTypes[clue.locationId])
++        || content.clues.some(clue => !Object.hasOwn(content.map.locationTypes, clue.locationId) || !content.map.locationTypes[clue.locationId])
