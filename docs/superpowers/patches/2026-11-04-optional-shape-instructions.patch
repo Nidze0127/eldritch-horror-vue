@@ -1,0 +1,6 @@
+diff --git a/packages/engine/src/encounter-instructions.ts b/packages/engine/src/encounter-instructions.ts
+index 8ee19e9..41f5dd9 100644
+--- a/packages/engine/src/encounter-instructions.ts
++++ b/packages/engine/src/encounter-instructions.ts
+@@ -107,0 +108 @@ export function parseLocationEncounterInstruction(value: unknown, depth = 0): Lo
++    if (Object.keys(value).some(key => !["kind", "cost", "reward", "decline"].includes(key))) return undefined;
