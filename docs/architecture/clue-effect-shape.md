@@ -1,0 +1,5 @@
+# Clue effect shape integrity
+
+Encounter content must describe a Clue effect with exactly `kind` and `amount`; unknown fields are rejected before the Other World card is drawn. This prevents a Silver Key optional cost from being interpreted after part of its meaning has been discarded. The check applies to Clue effects in the shared parser; it does not make every other instruction or effect shape strict. Existing Silver Key checkpoint validation rejects changed content on continuation. The server owns canonical content; the tests do not demonstrate client injection of card definitions.
+
+The exact source delta is saved as an **already-applied** patch in `docs/superpowers/patches/2026-11-04-clue-shape-instructions.patch`; never reapply it. It depends on the pre-existing modified `packages/engine/src/encounter-instructions.ts` foundation. Checks exercise the combined working tree, not the scoped commit alone. Canonical card 14 payment, Gate closure, and discounted and full Clue costs remain covered by the existing engine and room tests.
