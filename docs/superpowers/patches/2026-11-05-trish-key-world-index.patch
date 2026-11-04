@@ -1,0 +1,53 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index 60d8a41..d84949a 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -2827 +2827 @@ function continueLocationEncounter(state: GameState, content: GameContent, conte
+-      if (keyAcquireTrishUnsupported(next, player.id, dicePool, content) || pending.deck === "other_world" && otherWorldTrishUnsupported(next, player.id, dicePool)) return failure("ENCOUNTER_UNSUPPORTED", "Trish's applicable Clue reroll interaction is not executable yet.");
++      if ((pending.deck !== "other_world" || !keyWorldTrishSupported(next, player.id)) && keyAcquireTrishUnsupported(next, player.id, dicePool, content) || pending.deck === "other_world" && !keyWorldTrishSupported(next, player.id) && otherWorldTrishUnsupported(next, player.id, dicePool)) return failure("ENCOUNTER_UNSUPPORTED", "Trish's applicable Clue reroll interaction is not executable yet.");
+@@ -3116 +3116 @@ function resolveOtherWorldEncounterImpl(state: GameState, playerId: string, gate
+-  if (otherWorldTrishPresent(state, playerId)) return failure("ENCOUNTER_UNSUPPORTED", "Trish Other World Clue rerolls are not executable yet.");
++  if (otherWorldTrishPresent(state, playerId) && !keyWorldTrishSupported(state, playerId)) return failure("ENCOUNTER_UNSUPPORTED", "Trish Other World Clue rerolls are not executable yet.");
+@@ -3387,0 +3388,6 @@ function canUseAssetDieIncrement(state: GameState, player: EnginePlayer, assetId
++/** This continuation is checkpointed only for a non-Norman Key holder. */
++function keyWorldTrishSupported(state: GameState, playerId: string): boolean {
++  const player = state.players.find(candidate => candidate.id === playerId);
++  return !!player && player.investigatorId !== "norman_withers" && !!player.artifactIds?.includes(silverKeyId);
++}
++
+@@ -3406,0 +3413,13 @@ function createTestRerollDecision(state: GameState, test: ActiveTest, content: G
++  if (test.continuation === "location_encounter" && state.pendingLocationEncounter?.deck === "other_world"
++    && keyWorldTrishSupported(state, player.id) && otherWorldTrishPresent(state, player.id)) {
++    for (let first = 0; first < test.dice.length; first++) for (let second = first + 1; second < test.dice.length; second++) {
++      if (player.clues > 0) {
++        const id = `trish-clue:${first}:${second}`;
++        optionIds.push(id); optionLabels[id] = `Spend 1 Clue (Trish): reroll dice ${first + 1} and ${second + 1}`;
++      }
++      if (quoteCluePayment(state, player.id, 1, "silver-key", content)) {
++        const id = `trish-key:${first}:${second}`;
++        optionIds.push(id); optionLabels[id] = `Use Silver Key discount (Trish): reroll dice ${first + 1} and ${second + 1}`;
++      }
++    }
++  }
+@@ -3924 +3943 @@ function executeCommandImpl(
+-  if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && state.activeTest?.continuation === "location_encounter" && otherWorldTrishUnsupported(state, state.activeTest.playerId, state.activeTest.dicePool)) return failure("ENCOUNTER_UNSUPPORTED", "Trish's applicable Clue reroll interaction is not executable yet.");
++  if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && state.activeTest?.continuation === "location_encounter" && !keyWorldTrishSupported(state, state.activeTest.playerId) && otherWorldTrishUnsupported(state, state.activeTest.playerId, state.activeTest.dicePool)) return failure("ENCOUNTER_UNSUPPORTED", "Trish's applicable Clue reroll interaction is not executable yet.");
+@@ -4835,0 +4855,6 @@ function executeCommandImpl(
++        const trishClue = selectedDie.startsWith("trish-clue:");
++        const trishKey = selectedDie.startsWith("trish-key:");
++        const trishPair = trishClue || trishKey ? selectedDie.split(":").slice(1).map(Number) : undefined;
++        if (trishPair && (!keyWorldTrishSupported(next, actorPlayerId) || next.pendingLocationEncounter?.deck !== "other_world"
++          || !otherWorldTrishPresent(next, actorPlayerId) || trishPair.length !== 2 || !Number.isInteger(trishPair[0]) || !Number.isInteger(trishPair[1])
++          || trishPair[0]! < 0 || trishPair[1]! <= trishPair[0]! || trishPair[1]! >= activeTest.dice.length)) return failure("INVALID_DECISION_SELECTION", "The Trish reroll is unavailable.");
+@@ -4841 +4866 @@ function executeCommandImpl(
+-        const dieIndex = Number(assetChoice ? assetChoice[2] : selectedDie.slice(keyReroll ? "silver-key-reroll:".length : keyPayment ? "silver-key-discount:".length : normanPayment ? "norman-sanity:".length : "die-".length));
++        const dieIndex = trishPair ? trishPair[0]! : Number(assetChoice ? assetChoice[2] : selectedDie.slice(keyReroll ? "silver-key-reroll:".length : keyPayment ? "silver-key-discount:".length : normanPayment ? "norman-sanity:".length : "die-".length));
+@@ -4846 +4871 @@ function executeCommandImpl(
+-        } else if (keyPayment) {
++        } else if (keyPayment || trishKey) {
+@@ -4883,0 +4909,5 @@ function executeCommandImpl(
++        if (trishPair) {
++          activeTest.dice[trishPair[1]!] = context.rollDie();
++          activeTest.successes = countActiveTestSuccesses(activeTest, actor, content);
++          events.push({ type: "TEST_DIE_REROLLED", testId: activeTest.id, playerId: actorPlayerId, dieIndex: trishPair[1]!, result: activeTest.dice[trishPair[1]!]!, successes: activeTest.successes });
++        }

@@ -38,7 +38,7 @@ export const PendingDecisionState = schema({
   playerId: t.string(),
   visibility: t.string(),
   prompt: t.string(),
-  optionCount: t.uint8(),
+  optionCount: t.uint16(),
   minSelections: t.uint8(),
   maxSelections: t.uint8(),
   selectionBudget: t.uint8().default(0),

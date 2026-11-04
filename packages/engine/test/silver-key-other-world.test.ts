@@ -72,11 +72,11 @@ describe("Silver Key Other World", () => {
     expect(paid.players[0]!.clues).toBe(0); expect(paid.activeTest!.dicePool).toBe(4); expect(paid.activeTest!.dice).toHaveLength(4);
     expect(paid.pendingDecision!.optionIds).toContain("silver-key-reroll:3");
   });
-  it("rejects Trish using the original multi-die pool before test RNG", () => {
+  it("offers Trish herself the Key discount for two original test dice", () => {
     const { state, content } = keyWorldFixture(); state.players[0]!.investigatorId = "trish_scarborough";
-    let rolls = 0;
-    expect(resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } }).ok).toBe(false);
-    expect(rolls).toBe(0);
+    const result = good(resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => 1 }));
+    expect(result.state.activeTest!.dicePool).toBeGreaterThanOrEqual(2);
+    expect(result.state.pendingDecision!.optionIds).toContain("trish-key:0:1");
   });
   it.each([3, 9, 10, 11, 14])("rejects card %i with mixed optional Clue costs before RNG or removal", n => {
     const { state, content } = keyWorldFixture(); const id = `encounter_other_world_${String(n).padStart(2, "0")}`;
