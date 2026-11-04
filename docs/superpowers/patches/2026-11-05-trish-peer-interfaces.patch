@@ -1,0 +1,31 @@
+diff --git a/apps/web/app/app.vue b/apps/web/app/app.vue
+index 1274024..6dde007 100644
+--- a/apps/web/app/app.vue
++++ b/apps/web/app/app.vue
+@@ -545 +545 @@ async function copyInvite() {
+-            <button class="primary" @click="resolveRerollDecision">{{ selectedRerollOptionId?.startsWith('asset-increment:') ? 'Use selected die modifier' : selectedRerollOptionId ? 'Use selected reroll' : 'Keep result' }}</button>
++            <button class="primary" :disabled="privateRerollDecision.minSelections > 0 && !selectedRerollOptionId" @click="resolveRerollDecision">{{ selectedRerollOptionId?.startsWith('asset-increment:') ? 'Use selected die modifier' : selectedRerollOptionId ? 'Use selected reroll' : 'Keep result' }}</button>
+diff --git a/packages/engine/test/trish-peer-consent.test.ts b/packages/engine/test/trish-peer-consent.test.ts
+index 066d222..fd153a6 100644
+--- a/packages/engine/test/trish-peer-consent.test.ts
++++ b/packages/engine/test/trish-peer-consent.test.ts
+@@ -7,12 +6,0 @@ import { spellContext } from "./spell-fixtures.js";
+-it("rejects a peer Trish before drawing or rolling without her consent", () => {
+-  const { state, content } = keyWorldFixture();
+-  state.players[1]!.investigatorId = "trish_scarborough";
+-  state.players[1]!.locationId = state.players[0]!.locationId;
+-  const before = structuredClone(state);
+-  let rolls = 0;
+-  const result = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } });
+-  expect(result).toMatchObject({ ok: false, error: { code: "ENCOUNTER_UNSUPPORTED" } });
+-  expect(state).toEqual(before);
+-  expect(rolls).toBe(0);
+-});
+-
+diff --git a/packages/protocol/src/index.ts b/packages/protocol/src/index.ts
+index 8a7ed10..11c5b7c 100644
+--- a/packages/protocol/src/index.ts
++++ b/packages/protocol/src/index.ts
+@@ -75 +75 @@ export const pendingDecisionSchema = z.object({
+-  continuation: z.enum(["mythos_reckoning_order", "spell_cast_choice", "test_reroll", "acquire_assets_purchase", "sanctuary_condition", "delivery_recipient", "delivery_items", "wireless_recipient", "wireless_amount", "charter_move", "acquire_assets_discard", "condition_rest_recovery", "witch_doctor_rest", "rest_asset_effect", "mythos_omen_choice", "mythos_world_fights_back", "mythos_debt_trade", "mythos_desperate_times", "mythos_that_which_consumes", "mythos_heat_wave", "mythos_burden_greed", "mythos_nightmares", "mythos_treacherous_magic", "mythos_patrolling", "mythos_arrests", "mythos_all_for_nothing", "mythos_all_for_nothing_key_consent", "mythos_blood_flows", "mythos_tide_of_despair", "mythos_unexpected_betrayal", "location_encounter_choice", "mythos_damage_prevention", "combat_damage_prevention", "lightning_damage_prevention"]).optional(),
++  continuation: z.enum(["mythos_reckoning_order", "spell_cast_choice", "test_reroll", "acquire_assets_purchase", "sanctuary_condition", "delivery_recipient", "delivery_items", "wireless_recipient", "wireless_amount", "charter_move", "acquire_assets_discard", "condition_rest_recovery", "witch_doctor_rest", "rest_asset_effect", "mythos_omen_choice", "mythos_world_fights_back", "mythos_debt_trade", "mythos_desperate_times", "mythos_that_which_consumes", "mythos_heat_wave", "mythos_burden_greed", "mythos_nightmares", "mythos_treacherous_magic", "mythos_patrolling", "mythos_arrests", "mythos_all_for_nothing", "mythos_all_for_nothing_key_consent", "mythos_blood_flows", "mythos_tide_of_despair", "mythos_unexpected_betrayal", "location_encounter_choice", "trish_peer_consent", "mythos_damage_prevention", "combat_damage_prevention", "lightning_damage_prevention"]).optional(),

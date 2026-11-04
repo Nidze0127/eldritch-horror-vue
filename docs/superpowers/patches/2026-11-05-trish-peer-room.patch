@@ -1,0 +1,81 @@
+diff --git a/apps/server/test/SilverKeyOtherWorld.test.ts b/apps/server/test/SilverKeyOtherWorld.test.ts
+--- a/apps/server/test/SilverKeyOtherWorld.test.ts
++++ b/apps/server/test/SilverKeyOtherWorld.test.ts
+@@ -177 +177 @@
+-    it("rejects peer Trish before drawing without leaking the encounter", async () => {
++    it("resumes peer Trish consent after reconnect and completes the bound Gate", async () => {
+@@ -181,5 +181,14 @@
+-      f.internal.applyEngineState(state);
+-      const before = f.internal.toEngineState();
+-      const foreign: PendingDecision[] = [];
+-      f.guest.onMessage(pendingDecisionMessageType, d => foreign.push(d));
+-      await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
++      state.players[0]!.skillImprovements.will = 1;
++      const guestId = state.players[1]!.id;
++      f.internal.applyEngineState(state);
++      f.internal.createEngineContext = () => createDeterministicEngineContext({ dice: Array(20).fill(6), ids: Array.from({ length: 30 }, (_, i) => `peer-${f.room.state.stateVersion}-${i}`), tokenIndexes: Array(20).fill(0), shuffleIndexes: Array(19).fill(0) });
++      const ownerMessages: PendingDecision[] = [], guestMessages: PendingDecision[] = [];
++      f.host.onMessage(pendingDecisionMessageType, d => ownerMessages.push(d));
++      f.guest.onMessage(pendingDecisionMessageType, d => guestMessages.push(d));
++      await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
++      const original = f.internal.toEngineState().pendingDecision!;
++      assert.ok(original.optionIds.includes("trish-key:0:1"));
++      await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: original.id, selectedOptionIds: ["trish-key:0:1"] });
++      const consent = f.internal.toEngineState().pendingDecision!;
++      assert.equal(consent.playerId, guestId);
++      await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: consent.id, selectedOptionIds: ["allow"] });
+@@ -187,3 +196,49 @@
+-      assert.equal((f.commandErrors[0] as { code: string }).code, "ENCOUNTER_UNSUPPORTED");
+-      assert.deepEqual(f.internal.toEngineState(), before);
+-      assert.doesNotMatch(JSON.stringify([f.guest.state.toJSON(), ...foreign]), /trish-key:|silverKeyEncounter|tokenPoolById|encounter_other_world_02/);
++      assert.equal((f.commandErrors[0] as { code: string }).code, "NOT_DECISION_OWNER");
++      assert.equal(f.internal.toEngineState().pendingDecision?.id, consent.id);
++      await eventually(() => guestMessages.some(d => d.id === consent.id));
++      assert.ok(!ownerMessages.some(d => d.id === consent.id));
++      await eventually(() => f.host.state.pendingDecision?.id === consent.id);
++      assert.doesNotMatch(JSON.stringify(f.host.state.pendingDecision), /trish-key:|optionIds|optionLabels/);
++      const token = f.guest.reconnectionToken;
++      f.guest.reconnection.enabled = false; f.guest.connection.close();
++      await eventually(() => !f.room.state.players.get(guestId)?.connected);
++      const restored = await f.server.sdk.reconnect(token), resumed: PendingDecision[] = [];
++      restored.onMessage(pendingDecisionMessageType, d => resumed.push(d));
++      restored.send("request-seat-token");
++      await eventually(() => resumed.some(d => d.id === consent.id));
++      await f.send(restored, { type: "RESOLVE_DECISION", decisionId: consent.id, selectedOptionIds: ["allow"] });
++      const approved = f.internal.toEngineState().pendingDecision!;
++      assert.equal(approved.playerId, f.hostId);
++      await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: approved.id, selectedOptionIds: ["trish-key:0:1"] });
++      for (let i = 0; f.internal.toEngineState().pendingDecision && i < 4; i++) {
++        const decision = f.internal.toEngineState().pendingDecision!;
++        await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: decision.id, selectedOptionIds: [] });
++      }
++      const done = f.internal.toEngineState();
++      assert.equal(done.pendingLocationEncounter, undefined);
++      assert.ok(!done.activeGateIds!.includes(f.gateId));
++      assert.ok(done.otherWorldDiscardIds!.includes("encounter_other_world_02"));
++      assert.doesNotMatch(JSON.stringify([restored.state.toJSON(), ...guestMessages, ...resumed]), /silverKeyEncounter|tokenPoolById/);
++    });
++    it("preserves the physical Clue payment when peer Trish declines", async () => {
++      const f = await fixture();
++      const state = f.internal.toEngineState();
++      state.players[1]!.investigatorId = "trish_scarborough";
++      state.players[0]!.skillImprovements.will = 1;
++      const clue = state.privateState.tokenPoolById.clues!.pop()!;
++      state.players[0]!.clues = 1;
++      state.privateState.tokenPoolById[`held_clues:${f.hostId}`] = [clue];
++      f.internal.applyEngineState(state);
++      await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
++      const original = f.internal.toEngineState().pendingDecision!;
++      await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: original.id, selectedOptionIds: ["trish-clue:0:1"] });
++      const consent = f.internal.toEngineState().pendingDecision!;
++      assert.equal(f.internal.toEngineState().players[0]!.clues, 1);
++      await f.send(f.guest, { type: "RESOLVE_DECISION", decisionId: consent.id, selectedOptionIds: ["decline"] });
++      const continuation = f.internal.toEngineState().pendingDecision!;
++      assert.deepEqual(continuation.optionIds, ["die-0"]);
++      assert.equal(f.internal.toEngineState().players[0]!.clues, 1);
++      await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: continuation.id, selectedOptionIds: ["die-0"] });
++      const after = f.internal.toEngineState();
++      assert.equal(after.players[0]!.clues, 0);
++      assert.ok(after.privateState.tokenPoolById.clue_discard!.includes(clue));
+@@ -1220,0 +1276 @@
++

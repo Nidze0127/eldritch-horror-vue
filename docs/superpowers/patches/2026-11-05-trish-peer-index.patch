@@ -1,0 +1,76 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -274 +274 @@
+-  pendingLocationEncounter?: { silverKeyCheckpointRequired?: true; ambushCombat?: { schemaVersion: 1; monsterId: string; profile: string; source: string; stage: "will" | "horror" | "before_strength" | "strength" | "result"; binding?: string }; playerId: string; cardId: string; deck: EncounterDeckId; queue: LocationEncounterInstruction[]; dice: number[]; successes: number; gateId?: string; gateLocationId?: LocationId; gateClosed?: boolean; gateBoxBinding?: string; researchMarkerBinding?: { markerId: string; clueId: string }; cardRemovedFromDeck?: true };
++  pendingLocationEncounter?: { trishPeer?: { version: 1; peerId: string; requested?: string; approved?: string }; silverKeyCheckpointRequired?: true; ambushCombat?: { schemaVersion: 1; monsterId: string; profile: string; source: string; stage: "will" | "horror" | "before_strength" | "strength" | "result"; binding?: string }; playerId: string; cardId: string; deck: EncounterDeckId; queue: LocationEncounterInstruction[]; dice: number[]; successes: number; gateId?: string; gateLocationId?: LocationId; gateClosed?: boolean; gateBoxBinding?: string; researchMarkerBinding?: { markerId: string; clueId: string }; cardRemovedFromDeck?: true };
+@@ -3116 +3116 @@
+-  if (otherWorldPeerTrishPresent(state, playerId) || otherWorldTrishPresent(state, playerId) && !keyWorldTrishSupported(state, playerId)) return failure("ENCOUNTER_UNSUPPORTED", "Trish Other World Clue rerolls are not executable yet.");
++  if (otherWorldTrishPresent(state, playerId) && !keyWorldTrishSupported(state, playerId)) return failure("ENCOUNTER_UNSUPPORTED", "Trish Other World Clue rerolls are not executable yet.");
+@@ -3127 +3127,2 @@
+-  next.pendingLocationEncounter = { playerId, cardId, deck: "other_world", gateId, gateLocationId: player.locationId!, gateClosed: false, queue: [instruction], dice: [], successes: 0 };
++  const peerTrish = next.players.find(candidate => candidate.id !== playerId && !candidate.defeated && !candidate.eliminated && candidate.locationId === player.locationId && candidate.investigatorId === "trish_scarborough");
++  next.pendingLocationEncounter = { playerId, cardId, deck: "other_world", gateId, gateLocationId: player.locationId!, gateClosed: false, queue: [instruction], dice: [], successes: 0, ...(peerTrish ? { trishPeer: { version: 1, peerId: peerTrish.id } } : {}) };
+@@ -3388 +3389 @@
+-/** A peer owns Trish's optional ability; no consent continuation exists yet. */
++/** Detect a living peer who controls Trish's optional ability. */
+@@ -3423 +3424,3 @@
+-    for (let first = 0; first < test.dice.length; first++) for (let second = first + 1; second < test.dice.length; second++) {
++    const peer = state.pendingLocationEncounter.trishPeer;
++    for (let first = 0; first < test.dice.length; first++) for (let second = peer ? 0 : first + 1; second < test.dice.length; second++) {
++      if (first === second) continue;
+@@ -3426 +3429 @@
+-        optionIds.push(id); optionLabels[id] = `Spend 1 Clue (Trish): reroll dice ${first + 1} and ${second + 1}`;
++        optionIds.push(id); optionLabels[id] = `Spend 1 Clue (Trish): reroll die ${first + 1} first and die ${second + 1} with permission`;
+@@ -3430 +3433 @@
+-        optionIds.push(id); optionLabels[id] = `Use Silver Key discount (Trish): reroll dice ${first + 1} and ${second + 1}`;
++        optionIds.push(id); optionLabels[id] = `Use Silver Key discount (Trish): reroll die ${first + 1} first and die ${second + 1} with permission`;
+@@ -3767 +3770,3 @@
+-  return sealKeyEncounterResult(sealKeyConditionResult(sealKeyPatrollingResult(sealKeyArrestsResult(sealKeyInformationResult(sealKeyRestResult(sealKeyTomeResult(sealKeySpellResult(sealKeyAcquireResult(sealGlassResult(sealGateBoxResult(sealAmbushResult(executeCommandUnsealed(state, actorPlayerId, command, content, context), content), content), content), content), content), content), content), content), content), content), content), content);
++  const transition = () => sealKeyEncounterResult(sealKeyConditionResult(sealKeyPatrollingResult(sealKeyArrestsResult(sealKeyInformationResult(sealKeyRestResult(sealKeyTomeResult(sealKeySpellResult(sealKeyAcquireResult(sealGlassResult(sealGateBoxResult(sealAmbushResult(executeCommandUnsealed(state, actorPlayerId, command, content, context), content), content), content), content), content), content), content), content), content), content), content), content);
++  if (context && command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world") return withOtherWorldRandomTransaction(context, transition);
++  return transition();
+@@ -3902,3 +3906,0 @@
+-  if (context && command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world") {
+-    return withOtherWorldRandomTransaction(context, () => executeCommandImpl(state, actorPlayerId, command, content, context));
+-  }
+@@ -3951 +3953,4 @@
+-  if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && otherWorldPeerTrishPresent(state, state.pendingLocationEncounter.playerId)) return failure("ENCOUNTER_UNSUPPORTED", "Peer Trish consent is not executable yet.");
++  if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && otherWorldPeerTrishPresent(state, state.pendingLocationEncounter.playerId)) {
++    const peer = state.pendingLocationEncounter.trishPeer;
++    if (!peer || peer.version !== 1 || !state.players.some(player => player.id === peer.peerId && player.id !== state.pendingLocationEncounter!.playerId && !player.defeated && !player.eliminated && player.locationId === state.pendingLocationEncounter!.gateLocationId && player.investigatorId === "trish_scarborough")) return failure("ENCOUNTER_UNSUPPORTED", "Peer Trish consent is unavailable for this encounter.");
++  }
+@@ -4243,0 +4249,16 @@
++    }
++    if (decision.continuation === "trish_peer_consent") {
++      const pending = next.pendingLocationEncounter;
++      const peer = pending?.trishPeer;
++      if (!context || !peer?.requested || peer.peerId !== actorPlayerId || !next.activeTest || next.activeTest.playerId !== pending?.playerId || decision.kind !== "encounter_choice" || selections.length !== 1 || !["allow", "decline"].includes(selections[0]!)) return failure("INVALID_DECISION_SELECTION", "The Trish consent is unavailable.");
++      const requested = peer.requested;
++      const [payment, first] = requested.split(":");
++      peer.approved = selections[0] === "allow" ? requested : `${payment === "trish-key" ? "silver-key-discount:" : "die-"}${first}`;
++      peer.requested = undefined;
++      if (!createTestRerollDecision(next, next.activeTest, content, context) || !next.pendingDecision?.optionIds.includes(peer.approved)) return failure("ACTIVE_TEST_MISSING", "The original reroll decision is unavailable.");
++      const label = next.pendingDecision.optionLabels?.[peer.approved] ?? peer.approved;
++      next.pendingDecision.optionIds = [peer.approved];
++      next.pendingDecision.optionLabels = { [peer.approved]: label };
++      next.pendingDecision.minSelections = 1;
++      next.pendingDecision.prompt = "Continue the selected Clue reroll.";
++      return success(next, [{ type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [...selections] }]);
+@@ -4845,0 +4867,13 @@
++      const choice = selections[0];
++      const peer = next.pendingLocationEncounter?.trishPeer;
++      if (peer && choice && (choice.startsWith("trish-clue:") || choice.startsWith("trish-key:")) && peer.approved !== choice) {
++        if (!context || peer.requested || !otherWorldPeerTrishPresent(next, actorPlayerId)) return failure("INVALID_DECISION_SELECTION", "The Trish consent is unavailable.");
++        peer.approved = undefined;
++        peer.requested = choice;
++        const [, first, second] = choice.split(":");
++        const payment = choice.startsWith("trish-key:") ? "Silver Key discount" : "1 Clue";
++        next.pendingDecision = { id: context.createId(), kind: "encounter_choice", playerId: peer.peerId, visibility: "owner", prompt: "Choose whether to allow Trish's ability.", optionIds: ["allow", "decline"], optionLabels: { allow: `Allow ${payment}: reroll dice ${Number(first) + 1} and ${Number(second) + 1}`, decline: "Decline: reroll the first die only" }, minSelections: 1, maxSelections: 1, continuation: "trish_peer_consent" };
++        return success(next, [{ type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [...selections] }]);
++      }
++      if (peer?.approved && choice !== peer.approved) return failure("INVALID_DECISION_SELECTION", "Continue the agreed Clue reroll.");
++      if (peer) peer.approved = undefined;
+@@ -4869 +4903 @@
+-          || trishPair[0]! < 0 || trishPair[1]! <= trishPair[0]! || trishPair[1]! >= activeTest.dice.length)) return failure("INVALID_DECISION_SELECTION", "The Trish reroll is unavailable.");
++          || trishPair[0]! < 0 || trishPair[1]! < 0 || trishPair[1] === trishPair[0] || trishPair[1]! >= activeTest.dice.length || trishPair[0]! >= activeTest.dice.length)) return failure("INVALID_DECISION_SELECTION", "The Trish reroll is unavailable.");
