@@ -1,0 +1,7 @@
+# Other World Clue reward integrity
+
+Other World instructions that may grant Clues now require a conserved physical Clue catalog and valid recipient holdings before the initial roll and before a restored decision. Recursive validation checks all remaining branches, so malformed private supply cannot be interpreted as a valid reward. Exhausted supply remains valid when all tokens occupy other physical zones. The rule is a fail-closed integrity boundary, not support for new cards or arbitrary historical provenance of non-Key snapshots.
+
+Card 02 reproduced the defect without the Silver Key: a duplicated supply token was accepted. Engine tests cover draw and JSON-restored reroll rejection without mutation or dice; existing card 21 cases verify depleted supply. A real two-client room rejects a corrupted supply without revealing the private card; a separate room test restores a closed Gate. The independent reviewer found no production defect in the guard and requested the restored and depleted cases, which were added.
+
+The implementation depends on the pre-existing dirty `packages/engine/src/index.ts` foundation and the room test depends on the dirty `apps/server/test/SilverKeyOtherWorld.test.ts` foundation. Their exact deltas are in `docs/superpowers/patches/2026-11-04-world-clue-index.patch` and `docs/superpowers/patches/2026-11-04-world-clue-room.patch`; both are already applied and must never be reapplied. Checks cover the combined working tree, not a clean checkout of this scoped commit.

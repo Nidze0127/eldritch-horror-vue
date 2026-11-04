@@ -75,6 +75,8 @@ export function registerOtherWorldStateRoomTests(getServer: () => ColyseusTestSe
       before.privateState.deckOrderById.gates = baseGameGates.filter(gate => gate.id !== "gate_arkham").map(gate => gate.id);
       const deck = before.privateState.deckOrderById["encounter:other_world"]!, card = "encounter_other_world_02";
       before.privateState.deckOrderById["encounter:other_world"] = [card, ...deck.filter(id => id !== card)];
+      before.boardClues = [];
+      for (const key of Object.keys(before.privateState.tokenPoolById)) if (key.startsWith("board_clue:")) delete before.privateState.tokenPoolById[key];
       before.privateState.tokenPoolById.clues = baseGameClues.filter(clue => clue.id !== "clue_arkham").map(clue => clue.id);
       before.privateState.tokenPoolById.clue_discard = [];
       before.privateState.tokenPoolById[`held_clues:${owner.id}`] = ["clue_arkham"];

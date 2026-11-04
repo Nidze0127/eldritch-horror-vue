@@ -221,6 +221,8 @@ describe("Other World card 21: The Dreamlands", () => {
   });
   it.each([0, 1])("depleted supply grants only %i Clues without skipping payment", available => {
     const before = card21(); before.privateState.tokenPoolById.clues = available ? ["clue_a"] : [];
+    const held = available ? ["clue_b", "clue_c"] : ["clue_a", "clue_b", "clue_c"];
+    before.players[1]!.clues = held.length; before.privateState.tokenPoolById["held_clues:guest"] = held;
     const offered = accepted(resolve(before, [6])); expect(offered.state.players[0]?.clues).toBe(available);
     finished(accepted(choose(offered.state, ["accept"])).state, true);
   });

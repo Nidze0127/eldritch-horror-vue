@@ -108,7 +108,7 @@ it.each([false, true])("retains elected fight handoff (victory=%s)", victory => 
 });
 it.each(["descriptor", "physical", "gate"])("revalidates restored Other World %s before continuation", variant => {
   const s = fixture(); s.players[0]!.investigatorId = "mark_harrigan"; s.players[0]!.clues = 1; s.boardClues = [];
-  s.privateState.tokenPoolById["board_clue:marker"] = []; s.privateState.tokenPoolById["held_clues:host"] = ["clue_arkham"];
+  delete s.privateState.tokenPoolById["board_clue:marker"]; s.privateState.tokenPoolById["held_clues:host"] = ["clue_arkham"];
   const paused = JSON.parse(JSON.stringify(accept(start("other_world", s)))) as GameState;
   expect(paused.pendingDecision).toBeDefined(); let c = rules;
   if (variant === "descriptor") c = { ...rules, artifacts: rules.artifacts!.map(card => card.id === mask ? { ...card, engineEffects: [] } : card) };
