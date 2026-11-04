@@ -35,4 +35,3 @@ it("rejects changed nested content after JSON restoration before continuing", ()
   const result = executeCommand(restored, "host", { type: "RESOLVE_DECISION", decisionId: restored.pendingDecision!.id, selectedOptionIds: [] }, content, { ...spellContext, rollDie: () => { rolls++; return 1; } });
   expect(result.ok).toBe(false); expect(rolls).toBe(0); expect(restored).toEqual(before);
 });
-

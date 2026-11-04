@@ -1,108 +1,105 @@
 diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
 --- a/packages/engine/src/index.ts
 +++ b/packages/engine/src/index.ts
-@@ -3001,72 +3001,80 @@
- }
- 
- // The card's complete printed tree is checked both on draw and continuation.
+@@ -3004 +3004 @@
 -const statueWorld14 = parseLocationEncounterInstruction({ kind: "optional", cost: [{ kind: "clues", amount: -1 }],
 +const statueWorld14: unknown = { kind: "optional", cost: [{ kind: "clues", amount: -1 }],
-   reward: { kind: "test", skill: "will", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -1 }] } },
+@@ -3006,2 +3006,2 @@
 -  decline: { kind: "test", skill: "strength", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "health", amount: -1 }, { kind: "sanity", amount: -1 }] } } });
 -const statueWorld13 = parseLocationEncounterInstruction({ kind: "test", skill: "will", modifier: 0,
 +  decline: { kind: "test", skill: "strength", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "health", amount: -1 }, { kind: "sanity", amount: -1 }] } } };
 +const statueWorld13: unknown = { kind: "test", skill: "will", modifier: 0,
-   pass: { kind: "test", skill: "lore", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "delay" }] } },
+@@ -3009,2 +3009,2 @@
 -  fail: { kind: "test", skill: "lore", modifier: -1, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -3 }] } } });
 -const statueWorld10 = parseLocationEncounterInstruction({ kind: "test", skill: "influence", modifier: 0,
 +  fail: { kind: "test", skill: "lore", modifier: -1, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -3 }] } } };
 +const statueWorld10: unknown = { kind: "test", skill: "influence", modifier: 0,
-   pass: { kind: "test", skill: "lore", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -1 }] } },
+@@ -3012,2 +3012,2 @@
 -  fail: { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "sanity", amount: -2 }] } } });
 -const statueWorld16 = parseLocationEncounterInstruction({ kind: "test", skill: "will", modifier: 0,
 +  fail: { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "sanity", amount: -2 }] } } };
 +const statueWorld16: unknown = { kind: "test", skill: "will", modifier: 0,
-   pass: { kind: "test", skill: "lore", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -1 }] } },
+@@ -3015,2 +3015,2 @@
 -  fail: { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, decline: { kind: "effects", effects: [{ kind: "delay" }] } } });
 -const statueWorld03 = parseLocationEncounterInstruction({ kind: "test", skill: "lore", modifier: -1,
 +  fail: { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, decline: { kind: "effects", effects: [{ kind: "delay" }] } } };
 +const statueWorld03: unknown = { kind: "test", skill: "lore", modifier: -1,
-   pass: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, { kind: "test", skill: "will", modifier: 0, pass: { kind: "effects", effects: [{ kind: "clues", amount: 1 }] }, fail: { kind: "effects", effects: [] } }] },
+@@ -3018,2 +3018,2 @@
 -  fail: { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "sanity", amount: -2 }, { kind: "condition", condition: "paranoia" }] } } });
 -const statueWorld02 = parseLocationEncounterInstruction({ kind: "test", skill: "will", modifier: -1,
 +  fail: { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "sanity", amount: -2 }, { kind: "condition", condition: "paranoia" }] } } };
 +const statueWorld02: unknown = { kind: "test", skill: "will", modifier: -1,
-   pass: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, { kind: "test", skill: "observation", modifier: 0, pass: { kind: "effects", effects: [{ kind: "clues", amount: 2 }] }, fail: { kind: "effects", effects: [] } }] },
+@@ -3021,2 +3021,2 @@
 -  fail: { kind: "test", skill: "lore", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -6 }] } } });
 -const statueWorld17 = parseLocationEncounterInstruction({ kind: "test", skill: "will", modifier: 0,
 +  fail: { kind: "test", skill: "lore", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -6 }] } } };
 +const statueWorld17: unknown = { kind: "test", skill: "will", modifier: 0,
-   pass: { kind: "test", skill: "lore", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -1 }] } },
+@@ -3024,2 +3024,2 @@
 -  fail: { kind: "test", skill: "lore", modifier: -1, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "health", amount: -2 }] } } });
 -const statueWorld12 = parseLocationEncounterInstruction({ kind: "test", skill: "observation", modifier: 0,
 +  fail: { kind: "test", skill: "lore", modifier: -1, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "health", amount: -2 }] } } };
 +const statueWorld12: unknown = { kind: "test", skill: "observation", modifier: 0,
-   pass: { kind: "test", skill: "lore", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "condition", condition: "paranoia" }] } },
+@@ -3027,2 +3027,2 @@
 -  fail: { kind: "optional", cost: [{ kind: "delay" }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "sanity", amount: -2 }] } } });
 -const statueWorld19 = parseLocationEncounterInstruction({ kind: "test", skill: "influence", modifier: 0,
 +  fail: { kind: "optional", cost: [{ kind: "delay" }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "sanity", amount: -2 }] } } };
 +const statueWorld19: unknown = { kind: "test", skill: "influence", modifier: 0,
-   pass: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "clues", amount: 2 }] }, { kind: "test", skill: "lore", modifier: -1, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -1 }] } }] },
+@@ -3030,2 +3030,2 @@
 -  fail: { kind: "optional", cost: [{ kind: "delay" }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "condition", condition: "paranoia" }, { kind: "sanity", amount: -1 }] } } });
 -const statueWorld11 = parseLocationEncounterInstruction({ kind: "test", skill: "lore", modifier: 0,
 +  fail: { kind: "optional", cost: [{ kind: "delay" }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "condition", condition: "paranoia" }, { kind: "sanity", amount: -1 }] } } };
 +const statueWorld11: unknown = { kind: "test", skill: "lore", modifier: 0,
-   pass: { kind: "test", skill: "will", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "delay" }] } },
+@@ -3033,2 +3033,2 @@
 -  fail: { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "condition", condition: "amnesia" }] } } });
 -const statueWorld06 = parseLocationEncounterInstruction({ kind: "test", skill: "lore", modifier: 0,
 +  fail: { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "condition", condition: "amnesia" }] } } };
 +const statueWorld06: unknown = { kind: "test", skill: "lore", modifier: 0,
-   pass: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, { kind: "optional", cost: [{ kind: "delay" }], reward: { kind: "effects", effects: [{ kind: "spell", amount: 1 }] } }] },
+@@ -3036,2 +3036,2 @@
 -  fail: { kind: "test", skill: "will", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -3 }] } } });
 -const statueWorld04 = parseLocationEncounterInstruction({ kind: "test", skill: "lore", modifier: -1,
 +  fail: { kind: "test", skill: "will", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -3 }] } } };
 +const statueWorld04: unknown = { kind: "test", skill: "lore", modifier: -1,
-   pass: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, { kind: "optional", cost: [{ kind: "delay" }], reward: { kind: "effects", effects: [{ kind: "clues", amount: 2 }] } }] },
+@@ -3039,2 +3039,2 @@
 -  fail: { kind: "test", skill: "influence", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "doom_advance", amount: 1 }] } } });
 -const statueWorld08 = parseLocationEncounterInstruction({ kind: "test", skill: "will", modifier: 0,
 +  fail: { kind: "test", skill: "influence", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "doom_advance", amount: 1 }] } } };
 +const statueWorld08: unknown = { kind: "test", skill: "will", modifier: 0,
-   pass: { kind: "test", skill: "lore", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "health", amount: -2 }] } },
+@@ -3042,2 +3042,2 @@
 -  fail: { kind: "test", skill: "strength", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "condition", condition: "amnesia" }] } } });
 -const statueWorld05 = parseLocationEncounterInstruction({ kind: "test", skill: "influence", modifier: -1,
 +  fail: { kind: "test", skill: "strength", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "condition", condition: "amnesia" }] } } };
 +const statueWorld05: unknown = { kind: "test", skill: "influence", modifier: -1,
-   pass: { kind: "sequence", steps: [{ kind: "optional", cost: [{ kind: "delay" }], reward: { kind: "effects", effects: [{ kind: "clues", amount: 2 }] } }, { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }] },
+@@ -3045,2 +3045,2 @@
 -  fail: { kind: "test", skill: "strength", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "health", amount: -6 }] } } });
 -const statueWorld09 = parseLocationEncounterInstruction({ kind: "test", skill: "will", modifier: 0,
 +  fail: { kind: "test", skill: "strength", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "health", amount: -6 }] } } };
 +const statueWorld09: unknown = { kind: "test", skill: "will", modifier: 0,
-   pass: { kind: "test", skill: "lore", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "health", amount: -2 }] } },
+@@ -3048,2 +3048,2 @@
 -  fail: { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "condition", condition: "hallucinations" }] } } });
 -const statueWorld15 = parseLocationEncounterInstruction({ kind: "optional", cost: [{ kind: "clues", amount: -1 }],
 +  fail: { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "condition", condition: "hallucinations" }] } } };
 +const statueWorld15: unknown = { kind: "optional", cost: [{ kind: "clues", amount: -1 }],
-   reward: { kind: "test", skill: "lore", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "condition", condition: "hallucinations" }] } },
+@@ -3051,2 +3051,2 @@
 -  decline: { kind: "test", skill: "will", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "health", amount: -1 }] } } });
 -const statueWorld07 = parseLocationEncounterInstruction({ kind: "test", skill: "will", modifier: -1, diceBonus: "held_clues",
 +  decline: { kind: "test", skill: "will", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "health", amount: -1 }] } } };
 +const statueWorld07: unknown = { kind: "test", skill: "will", modifier: -1, diceBonus: "held_clues",
-   pass: { kind: "test", skill: "strength", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "health", amount: -2 }, { kind: "delay" }] } },
+@@ -3054,2 +3054,2 @@
 -  fail: { kind: "effects", effects: [{ kind: "delay" }, { kind: "condition", condition: "hallucinations" }] } });
 -const statueWorld18 = parseLocationEncounterInstruction({ kind: "test", skill: "influence", modifier: 0,
 +  fail: { kind: "effects", effects: [{ kind: "delay" }, { kind: "condition", condition: "hallucinations" }] } };
 +const statueWorld18: unknown = { kind: "test", skill: "influence", modifier: 0,
-   pass: { kind: "test", skill: "will", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -1 }] } },
+@@ -3057,2 +3057,2 @@
 -  fail: { kind: "optional", cost: [{ kind: "discard", target: "item" }], reward: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, decline: { kind: "effects", effects: [{ kind: "health", amount: -1 }, { kind: "condition", condition: "injury" }] } } });
 -const statueWorld21 = parseLocationEncounterInstruction({ kind: "test", skill: "lore", modifier: 0,
 +  fail: { kind: "optional", cost: [{ kind: "discard", target: "item" }], reward: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, decline: { kind: "effects", effects: [{ kind: "health", amount: -1 }, { kind: "condition", condition: "injury" }] } } };
 +const statueWorld21: unknown = { kind: "test", skill: "lore", modifier: 0,
-   pass: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "clues", amount: 2 }] }, { kind: "optional", cost: [{ kind: "health", amount: -1 }], reward: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, decline: { kind: "effects", effects: [{ kind: "delay" }] } }] },
+@@ -3060,2 +3060,2 @@
 -  fail: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "health", amount: -1 }] }, { kind: "test", skill: "observation", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "discard", target: "item" }] } }] } });
 -const statueWorld23 = parseLocationEncounterInstruction({ kind: "test", skill: "observation", modifier: 0,
 +  fail: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "health", amount: -1 }] }, { kind: "test", skill: "observation", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "discard", target: "item" }] } }] } };
 +const statueWorld23: unknown = { kind: "test", skill: "observation", modifier: 0,
-   pass: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "improve", skill: "will" }] }, { kind: "test", skill: "strength", modifier: -1, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "condition", condition: "back_injury" }] } }] },
+@@ -3063 +3063,9 @@
 -  fail: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "condition", condition: "leg_injury" }] }, { kind: "test", skill: "will", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "health", amount: -1 }, { kind: "sanity", amount: -1 }] } }] } });
 +  fail: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "condition", condition: "leg_injury" }] }, { kind: "test", skill: "will", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "health", amount: -1 }, { kind: "sanity", amount: -1 }] } }] } };
 +function exactEncounterTree(value: unknown, expected: unknown): boolean {
@@ -113,13 +110,6 @@ diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
 +  const keys = Object.keys(reference);
 +  return Object.keys(actual).length === keys.length && keys.every(key => Object.hasOwn(actual, key) && exactEncounterTree(actual[key], reference[key]));
 +}
- function statueWorldIsValid(state: GameState, player: EnginePlayer, content: GameContent): boolean {
-   const cardId = state.pendingLocationEncounter?.cardId ?? state.privateState.deckOrderById["encounter:other_world"]?.[0];
-   const expected = cardId === "encounter_other_world_06" ? statueWorld06 : cardId === "encounter_other_world_18" ? statueWorld18 : cardId === "encounter_other_world_21" ? statueWorld21 : cardId === "encounter_other_world_23" ? statueWorld23 : cardId === "encounter_other_world_07" ? statueWorld07 : cardId === "encounter_other_world_15" ? statueWorld15 : cardId === "encounter_other_world_09" ? statueWorld09 : cardId === "encounter_other_world_05" ? statueWorld05 : cardId === "encounter_other_world_08" ? statueWorld08 : cardId === "encounter_other_world_04" ? statueWorld04 : cardId === "encounter_other_world_14" ? statueWorld14 : cardId === "encounter_other_world_13" ? statueWorld13 : cardId === "encounter_other_world_10" ? statueWorld10 : cardId === "encounter_other_world_16" ? statueWorld16 : cardId === "encounter_other_world_03" ? statueWorld03 : cardId === "encounter_other_world_02" ? statueWorld02 : cardId === "encounter_other_world_17" ? statueWorld17 : cardId === "encounter_other_world_12" ? statueWorld12 : cardId === "encounter_other_world_19" ? statueWorld19 : cardId === "encounter_other_world_11" ? statueWorld11 : undefined;
-   const cards = content.otherWorldEncounters?.filter(card => card.id === cardId) ?? [];
-   return cards.length === 1 && !!expected
+@@ -3069 +3077 @@
 -    && JSON.stringify(parseLocationEncounterInstruction(cards[0]?.sections.initial)) === JSON.stringify(expected)
 +    && exactEncounterTree(cards[0]?.sections.initial, expected)
-     && !!player.artifactIds?.includes(silverKeyId) && !!silverKeyStateBinding(state, content)
-     && uniqueStatue(state, player, content) && artifactCluesAreValid(state, content)
-     && !(player.investigatorId === "norman_withers" && validateInvestigatorAbilityUsage(state));
