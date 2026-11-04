@@ -1,0 +1,10 @@
+--- a/packages/engine/src/encounter-instructions.ts
++++ b/packages/engine/src/encounter-instructions.ts
+@@ -47,6 +47,7 @@
+     return defeated && notDefeated ? { kind: "ambush", monsterId: value.monsterId, defeated, notDefeated } : undefined;
+   }
+   if (value.kind === "effects" && "effects" in value && Array.isArray(value.effects)) {
++    if (Object.keys(value).some(key => key !== "kind" && key !== "effects")) return undefined;
+     const effects: LocationEncounterEffect[] = [];
+     for (const raw of value.effects as unknown[]) {
+       if (!raw || typeof raw !== "object" || !("kind" in raw)) return undefined;
