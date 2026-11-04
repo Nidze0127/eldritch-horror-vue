@@ -1,0 +1,10 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index 4e5cb61..99c46a3 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -2645,2 +2645,3 @@ function validateEncounterDynamicInstructions(state: GameState, nodes: readonly
+-    if (state.pendingLocationEncounter?.deck === "other_world" && node.kind === "effects"
+-      && node.effects.some(effect => effect.kind === "clues" && effect.amount > 0) && actor) {
++    if (state.pendingLocationEncounter?.deck === "other_world" && actor
++      && (node.kind === "effects" && node.effects.some(effect => effect.kind === "clues")
++        || node.kind === "optional" && node.cost.some(effect => effect.kind === "clues"))) {

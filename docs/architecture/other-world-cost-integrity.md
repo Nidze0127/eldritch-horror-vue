@@ -1,0 +1,5 @@
+# Other World Clue payment integrity
+
+Other World preflight validates the conserved physical Clue inventory for optional Clue costs and Clue effects, including nested branches and restored decisions. This prevents a duplicated or missing token from being offered or consumed; valid payment, decline and empty supplies remain supported. This is a fail-closed integrity boundary, not support for additional encounter cards or non-Key Norman/Trish abilities. The official [Reference Guide](https://images-cdn.fantasyflightgames.com/ffg_content/eldritch-horror/EH01%20Reference%20Guide.pdf) describes physical Clue spending and discard.
+
+The implementation and room test depend on pre-existing uncommitted foundations. Their exact deltas are stored in `docs/superpowers/patches/2026-11-04-other-world-cost-integrity-{index,room}.patch`; they are **already applied** and must not be applied again. Reverse-check with `git apply --reverse --check --unidiff-zero`. Tests run against the combined working tree, not this scoped commit in isolation.

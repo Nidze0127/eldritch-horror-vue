@@ -1,0 +1,21 @@
+diff --git a/apps/server/test/SilverKeyOtherWorld.test.ts b/apps/server/test/SilverKeyOtherWorld.test.ts
+index 0709208..734c8f1 100644
+--- a/apps/server/test/SilverKeyOtherWorld.test.ts
++++ b/apps/server/test/SilverKeyOtherWorld.test.ts
+@@ -147,0 +148,16 @@ export function registerSilverKeyOtherWorldRoomTests(
++    it("rejects overlapping Clues before a non-Key Other World payment", async () => {
++      const f = await fixture("encounter_other_world_14");
++      const state = f.internal.toEngineState();
++      state.players[0]!.artifactIds = [];
++      state.privateState.deckOrderById.artifacts!.push("artifact_the_silver_key");
++      const clue = state.privateState.tokenPoolById.clues![0]!;
++      state.players[0]!.clues = 1;
++      state.privateState.tokenPoolById[`held_clues:${f.hostId}`] = [clue];
++      f.internal.applyEngineState(state);
++      const before = f.internal.toEngineState();
++      await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
++      await eventually(() => f.commandErrors.length > 0);
++      assert.equal((f.commandErrors[0] as { code: string }).code, "CLUE_CONTENT_MISSING");
++      assert.deepEqual(f.internal.toEngineState(), before);
++      assert.equal(JSON.stringify(f.room.state).includes("encounter_other_world_14"), false);
++    });
