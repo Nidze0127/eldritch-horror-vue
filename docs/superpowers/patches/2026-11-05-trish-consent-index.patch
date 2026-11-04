@@ -1,0 +1,18 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index d84949a..e9fbe00 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3116 +3116 @@ function resolveOtherWorldEncounterImpl(state: GameState, playerId: string, gate
+-  if (otherWorldTrishPresent(state, playerId) && !keyWorldTrishSupported(state, playerId)) return failure("ENCOUNTER_UNSUPPORTED", "Trish Other World Clue rerolls are not executable yet.");
++  if (otherWorldPeerTrishPresent(state, playerId) || otherWorldTrishPresent(state, playerId) && !keyWorldTrishSupported(state, playerId)) return failure("ENCOUNTER_UNSUPPORTED", "Trish Other World Clue rerolls are not executable yet.");
+@@ -3387,0 +3388,8 @@ function canUseAssetDieIncrement(state: GameState, player: EnginePlayer, assetId
++/** A peer owns Trish's optional ability; no consent continuation exists yet. */
++function otherWorldPeerTrishPresent(state: GameState, playerId: string): boolean {
++  const player = state.players.find(candidate => candidate.id === playerId);
++  return !!player?.locationId && state.players.some(candidate => candidate.id !== playerId
++    && !candidate.defeated && !candidate.eliminated && candidate.locationId === player.locationId
++    && candidate.investigatorId === "trish_scarborough");
++}
++
+@@ -3942,0 +3951 @@ function executeCommandImpl(
++  if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && otherWorldPeerTrishPresent(state, state.pendingLocationEncounter.playerId)) return failure("ENCOUNTER_UNSUPPORTED", "Peer Trish consent is not executable yet.");

@@ -3,10 +3,9 @@ import { executeCommand, resolveOtherWorldEncounter } from "../src/index.js";
 import { keyWorldFixture } from "./silver-key-world-fixture.js";
 import { spellContext } from "./spell-fixtures.js";
 
-it("lets a Key owner near Trish spend one physical Clue to reroll two dice in an Other World test", () => {
+it("lets a Trish with the Key spend one physical Clue to reroll two dice in an Other World test", () => {
   const { state, content } = keyWorldFixture();
-  state.players[1]!.investigatorId = "trish_scarborough";
-  state.players[1]!.locationId = state.players[0]!.locationId;
+  state.players[0]!.investigatorId = "trish_scarborough";
   content.clues = [{ id: "clue-0", locationId: "arkham" }];
   state.players[0]!.clues = 1;
   state.privateState.tokenPoolById["held_clues:host"] = ["clue-0"];
@@ -25,8 +24,7 @@ it("lets a Key owner near Trish spend one physical Clue to reroll two dice in an
 
 it("offers Trish's two-die reroll for the zero-Clue Key discount, only once per round", () => {
   const { state, content } = keyWorldFixture();
-  state.players[1]!.investigatorId = "trish_scarborough";
-  state.players[1]!.locationId = state.players[0]!.locationId;
+  state.players[0]!.investigatorId = "trish_scarborough";
   const initial = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => 1 });
   if (!initial.ok) throw new Error(initial.error.code);
   const decision = initial.state.pendingDecision!;
@@ -40,11 +38,10 @@ it("offers Trish's two-die reroll for the zero-Clue Key discount, only once per 
 
 it("rejects a changed Trish or Gate after JSON restoration before rolling", () => {
   const { state, content } = keyWorldFixture();
-  state.players[1]!.investigatorId = "trish_scarborough";
-  state.players[1]!.locationId = state.players[0]!.locationId;
+  state.players[0]!.investigatorId = "trish_scarborough";
   const initial = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => 1 });
   if (!initial.ok) throw new Error(initial.error.code);
-  for (const mutate of [(s: typeof state) => { s.players[1]!.locationId = "london"; }, (s: typeof state) => { s.activeGateIds = []; }]) {
+  for (const mutate of [(s: typeof state) => { s.players[0]!.investigatorId = "mark_harrigan"; }, (s: typeof state) => { s.activeGateIds = []; }]) {
     const restored = JSON.parse(JSON.stringify(initial.state)) as typeof state;
     mutate(restored);
     const before = structuredClone(restored);
@@ -58,8 +55,7 @@ it("rejects a changed Trish or Gate after JSON restoration before rolling", () =
 
 it("rolls back the random transaction when the second Trish die fails", () => {
   const { state, content } = keyWorldFixture();
-  state.players[1]!.investigatorId = "trish_scarborough";
-  state.players[1]!.locationId = state.players[0]!.locationId;
+  state.players[0]!.investigatorId = "trish_scarborough";
   const initial = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => 1 });
   if (!initial.ok) throw new Error(initial.error.code);
   const before = structuredClone(initial.state);
@@ -72,8 +68,7 @@ it("rolls back the random transaction when the second Trish die fails", () => {
 
 it("reports the intermediate success count for each rerolled die", () => {
   const { state, content } = keyWorldFixture();
-  state.players[1]!.investigatorId = "trish_scarborough";
-  state.players[1]!.locationId = state.players[0]!.locationId;
+  state.players[0]!.investigatorId = "trish_scarborough";
   const initial = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => 1 });
   if (!initial.ok) throw new Error(initial.error.code);
   const result = executeCommand(initial.state, "host", { type: "RESOLVE_DECISION", decisionId: initial.state.pendingDecision!.id, selectedOptionIds: ["trish-key:0:1"] }, content, { ...spellContext, rollDie: () => 6 });
@@ -83,10 +78,9 @@ it("reports the intermediate success count for each rerolled die", () => {
 
 it("keeps the ordinary single-die choices when the test has only one die", () => {
   const { state, content } = keyWorldFixture();
-  state.players[1]!.investigatorId = "trish_scarborough";
-  state.players[1]!.locationId = state.players[0]!.locationId;
+  state.players[0]!.investigatorId = "trish_scarborough";
   content.investigators = structuredClone(content.investigators);
-  content.investigators.mark_harrigan!.skills.will = 1;
+  content.investigators.trish_scarborough!.skills.will = 1;
   const initial = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => 1 });
   if (!initial.ok) throw new Error(initial.error.code);
   expect(initial.state.activeTest!.dice).toHaveLength(1);
@@ -96,8 +90,7 @@ it("keeps the ordinary single-die choices when the test has only one die", () =>
 
 it("rejects replay and overlapping physical Clues before spending or rolling", () => {
   const { state, content } = keyWorldFixture();
-  state.players[1]!.investigatorId = "trish_scarborough";
-  state.players[1]!.locationId = state.players[0]!.locationId;
+  state.players[0]!.investigatorId = "trish_scarborough";
   content.clues = [{ id: "clue-0", locationId: "arkham" }];
   state.players[0]!.clues = 1;
   state.privateState.tokenPoolById["held_clues:host"] = ["clue-0"];
