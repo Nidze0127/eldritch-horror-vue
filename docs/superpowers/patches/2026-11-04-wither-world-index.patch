@@ -1,0 +1,13 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index 27029db..8993464 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3885,0 +3886,5 @@ function executeCommandImpl(
++  const pendingSpellEncounter = state.pendingLocationEncounter;
++  const keyOtherWorldWithoutCombat = command.type === "RESOLVE_DECISION" && pendingSpellEncounter?.deck === "other_world"
++    && !pendingSpellEncounter.ambushCombat
++    && state.players.some(player => player.id === pendingSpellEncounter.playerId && player.artifactIds?.includes(silverKeyId))
++    && !pendingSpellEncounter.queue.some(node => encounterAmbushes(node).length > 0);
+@@ -3888 +3893 @@ function executeCommandImpl(
+-    && (spellEffectIsUnsupported(state, state.pendingLocationEncounter?.playerId ?? actorPlayerId, state.pendingLocationEncounter ? "combat" : "health_loss", content)
++    && (spellEffectIsUnsupported(state, state.pendingLocationEncounter?.playerId ?? actorPlayerId, state.pendingLocationEncounter ? keyOtherWorldWithoutCombat ? "encounter" : "combat" : "health_loss", content)
