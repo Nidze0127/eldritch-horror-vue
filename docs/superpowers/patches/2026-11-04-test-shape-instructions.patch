@@ -1,0 +1,10 @@
+--- a/packages/engine/src/encounter-instructions.ts
++++ b/packages/engine/src/encounter-instructions.ts
+@@ -99,6 +99,7 @@
+     return value.kind === "sequence" ? { kind: "sequence", steps: parsed as LocationEncounterInstruction[] } : { kind: "choice", options: parsed as LocationEncounterInstruction[] };
+   }
+   if (value.kind === "test" && "skill" in value && isSkill(value.skill) && "modifier" in value && typeof value.modifier === "number" && Number.isInteger(value.modifier) && "pass" in value && "fail" in value) {
++    if (Object.keys(value).some(key => !["kind", "skill", "modifier", "diceBonus", "pass", "fail"].includes(key))) return undefined;
+     if ("diceBonus" in value && value.diceBonus !== "held_clues") return undefined;
+     const pass = parseLocationEncounterInstruction(value.pass, depth + 1);
+     const fail = parseLocationEncounterInstruction(value.fail, depth + 1);
