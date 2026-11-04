@@ -8,6 +8,7 @@ export function bindResearchInstruction(value: unknown, markerId: string, depth 
     if (Object.keys(value).some(key => key !== "kind" && key !== "effects")) return undefined;
     const effects = value.effects.map((effect: unknown) => {
       if (effect && typeof effect === "object" && "kind" in effect && effect.kind === "encountered_clue") {
+        if (Object.keys(effect).some(key => !["kind", "operation", "destination", "markerId"].includes(key))) return undefined;
         if ("operation" in effect && effect.operation === "relocate" && "destination" in effect && effect.destination === "nearest_sea") return { kind: "relocate_encountered_clue", markerId, destination: "nearest_sea" };
         if ("operation" in effect && effect.operation === "discard") return { kind: "discard_encountered_clue", markerId };
         if (!("operation" in effect) || effect.operation !== "gain") return undefined;
