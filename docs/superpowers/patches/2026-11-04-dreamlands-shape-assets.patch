@@ -1,0 +1,24 @@
+diff --git a/packages/engine/src/encounter-assets.ts b/packages/engine/src/encounter-assets.ts
+index ea95b86..72ce086 100644
+--- a/packages/engine/src/encounter-assets.ts
++++ b/packages/engine/src/encounter-assets.ts
+@@ -9 +9 @@ import type { GameContent, GameState, EnginePlayer } from "./index.js";
+-import { parseLocationEncounterInstruction, type LocationEncounterInstruction } from "./encounter-instructions.js";
++import { type LocationEncounterInstruction } from "./encounter-instructions.js";
+@@ -27 +27 @@ export function nonCombatEncounterAuraBonus(state: GameState, player: EnginePlay
+-const dreamlandsInstruction = parseLocationEncounterInstruction({ kind: "test", skill: "lore", modifier: 0,
++const dreamlandsInstruction: unknown = { kind: "test", skill: "lore", modifier: 0,
+@@ -31 +31,9 @@ const dreamlandsInstruction = parseLocationEncounterInstruction({ kind: "test",
+-    { kind: "test", skill: "observation", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "discard", target: "item" }] } }] } });
++    { kind: "test", skill: "observation", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "discard", target: "item" }] } }] } };
++function exactTree(value: unknown, expected: unknown): boolean {
++  if (Array.isArray(expected)) return Array.isArray(value) && value.length === expected.length && expected.every((item, i) => exactTree(value[i], item));
++  if (!expected || typeof expected !== "object") return value === expected;
++  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
++  const actual = value as Record<string, unknown>, reference = expected as Record<string, unknown>;
++  const keys = Object.keys(reference);
++  return Object.keys(actual).length === keys.length && keys.every(key => Object.hasOwn(actual, key) && exactTree(actual[key], reference[key]));
++}
+@@ -34 +42 @@ function verifiedDreamlands(content: GameContent): boolean {
+-  return cards.length === 1 && JSON.stringify(parseLocationEncounterInstruction(cards[0]?.sections.initial)) === JSON.stringify(dreamlandsInstruction);
++  return cards.length === 1 && exactTree(cards[0]?.sections.initial, dreamlandsInstruction);

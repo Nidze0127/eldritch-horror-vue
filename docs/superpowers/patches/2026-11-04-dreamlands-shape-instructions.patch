@@ -1,0 +1,7 @@
+diff --git a/packages/engine/src/encounter-instructions.ts b/packages/engine/src/encounter-instructions.ts
+index 6c9faf6..d68527a 100644
+--- a/packages/engine/src/encounter-instructions.ts
++++ b/packages/engine/src/encounter-instructions.ts
+@@ -60 +60 @@ export function parseLocationEncounterInstruction(value: unknown, depth = 0): Lo
+-      if (raw.kind === "discard" && "target" in raw && raw.target === "item") { effects.push({ kind: "discard_item_possession" }); continue; }
++      if (raw.kind === "discard" && Object.keys(raw).length === 2 && "target" in raw && raw.target === "item") { effects.push({ kind: "discard_item_possession" }); continue; }
