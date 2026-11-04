@@ -11,13 +11,13 @@ const content: GameContent = {
   gates: [{ id: "gate_arkham", locationId: "arkham", omenSymbol: "eclipse" }, { id: "gate_london", locationId: "london", omenSymbol: "constellation" }],
   clues: [{ id: "clue_a", locationId: "arkham" }, { id: "clue_b", locationId: "london" }, { id: "clue_c", locationId: "rome" }],
   map: { adjacentLocationIds: {}, routes: [], locationTypes: { arkham: "city", london: "city" } },
-  investigators: { trish_scarborough: { startingLocationId: "arkham", health: 7, sanity: 5, skills: { lore: 1, influence: 1, observation: 1, strength: 1, will: 2 }, startingAssetIds: [], startingClues: 0 } },
+  investigators: { fixture_investigator: { startingLocationId: "arkham", health: 7, sanity: 5, skills: { lore: 1, influence: 1, observation: 1, strength: 1, will: 2 }, startingAssetIds: [], startingClues: 0 } },
   assets: [], mysteryIdsByAncientOne: {}, mysteryTargetsById: {},
 };
 function state(clues = 0): GameState {
   return {
     stateVersion: 2, phase: "encounter", activePlayerId: "host", leadInvestigatorId: "host", ancientOneId: "azathoth", doom: 15, omen: 0, turnNumber: 1,
-    players: [{ id: "host", investigatorId: "trish_scarborough", locationId: "arkham", health: 7, sanity: 5, maxHealth: 7, maxSanity: 5, assetIds: [], clues, skillImprovements: {} }, { id: "guest", locationId: "london", assetIds: [], clues: 0, skillImprovements: {} }],
+    players: [{ id: "host", investigatorId: "fixture_investigator", locationId: "arkham", health: 7, sanity: 5, maxHealth: 7, maxSanity: 5, assetIds: [], clues, skillImprovements: {} }, { id: "guest", locationId: "london", assetIds: [], clues: 0, skillImprovements: {} }],
     actionsRemaining: 0, performedActions: [], monsterLocationIds: [], reserveAssetIds: [], assetDiscardIds: [], mysteryProgress: 0, mysteryTarget: 0, completedMysteryIds: [],
     activeGateIds: ["gate_arkham"], discardedGateIds: [],
     privateState: { deckOrderById: { "encounter:other_world": [...ids], gates: ["gate_london"] }, tokenPoolById: { "condition:paranoia": ["condition_paranoia_01", "condition_paranoia_02"], clues: clues ? ["clue_b", "clue_c"] : ["clue_a", "clue_b", "clue_c"], clue_discard: [], "held_clues:host": clues ? ["clue_a"] : [], "held_clues:guest": [] } },
@@ -37,7 +37,7 @@ describe("Other World card 23: The Abyss", () => {
   const abyssContent: GameContent = { ...content, conditions: [...content.conditions!,
     { id: back, kind: "back_injury", trait: "injury" }, { id: back2, kind: "back_injury", trait: "injury" },
     { id: leg, kind: "leg_injury", trait: "injury" }, { id: leg2, kind: "leg_injury", trait: "injury" }],
-    investigators: { ...content.investigators, lily_chen: content.investigators.trish_scarborough! } };
+    investigators: { ...content.investigators, lily_chen: content.investigators.fixture_investigator! } };
   function card23(clues = 0) {
     const before = state(clues); before.privateState.deckOrderById["encounter:other_world"] = [cardId, ...ids.filter(id => id !== cardId)];
     before.privateState.tokenPoolById["condition:back_injury"] = [back, back2]; before.privateState.tokenPoolById["condition:leg_injury"] = [leg, leg2]; return before;
@@ -81,7 +81,7 @@ describe("Other World card 23: The Abyss", () => {
   it.each(["identity", "option"])("Lily's restored choice rejects changed %s atomically", field => {
     const before = card23(); before.players[0]!.investigatorId = "lily_chen";
     const offer = accepted(resolve(before, [6])).state;
-    if (field === "identity") offer.players[0]!.investigatorId = "trish_scarborough";
+    if (field === "identity") offer.players[0]!.investigatorId = "fixture_investigator";
     const snapshot = structuredClone(offer); expect(choose(offer, [field === "option" ? "thrice" : "twice"]).ok).toBe(false); expect(offer).toEqual(snapshot);
   });
   it("Lily's double improvement respects the cap", () => {
@@ -165,7 +165,7 @@ describe("Other World card 23: The Abyss", () => {
 describe("Other World card 21: The Dreamlands", () => {
   const cardId = "encounter_other_world_21";
   const dreamContent: GameContent = { ...content, assets: baseGameAssets,
-    investigators: { ...content.investigators, mark_harrigan: content.investigators.trish_scarborough! } };
+    investigators: { ...content.investigators, mark_harrigan: content.investigators.fixture_investigator! } };
   function card21(items: string[] = [], clues = 0) {
     const before = state(clues); before.players[0]!.assetIds = [...items];
     before.privateState.deckOrderById["encounter:other_world"] = [cardId, ...ids.filter(id => id !== cardId)];
@@ -728,7 +728,7 @@ describe("Other World card 16: Great Hall of Celaeno", () => {
   });
   it.each(["accept", "refuse"])("Mark may %s mandatory Delay after refusing direct closure", option => {
     const before = card16(); before.players[0]!.investigatorId = "mark_harrigan";
-    const markContent: GameContent = { ...content, investigators: { ...content.investigators, mark_harrigan: content.investigators.trish_scarborough! } };
+    const markContent: GameContent = { ...content, investigators: { ...content.investigators, mark_harrigan: content.investigators.fixture_investigator! } };
     const offered = accepted(resolveOtherWorldEncounter(before, "host", "gate_arkham", markContent, rng([1, 1])));
     expect(offered.state.pendingDecision?.kind).toBe("encounter_choice");
     const result = accepted(executeCommand(JSON.parse(JSON.stringify(offered.state)), "host", { type: "RESOLVE_DECISION", decisionId: offered.state.pendingDecision!.id, selectedOptionIds: [option] }, markContent, rng([])));
@@ -1013,7 +1013,7 @@ describe("Other World card 13: Yuggoth", () => {
   });
   it.each(["accept", "refuse"])("Mark may %s mandatory Delay without changing the Gate", option => {
     const before = card13(); before.players[0]!.investigatorId = "mark_harrigan";
-    const markContent: GameContent = { ...content, investigators: { ...content.investigators, mark_harrigan: content.investigators.trish_scarborough! } };
+    const markContent: GameContent = { ...content, investigators: { ...content.investigators, mark_harrigan: content.investigators.fixture_investigator! } };
     const offered = accepted(resolveOtherWorldEncounter(before, "host", "gate_arkham", markContent, rng([6, 6, 1])));
     const decision = offered.state.pendingDecision!; expect(decision.kind).toBe("encounter_choice");
     expect(executeCommand(offered.state, "guest", { type: "RESOLVE_DECISION", decisionId: decision.id, selectedOptionIds: [option] }, markContent, rng([]))).toMatchObject({ ok: false, error: { code: "NOT_DECISION_OWNER" } });
@@ -1092,7 +1092,7 @@ describe("Other World card 12: Lost Carcosa", () => {
   });
   it.each(["accept", "skip"])("Mark's optional Delay %s cannot yield free avoidance", option => {
     const before = card12(); before.players[0]!.investigatorId = "mark_harrigan";
-    const markContent: GameContent = { ...content, investigators: { ...content.investigators, mark_harrigan: content.investigators.trish_scarborough! } };
+    const markContent: GameContent = { ...content, investigators: { ...content.investigators, mark_harrigan: content.investigators.fixture_investigator! } };
     const offered = accepted(resolveOtherWorldEncounter(before, "host", "gate_arkham", markContent, rng([1])));
     const result = accepted(executeCommand(JSON.parse(JSON.stringify(offered.state)), "host", { type: "RESOLVE_DECISION", decisionId: offered.state.pendingDecision!.id, selectedOptionIds: [option] }, markContent, rng([])));
     expect(result.state.players[0]?.delayed ?? false).toBe(option === "accept");
@@ -1237,7 +1237,7 @@ describe("Other World card 11: Great Hall of Celaeno", () => {
   });
   it.each(["accept", "refuse"])("Mark may %s Delay after failed Will without closing the Gate", option => {
     const before = card11(); before.players[0]!.investigatorId = "mark_harrigan";
-    const markContent: GameContent = { ...content, investigators: { ...content.investigators, mark_harrigan: content.investigators.trish_scarborough! } };
+    const markContent: GameContent = { ...content, investigators: { ...content.investigators, mark_harrigan: content.investigators.fixture_investigator! } };
     const offered = accepted(resolveOtherWorldEncounter(before, "host", "gate_arkham", markContent, rng([6, 1, 1])));
     expect(offered.state.pendingDecision?.kind).toBe("encounter_choice"); expect(offered.state.players[0]?.delayed).toBeFalsy();
     const result = accepted(executeCommand(JSON.parse(JSON.stringify(offered.state)), "host", { type: "RESOLVE_DECISION", decisionId: offered.state.pendingDecision!.id, selectedOptionIds: [option] }, markContent, rng([])));
@@ -1577,7 +1577,7 @@ describe("Other World card 7: The Dreamlands", () => {
     expect(result.state.activeTest?.dicePool).toBe(5); expect(result.state.players[0]?.clues).toBe(2);
   });
   it("combines the printed modifier and Clue bonus before clamping to one die", () => {
-    const lowWill: GameContent = { ...content, investigators: { trish_scarborough: { ...content.investigators.trish_scarborough!, skills: { ...content.investigators.trish_scarborough!.skills, will: 1 } } } };
+    const lowWill: GameContent = { ...content, investigators: { fixture_investigator: { ...content.investigators.fixture_investigator!, skills: { ...content.investigators.fixture_investigator!.skills, will: 1 } } } };
     const result = accepted(resolveOtherWorldEncounter(card7(2), "host", "gate_arkham", lowWill, rng([6, 1])));
     expect(result.state.activeTest?.dicePool).toBe(2);
   });
@@ -1643,7 +1643,7 @@ describe("Other World card 7: The Dreamlands", () => {
   });
   it.each(["refuse", "accept"])("Mark may %s mandatory Delay without skipping the following Hallucinations", option => {
     const before = card7(); before.players[0]!.investigatorId = "mark_harrigan";
-    const markContent: GameContent = { ...content, investigators: { ...content.investigators, mark_harrigan: content.investigators.trish_scarborough! } };
+    const markContent: GameContent = { ...content, investigators: { ...content.investigators, mark_harrigan: content.investigators.fixture_investigator! } };
     const offered = accepted(resolveOtherWorldEncounter(before, "host", "gate_arkham", markContent, rng([1])));
     expect(offered.state.players[0]?.conditionIds ?? []).toEqual([]); expect(offered.state.activeGateIds).toEqual(["gate_arkham"]);
     const result = accepted(executeCommand(JSON.parse(JSON.stringify(offered.state)), "host", { type: "RESOLVE_DECISION", decisionId: offered.state.pendingDecision!.id, selectedOptionIds: [option] }, markContent, rng([])));
@@ -1887,7 +1887,7 @@ describe("Other World card 4: Lost Carcosa", () => {
   });
   it("Mark's accepted optional Delay cost cannot be refused while retaining its reward", () => {
     const before = card4(); before.players[0]!.investigatorId = "mark_harrigan";
-    const markContent: GameContent = { ...content, investigators: { ...content.investigators, mark_harrigan: { ...content.investigators.trish_scarborough!, health: 8, sanity: 4 } } };
+    const markContent: GameContent = { ...content, investigators: { ...content.investigators, mark_harrigan: { ...content.investigators.fixture_investigator!, health: 8, sanity: 4 } } };
     const offered = accepted(resolveOtherWorldEncounter(before, "host", "gate_arkham", markContent, rng([6])));
     const result = accepted(executeCommand(offered.state, "host", { type: "RESOLVE_DECISION", decisionId: offered.state.pendingDecision!.id, selectedOptionIds: ["accept"] }, markContent, rng([])));
     expect(result.state.players[0]).toMatchObject({ delayed: true, clues: 2 }); expect(result.state.pendingDecision).toBeUndefined();

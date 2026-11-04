@@ -1,0 +1,18 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -1 +1,2 @@
++import { otherWorldTrishPresent, otherWorldTrishUnsupported } from "./other-world-trish.js";
+ import { otherWorldClueCost } from "./other-world-clue-cost.js";
+@@ -2819,3 +2820,3 @@
+         otherBonuses: [otherWorldGateBoxBonus(next, player, content), node.diceBonus === "held_clues" ? player.clues : 0, nonCombatEncounterAuraBonus(next, player, content), ...assetEffectsForPlayer(player, content).flatMap(effect => effect.type === "skill_bonus" && effect.skill === node.skill ? [effect.amount] : [])] }).dicePool;
+-      if (keyAcquireTrishUnsupported(next, player.id, dicePool, content)) return failure("ENCOUNTER_UNSUPPORTED", "Trish's applicable Clue reroll interaction is not executable yet.");
++      if (keyAcquireTrishUnsupported(next, player.id, dicePool, content) || pending.deck === "other_world" && otherWorldTrishUnsupported(next, player.id, dicePool)) return failure("ENCOUNTER_UNSUPPORTED", "Trish's applicable Clue reroll interaction is not executable yet.");
+       const dice = Array.from({ length: dicePool }, () => context.rollDie());
+@@ -3100,2 +3101,3 @@
+   if (player.investigatorId === "norman_withers" && !player.artifactIds?.includes(silverKeyId)) return failure("ENCOUNTER_UNSUPPORTED", "Norman Other World encounters without Silver Key are not executable yet.");
++  if (otherWorldTrishPresent(state, playerId)) return failure("ENCOUNTER_UNSUPPORTED", "Trish Other World Clue rerolls are not executable yet.");
+   if (monstersBlockEncounterSelection(state, player, content)) return failure("ENCOUNTER_UNSUPPORTED", "Monsters must be encountered before Other Worlds.");
+@@ -3903,2 +3905,3 @@
+   if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && state.players.some(player => player.id === state.pendingLocationEncounter?.playerId && player.investigatorId === "norman_withers" && !player.artifactIds?.includes(silverKeyId))) return failure("ENCOUNTER_UNSUPPORTED", "Norman Other World encounters without Silver Key are not executable yet.");
++  if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && state.activeTest?.continuation === "location_encounter" && otherWorldTrishUnsupported(state, state.activeTest.playerId, state.activeTest.dicePool)) return failure("ENCOUNTER_UNSUPPORTED", "Trish's applicable Clue reroll interaction is not executable yet.");
+   if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && !otherWorldBindingIsValid(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The bound Gate or Other World deck changed.");

@@ -32,6 +32,7 @@ describe("Glass of Mortlan complete Spell effects", () => {
     c.locationEncounters=[{id:"encounter_general_01",deck:"general",sections:{city:scope==="ambush"?{kind:"ambush",monsterId:"monster_deep_one",defeated:empty,notDefeated:empty}:test}}];
     if(scope==="board"){s.monsters=[{id:"target",monsterId:"monster_deep_one",locationId:"arkham",damage:0}];s.monsterLocationIds=["arkham"];}
     if(scope==="otherworld"){
+      s.players[0]!.investigatorId = "lily_chen";
       c.gates=[{id:"gate_arkham",locationId:"arkham",omenSymbol:"eclipse"}];s.activeGateIds=["gate_arkham"];s.discardedGateIds=[];s.privateState.deckOrderById.gates=[];
       c.otherWorldEncounterIds=["encounter_other_world_02"];c.otherWorldEncounters=[{id:"encounter_other_world_02",deck:"other_world",sections:{initial:test}}];
       s.privateState.deckOrderById["encounter:other_world"]=["encounter_other_world_02"];

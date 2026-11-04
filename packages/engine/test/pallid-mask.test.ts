@@ -18,7 +18,7 @@ const rules: GameContent = { ...spellContent, artifacts: baseGameArtifacts, asse
   clues: [{ id: "clue_arkham", locationId: "arkham" }],
 };
 function fixture(): GameState {
-  const s = spellState(); s.phase = "encounter"; s.players[0]!.artifactIds = [mask];
+  const s = spellState(); s.phase = "encounter"; s.players[0]!.investigatorId = "lily_chen"; s.players[0]!.artifactIds = [mask];
   s.privateState.deckOrderById.artifacts = baseGameArtifacts.filter(c => c.id !== mask).map(c => c.id);
   s.privateState.deckOrderById["encounter:general"] = ["encounter_general_01"];
   s.privateState.deckOrderById["encounter:research_azathoth"] = ["encounter_research_azathoth_01"];
@@ -107,7 +107,7 @@ it.each([false, true])("retains elected fight handoff (victory=%s)", victory => 
   expect(after.activePlayerId).toBe(victory ? "host" : "guest"); expect(after.monsters).toHaveLength(victory ? 0 : 1);
 });
 it.each(["descriptor", "physical", "gate"])("revalidates restored Other World %s before continuation", variant => {
-  const s = fixture(); s.players[0]!.clues = 1; s.boardClues = [];
+  const s = fixture(); s.players[0]!.investigatorId = "mark_harrigan"; s.players[0]!.clues = 1; s.boardClues = [];
   s.privateState.tokenPoolById["board_clue:marker"] = []; s.privateState.tokenPoolById["held_clues:host"] = ["clue_arkham"];
   const paused = JSON.parse(JSON.stringify(accept(start("other_world", s)))) as GameState;
   expect(paused.pendingDecision).toBeDefined(); let c = rules;
