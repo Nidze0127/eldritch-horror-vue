@@ -1,0 +1,15 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index 99c46a3..27029db 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3911,6 +3911,10 @@ function executeCommandImpl(
+   if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && state.players.some(player => player.id === state.pendingLocationEncounter?.playerId && player.investigatorId === "norman_withers" && !player.artifactIds?.includes(silverKeyId))) return failure("ENCOUNTER_UNSUPPORTED", "Norman Other World encounters without Silver Key are not executable yet.");
+   if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && state.activeTest?.continuation === "location_encounter" && otherWorldTrishUnsupported(state, state.activeTest.playerId, state.activeTest.dicePool)) return failure("ENCOUNTER_UNSUPPORTED", "Trish's applicable Clue reroll interaction is not executable yet.");
+   if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && !otherWorldBindingIsValid(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The bound Gate or Other World deck changed.");
++  if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && state.activeTest?.continuation === "location_encounter") {
++    const invalidClues = validateArtifactClues(state, content);
++    if (invalidClues) return invalidClues;
++  }
+   if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter) {
+     const invalidDynamic = validateEncounterDynamicInstructions(state, state.pendingLocationEncounter.queue, content);
+     if (invalidDynamic) return invalidDynamic;
