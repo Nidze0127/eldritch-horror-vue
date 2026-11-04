@@ -1,0 +1,34 @@
+diff --git a/apps/server/test/SilverKeyOtherWorld.test.ts b/apps/server/test/SilverKeyOtherWorld.test.ts
+index 734c8f1..65c13fc 100644
+--- a/apps/server/test/SilverKeyOtherWorld.test.ts
++++ b/apps/server/test/SilverKeyOtherWorld.test.ts
+@@ -691,6 +691,29 @@ export function registerSilverKeyOtherWorldRoomTests(
+       assert.ok(!foreign.some(d => d.id === command.decisionId));
+       for (const value of [f.room.state.toJSON(), f.guest.state.toJSON(), ...foreign]) assert.doesNotMatch(JSON.stringify(value), /silverKeyEncounter|tokenPoolById/);
+     });
++    it("rejects an impossible restored Gate zone before a non-Key post-closure choice", async () => {
++      const f = await fixture("encounter_other_world_01");
++      const initial = f.internal.toEngineState();
++      initial.players[0]!.artifactIds = [];
++      initial.privateState.deckOrderById.artifacts!.push("artifact_the_silver_key");
++      f.internal.applyEngineState(initial);
++      f.internal.createEngineContext = () => createDeterministicEngineContext({ dice: Array(20).fill(6), ids: Array.from({ length: 30 }, (_, i) => `gate-zone-${i}`), tokenIndexes: Array(20).fill(0), shuffleIndexes: Array(19).fill(0) });
++      const foreign: PendingDecision[] = [];
++      f.guest.onMessage(pendingDecisionMessageType, d => foreign.push(d));
++      await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
++      const restored = JSON.parse(JSON.stringify(f.internal.toEngineState())) as GameState;
++      assert.equal(restored.pendingLocationEncounter?.gateClosed, true);
++      const otherGate = restored.privateState.deckOrderById.gates!.shift()!;
++      assert.ok(otherGate);
++      restored.discardedGateIds = [otherGate];
++      restored.privateState.deckOrderById.gates!.push(f.gateId);
++      const before = f.internal.toEngineState();
++      const decisionId = before.pendingDecision!.id;
++      assert.throws(() => f.internal.applyEngineState(restored), /Other World restoration rejected/);
++      assert.deepEqual(f.internal.toEngineState(), before);
++      assert.ok(!foreign.some(d => d.id === decisionId));
++      assert.doesNotMatch(JSON.stringify(f.guest.state.toJSON()), /tokenPoolById|pendingLocationEncounter/);
++    });
+     it("restores Great Hall random Spell choice after Gate closure and owner reconnect", async () => {
+       const f = await fixture("encounter_other_world_01");
+       f.internal.createEngineContext = () => createDeterministicEngineContext({ dice: Array(20).fill(6), ids: Array.from({ length: 30 }, (_, i) => `world01-${f.room.state.stateVersion}-${i}`), tokenIndexes: Array(20).fill(0), shuffleIndexes: Array(19).fill(0) });

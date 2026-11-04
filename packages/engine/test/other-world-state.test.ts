@@ -96,6 +96,18 @@ describe("Other World state integrity", () => {
     before.discardedGateIds = []; before.privateState.deckOrderById.gates = ["gate_london", "gate_arkham"];
     expect(validate(before)).toBeUndefined();
   });
+  it("rejects a closed Gate moved into supply while another Gate remains discarded", () => {
+    const before = pending();
+    before.pendingLocationEncounter!.gateClosed = true;
+    before.activeGateIds = [];
+    before.discardedGateIds = ["gate_london"];
+    before.privateState.deckOrderById.gates = ["gate_arkham"];
+    const saved = structuredClone(before);
+    expect(validate(before)).toBeTypeOf("string");
+    expect(executeCommand(before, "host", { type: "RESOLVE_DECISION", decisionId: "missing", selectedOptionIds: [] }, content, createDeterministicEngineContext({})))
+      .toMatchObject({ ok: false, error: { code: "ENCOUNTER_CONTENT_MISSING" } });
+    expect(before).toEqual(saved);
+  });
   it("rejects malformed draw inventory before effects or deterministic input", () => {
     const before = state(); before.privateState.deckOrderById["encounter:other_world"] = [card, card];
     const saved = structuredClone(before), context = createDeterministicEngineContext({ dice: [6] });

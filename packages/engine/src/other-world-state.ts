@@ -43,7 +43,7 @@ export function validateOtherWorldState(state: GameState, content: GameContent):
     || !gateCatalog.length) return "Other World Gate inventory is invalid.";
   const physicalGates = [...active, ...discard, ...supply];
   if (!uniqueIds(physicalGates) || physicalGates.length !== gateCatalog.length || physicalGates.some(id => !gateCatalog.includes(id))
-    || (pending.gateClosed === true ? active.includes(gate.id) : !active.includes(gate.id))) {
+    || (pending.gateClosed === true ? active.includes(gate.id) || discard.length > 0 && !discard.includes(gate.id) : !active.includes(gate.id))) {
     return "Other World bound Gate must remain in its physical zone.";
   }
   return undefined;

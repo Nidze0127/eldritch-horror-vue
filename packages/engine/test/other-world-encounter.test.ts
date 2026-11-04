@@ -1793,6 +1793,20 @@ describe("Gate-bound Other World card 2", () => {
     expect(result.events.filter(event => event.type === "GATE_CLOSED")).toHaveLength(0);
     expect(result.state.stateVersion).toBe(5);
   });
+  it("rejects a restored post-closure test with the Gate moved into supply while discard is nonempty", () => {
+    const initial = accepted(resolveOtherWorldEncounter(state(1), "host", "gate_arkham", content, rng([6])));
+    const follow = accepted(keep(initial.state, [6]));
+    const restored = JSON.parse(JSON.stringify(follow.state)) as GameState;
+    restored.discardedGateIds = ["gate_london"];
+    restored.privateState.deckOrderById.gates = ["gate_arkham"];
+    const saved = structuredClone(restored);
+    let rolls = 0;
+    const context = { ...rng([]), rollDie: () => { rolls++; return 6; } };
+    const result = executeCommand(restored, "host", { type: "RESOLVE_DECISION", decisionId: restored.pendingDecision!.id, selectedOptionIds: [] }, content, context);
+    expect(result).toMatchObject({ ok: false, error: { code: "ENCOUNTER_CONTENT_MISSING" } });
+    expect(restored).toEqual(saved); expect(rolls).toBe(0);
+    expect(keep(follow.state).ok).toBe(true);
+  });
   it("uses a conserved physical Clue to reroll Initial before closing", () => {
     const initial = accepted(resolveOtherWorldEncounter(state(1), "host", "gate_arkham", content, rng([1])));
     const result = accepted(executeCommand(initial.state, "host", { type: "RESOLVE_DECISION", decisionId: initial.state.pendingDecision!.id, selectedOptionIds: ["die-0"] }, content, rng([6, 1])));
