@@ -119,7 +119,7 @@ it.each(["cost", "statue", "decline"])("handles physical Clue and %s choice", ch
   expect(done.otherWorldDiscardIds).toEqual([card]);
 });
 
-it.each(["peer-trish", "owner-glass", "owner-box", "peer-glass"])("rejects %s before rolling", variant => {
+it.each(["owner-glass", "owner-box", "peer-glass"])("rejects %s before rolling", variant => {
   const { state, content } = setup();
   const peer = state.players[1]!;
   if (variant.startsWith("peer")) { peer.locationId = state.players[0]!.locationId; peer.artifactIds = []; peer.investigatorId = variant === "peer-trish" ? "trish_scarborough" : "mark_harrigan"; }
