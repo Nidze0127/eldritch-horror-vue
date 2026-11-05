@@ -1,0 +1,10 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3088,3 +3088,6 @@
+   const cards = content.otherWorldEncounters?.filter(card => card.id === cardId) ?? [];
+-  const expected = cardId === "encounter_other_world_02" ? statueWorld02 : cardId === "encounter_other_world_03" ? statueWorld03 : undefined;
++  const expected = cardId === "encounter_other_world_02" ? statueWorld02 : cardId === "encounter_other_world_03" ? statueWorld03 : cardId === "encounter_other_world_14" ? statueWorld14 : undefined;
++  if (cardId === "encounter_other_world_14" && (player.investigatorId === "norman_withers" || state.players.some(candidate =>
++    candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated &&
++    (candidate.investigatorId === "trish_scarborough" || candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId))))) return false;
+   return holder.id === player.id && hasUniqueSword(state, holder, content)
