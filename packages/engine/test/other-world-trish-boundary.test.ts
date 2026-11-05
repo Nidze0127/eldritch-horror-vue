@@ -85,7 +85,7 @@ it.each(["self", "away", "defeated"])("handles %s Trish at the draw boundary", v
     if (variant === "defeated") state.players[1]!.defeated = true;
   }
   const result = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => 1 });
-  expect(result.ok).toBe(variant !== "self");
+  expect(result.ok).toBe(true);
 });
 
 it("fails closed on a restored optional decision that reaches a Trish test", () => {

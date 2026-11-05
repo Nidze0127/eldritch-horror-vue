@@ -1,0 +1,46 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -0,0 +1 @@
++import { sealTrishWorldResult, trishWorldCheckpointValid } from "./trish-world-checkpoint.js";
+@@ -63,0 +65 @@
++export { trishWorldCheckpointValid } from "./trish-world-checkpoint.js";
+@@ -212,0 +215 @@
++  trishWorldEncounter?: string;
+@@ -274 +277 @@
+-  pendingLocationEncounter?: { trishPeer?: { version: 1; peerId: string; requested?: string; approved?: string }; silverKeyCheckpointRequired?: true; ambushCombat?: { schemaVersion: 1; monsterId: string; profile: string; source: string; stage: "will" | "horror" | "before_strength" | "strength" | "result"; binding?: string }; playerId: string; cardId: string; deck: EncounterDeckId; queue: LocationEncounterInstruction[]; dice: number[]; successes: number; gateId?: string; gateLocationId?: LocationId; gateClosed?: boolean; gateBoxBinding?: string; researchMarkerBinding?: { markerId: string; clueId: string }; cardRemovedFromDeck?: true };
++  pendingLocationEncounter?: { trishWorldCheckpointRequired?: true; trishPeer?: { version: 1; peerId: string; requested?: string; approved?: string }; silverKeyCheckpointRequired?: true; ambushCombat?: { schemaVersion: 1; monsterId: string; profile: string; source: string; stage: "will" | "horror" | "before_strength" | "strength" | "result"; binding?: string }; playerId: string; cardId: string; deck: EncounterDeckId; queue: LocationEncounterInstruction[]; dice: number[]; successes: number; gateId?: string; gateLocationId?: LocationId; gateClosed?: boolean; gateBoxBinding?: string; researchMarkerBinding?: { markerId: string; clueId: string }; cardRemovedFromDeck?: true };
+@@ -2827 +2830 @@
+-      if ((pending.deck !== "other_world" || !keyWorldTrishSupported(next, player.id)) && keyAcquireTrishUnsupported(next, player.id, dicePool, content) || pending.deck === "other_world" && !keyWorldTrishSupported(next, player.id) && otherWorldTrishUnsupported(next, player.id, dicePool)) return failure("ENCOUNTER_UNSUPPORTED", "Trish's applicable Clue reroll interaction is not executable yet.");
++      if ((pending.deck !== "other_world" || !keyWorldTrishSupported(next, player.id)) && keyAcquireTrishUnsupported(next, player.id, dicePool, content) || pending.deck === "other_world" && !keyWorldTrishSupported(next, player.id) && !pending.trishWorldCheckpointRequired && otherWorldTrishUnsupported(next, player.id, dicePool)) return failure("ENCOUNTER_UNSUPPORTED", "Trish's applicable Clue reroll interaction is not executable yet.");
+@@ -3114 +3117 @@
+-  return withOtherWorldRandomTransaction(context, () => sealKeyEncounterResult(sealGateBoxResult(sealAmbushResult(resolveOtherWorldEncounterImpl(state, playerId, gateId, content, context), content), content), content));
++  return withOtherWorldRandomTransaction(context, () => sealTrishWorldResult(sealKeyEncounterResult(sealGateBoxResult(sealAmbushResult(resolveOtherWorldEncounterImpl(state, playerId, gateId, content, context), content), content), content), content));
+@@ -3125 +3128 @@
+-  if (otherWorldTrishPresent(state, playerId) && !keyWorldTrishSupported(state, playerId)) return failure("ENCOUNTER_UNSUPPORTED", "Trish Other World Clue rerolls are not executable yet.");
++  if (otherWorldTrishPresent(state, playerId) && !keyWorldTrishSupported(state, playerId) && !selfTrishWorldSupported(state, playerId, content)) return failure("ENCOUNTER_UNSUPPORTED", "Trish Other World Clue rerolls are not executable yet.");
+@@ -3137 +3140 @@
+-  next.pendingLocationEncounter = { playerId, cardId, deck: "other_world", gateId, gateLocationId: player.locationId!, gateClosed: false, queue: [instruction], dice: [], successes: 0, ...(peerTrish ? { trishPeer: { version: 1, peerId: peerTrish.id } } : {}) };
++  next.pendingLocationEncounter = { ...(selfTrishWorldSupported(state, playerId, content) && !keyWorldTrishSupported(state, playerId) ? { trishWorldCheckpointRequired: true as const } : {}), playerId, cardId, deck: "other_world", gateId, gateLocationId: player.locationId!, gateClosed: false, queue: [instruction], dice: [], successes: 0, ...(peerTrish ? { trishPeer: { version: 1, peerId: peerTrish.id } } : {}) };
+@@ -3405,0 +3409,6 @@
++function selfTrishWorldSupported(state: GameState, playerId: string, content: GameContent): boolean {
++  const player = state.players.find(candidate => candidate.id === playerId);
++  return !!player && player.investigatorId === "trish_scarborough" && !otherWorldPeerTrishPresent(state, playerId)
++    && artifactCluesAreValid(state, content);
++}
++
+@@ -3432 +3441 @@
+-    && keyWorldTrishSupported(state, player.id) && otherWorldTrishPresent(state, player.id)) {
++    && (keyWorldTrishSupported(state, player.id) || state.pendingLocationEncounter.trishWorldCheckpointRequired === true) && otherWorldTrishPresent(state, player.id)) {
+@@ -3770,0 +3780 @@
++  if (!trishWorldCheckpointValid(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The original Trish encounter source changed.");
+@@ -3783 +3793 @@
+-  const transition = () => sealKeyEncounterResult(sealKeyConditionResult(sealKeyPatrollingResult(sealKeyArrestsResult(sealKeyInformationResult(sealKeyRestResult(sealKeyTomeResult(sealKeySpellResult(sealKeyAcquireResult(sealGlassResult(sealGateBoxResult(sealAmbushResult(executeCommandUnsealed(state, actorPlayerId, command, content, context), content), content), content), content), content), content), content), content), content), content), content), content);
++  const transition = () => sealTrishWorldResult(sealKeyEncounterResult(sealKeyConditionResult(sealKeyPatrollingResult(sealKeyArrestsResult(sealKeyInformationResult(sealKeyRestResult(sealKeyTomeResult(sealKeySpellResult(sealKeyAcquireResult(sealGlassResult(sealGateBoxResult(sealAmbushResult(executeCommandUnsealed(state, actorPlayerId, command, content, context), content), content), content), content), content), content), content), content), content), content), content), content), content);
+@@ -3970 +3980 @@
+-  if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && state.activeTest?.continuation === "location_encounter" && !keyWorldTrishSupported(state, state.activeTest.playerId) && otherWorldTrishUnsupported(state, state.activeTest.playerId, state.activeTest.dicePool)) return failure("ENCOUNTER_UNSUPPORTED", "Trish's applicable Clue reroll interaction is not executable yet.");
++  if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && state.activeTest?.continuation === "location_encounter" && !keyWorldTrishSupported(state, state.activeTest.playerId) && !state.pendingLocationEncounter.trishWorldCheckpointRequired && otherWorldTrishUnsupported(state, state.activeTest.playerId, state.activeTest.dicePool)) return failure("ENCOUNTER_UNSUPPORTED", "Trish's applicable Clue reroll interaction is not executable yet.");
+@@ -4044,0 +4055 @@
++      ...(state.privateState.trishWorldEncounter ? { trishWorldEncounter: state.privateState.trishWorldEncounter } : {}),
+@@ -4915 +4926 @@
+-        if (trishPair && (!keyWorldTrishSupported(next, actorPlayerId) || next.pendingLocationEncounter?.deck !== "other_world"
++        if (trishPair && (!keyWorldTrishSupported(next, actorPlayerId) && !next.pendingLocationEncounter?.trishWorldCheckpointRequired || next.pendingLocationEncounter?.deck !== "other_world"
