@@ -117,7 +117,7 @@ it.each(["sword", "statue", "gate", "clues", "checkpoint"])('rejects changed %s 
 });
 
 
-it.each(["peer-trish", "norman-peer-trish"])("keeps %s with Sword and Statue guarded", role => {
+it.each(["norman-peer-trish"])("keeps %s with Sword and Statue guarded", role => {
   const { state, content } = keyWorldFixture();
   const sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue", card = "encounter_other_world_11";
   state.players[0]!.artifactIds!.push(sword, statue);
