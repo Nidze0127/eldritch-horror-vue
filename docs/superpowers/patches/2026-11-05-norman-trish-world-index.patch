@@ -1,0 +1,31 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index cfb2fe5..0aae759 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3397 +3397 @@ function otherWorldPeerTrishPresent(state: GameState, playerId: string): boolean
+-/** This continuation is checkpointed only for a non-Norman Key holder. */
++/** This continuation is checkpointed for the Key holder. */
+@@ -3400 +3400 @@ function keyWorldTrishSupported(state: GameState, playerId: string): boolean {
+-  return !!player && player.investigatorId !== "norman_withers" && !!player.artifactIds?.includes(silverKeyId);
++  return !!player && !!player.artifactIds?.includes(silverKeyId);
+@@ -3430,0 +3431,4 @@ function createTestRerollDecision(state: GameState, test: ActiveTest, content: G
++      if (canUseNormanTestReroll({ ...state, activeTest: test }, player.id)) {
++        const id = `trish-norman:${first}:${second}`;
++        optionIds.push(id); optionLabels[id] = `Spend 1 Sanity (Norman, Trish): reroll die ${first + 1} first and die ${second + 1} with permission`;
++      }
+@@ -4256 +4260 @@ function executeCommandImpl(
+-      peer.approved = selections[0] === "allow" ? requested : `${payment === "trish-key" ? "silver-key-discount:" : "die-"}${first}`;
++      peer.approved = selections[0] === "allow" ? requested : `${payment === "trish-key" ? "silver-key-discount:" : payment === "trish-norman" ? "norman-sanity:" : "die-"}${first}`;
+@@ -4869 +4873 @@ function executeCommandImpl(
+-      if (peer && choice && (choice.startsWith("trish-clue:") || choice.startsWith("trish-key:")) && peer.approved !== choice) {
++      if (peer && choice && (choice.startsWith("trish-clue:") || choice.startsWith("trish-key:") || choice.startsWith("trish-norman:")) && peer.approved !== choice) {
+@@ -4874 +4878 @@ function executeCommandImpl(
+-        const payment = choice.startsWith("trish-key:") ? "Silver Key discount" : "1 Clue";
++        const payment = choice.startsWith("trish-key:") ? "Silver Key discount" : choice.startsWith("trish-norman:") ? "1 Sanity" : "1 Clue";
+@@ -4900 +4904,2 @@ function executeCommandImpl(
+-        const trishPair = trishClue || trishKey ? selectedDie.split(":").slice(1).map(Number) : undefined;
++        const trishNorman = selectedDie.startsWith("trish-norman:");
++        const trishPair = trishClue || trishKey || trishNorman ? selectedDie.split(":").slice(1).map(Number) : undefined;
+@@ -4918 +4923 @@ function executeCommandImpl(
+-        } else if (normanPayment) {
++        } else if (normanPayment || trishNorman) {

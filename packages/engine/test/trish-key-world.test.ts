@@ -110,16 +110,3 @@ it("rejects replay and overlapping physical Clues before spending or rolling", (
   expect(invalid).toEqual(before);
   expect(rolls).toBe(0);
 });
-
-it("keeps Norman with Key and Trish guarded before drawing or rolling", () => {
-  const { state, content } = keyWorldFixture();
-  state.players[0]!.investigatorId = "norman_withers";
-  state.players[1]!.investigatorId = "trish_scarborough";
-  state.players[1]!.locationId = state.players[0]!.locationId;
-  const before = structuredClone(state);
-  let rolls = 0;
-  const result = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } });
-  expect(result).toMatchObject({ ok: false, error: { code: "ENCOUNTER_UNSUPPORTED" } });
-  expect(state).toEqual(before);
-  expect(rolls).toBe(0);
-});
