@@ -1,0 +1,9 @@
+# Self Trish, Sword, Statue and Silver Key in City 14
+
+The exact City 14 tree now admits Trish as the Key/Sword/Statue holder. Trish may spend a Clue to reroll two dice during the test; after a failed Strength test, Statue can separately prevent the Sanity portion of the simultaneous loss. Silver Key's round discount is shared between eligible Clue payments. The Sword grants no bonus outside combat. The existing physical artifact, Clue, Gate and encounter checkpoint validations remain required. A peer Trish with the holder's Statue remains guarded.
+
+The printed interaction follows the FFG Reference Guide's Trish ability (p. 13) and the existing verified City 14, Sword and Statue card transcriptions; the combination is an inference from those rules. Complete removal of all checkpoint provenance remains a known limitation documented in `silver-key-checkpoint-evidence.md`.
+
+This iteration depends on the pre-existing dirty engine and room-test foundations. Its exact already-applied deltas are `docs/superpowers/patches/2026-11-05-self-trish-statue-city14-{index,room}.patch`; never apply them again to this workspace. Verification covers the combined working tree, not the scoped commit in isolation. The room fixture substitutes Trish's investigator ID rather than executing full investigator setup.
+
+RED: 10 new engine cases rejected with `ENCOUNTER_UNSUPPORTED`. GREEN: 12 cases cover prevention, physical and discounted Clues, Trish reroll, refusal, replay, JSON restoration, Gate outcomes and source/checkpoint tampering. Independent review found no blocking defect; its two requested interaction and peer-boundary cases were added. Real two-client reconnect verifies owner-only reaction and hidden information. Sequential checks: lint 5/5, typecheck 5/5, test 8/8 (server 495), build 5/5; Other World room 62/62; Playwright default 7/7, Norman 4/4, Spell 2/2.

@@ -53,14 +53,3 @@ it("keeps the free Key reroll separate from Trish's discounted two dice", () => 
   expect(two.players[0]!.clues).toBe(0);
   expect(two.activeGateIds).toEqual([]);
 });
-
-it("rejects self Trish with Statue before drawing", () => {
-  const { state, content } = keyWorldFixture();
-  state.players[0]!.investigatorId = "trish_scarborough";
-  state.players[0]!.artifactIds!.push("artifact_sword_of_saint_jerome", "artifact_grotesque_statue");
-  state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => !state.players[0]!.artifactIds!.includes(id));
-  state.privateState.deckOrderById["encounter:other_world"] = ["encounter_other_world_14", ...content.otherWorldEncounterIds!.filter(id => id !== "encounter_other_world_14")];
-  const before = structuredClone(state); let rolls = 0;
-  expect(resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } }).ok).toBe(false);
-  expect(state).toEqual(before); expect(rolls).toBe(0);
-});
