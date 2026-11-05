@@ -1,0 +1,45 @@
+import { expect, it } from "vitest";
+import { executeCommand, resolveOtherWorldEncounter } from "../src/index.js";
+import { keyWorldFixture } from "./silver-key-world-fixture.js";
+import { spellContext } from "./spell-fixtures.js";
+it("requires peer Trish consent while the Key owner also holds Statue", () => {
+  const { state, content } = keyWorldFixture();
+  const sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_14";
+  state.players[0]!.artifactIds!.push(sword, "artifact_grotesque_statue");
+  state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword && id !== "artifact_grotesque_statue");
+  state.privateState.deckOrderById["encounter:other_world"] = [card, ...content.otherWorldEncounterIds!.filter(id => id !== card)];
+  state.players[1]!.investigatorId = "trish_scarborough";
+  state.players[1]!.locationId = state.players[0]!.locationId;
+  const ctx = { ...spellContext, rollDie: () => 1 };
+  const choice = resolveOtherWorldEncounter(state, "host", "gate", content, ctx);
+  if (!choice.ok) throw new Error(choice.error.code);
+  const test = executeCommand(choice.state, "host", { type: "RESOLVE_DECISION", decisionId: choice.state.pendingDecision!.id, selectedOptionIds: ["skip"] }, content, ctx);
+  if (!test.ok) throw new Error(test.error.code);
+  const request = executeCommand(test.state, "host", { type: "RESOLVE_DECISION", decisionId: test.state.pendingDecision!.id, selectedOptionIds: ["trish-key:0:1"] }, content, ctx);
+  if (!request.ok) throw new Error(request.error.code);
+  expect(request.state.pendingDecision!.playerId).toBe("guest");
+  expect(executeCommand(request.state, "host", { type: "RESOLVE_DECISION", decisionId: request.state.pendingDecision!.id, selectedOptionIds: ["allow"] }, content, ctx)).toMatchObject({ ok: false, error: { code: "NOT_DECISION_OWNER" } });
+});
+
+it("keeps Statue payment available after peer Trish approves spending a physical Clue on two failed dice", () => {
+ const { state, content } = keyWorldFixture();
+ const sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue", card = "encounter_other_world_14";
+ state.players[0]!.artifactIds!.push(sword, statue); state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId;
+ state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword && id !== statue);
+ state.privateState.deckOrderById["encounter:other_world"] = [card, ...content.otherWorldEncounterIds!.filter(id => id !== card)];
+ content.clues = [{ id: "clue-0", locationId: "arkham" }]; state.players[0]!.clues = 1; state.privateState.tokenPoolById["held_clues:host"] = ["clue-0"];
+ const ctx = { ...spellContext, rollDie: () => 1 };
+ const good = (r: ReturnType<typeof executeCommand>) => { if (!r.ok) throw new Error(r.error.code); return r.state; };
+ const run = (s: typeof state, selectedOptionIds: string[]) => executeCommand(JSON.parse(JSON.stringify(s)), "host", { type: "RESOLVE_DECISION", decisionId: s.pendingDecision!.id, selectedOptionIds }, content, ctx);
+ const test = good(run(good(resolveOtherWorldEncounter(state, "host", "gate", content, ctx)), ["skip"]));
+ expect(test.pendingDecision!.optionIds).toContain("trish-clue:0:1");
+ const consent = good(run(test, ["trish-clue:0:1"]));
+ const approval = good(executeCommand(JSON.parse(JSON.stringify(consent)), "guest", { type: "RESOLVE_DECISION", decisionId: consent.pendingDecision!.id, selectedOptionIds: ["allow"] }, content, ctx));
+ const rerolled = good(run(approval, ["trish-clue:0:1"]));
+ expect(rerolled.privateState.tokenPoolById.clue_discard).toContain("clue-0");
+ const reaction = good(run(rerolled, []));
+ expect(reaction.pendingDecision!.optionIds).toContain(`${statue}:silver-key`);
+ const done = good(run(reaction, [`${statue}:silver-key`]));
+ expect(done.players[0]!.sanity).toBe(state.players[0]!.sanity);
+ expect(done.activeGateIds).toEqual(["gate"]);
+});

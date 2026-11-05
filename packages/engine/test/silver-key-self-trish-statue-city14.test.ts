@@ -115,15 +115,3 @@ it("keeps Statue payment available after Trish spends a physical Clue on two fai
  expect(done.players[0]!.sanity).toBe(state.players[0]!.sanity);
  expect(done.activeGateIds).toEqual(["gate"]);
 });
-
-it("continues to reject a peer Trish with the holder's Statue", () => {
- const { state, content } = keyWorldFixture();
- const sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue", card = "encounter_other_world_14";
- state.players[0]!.artifactIds!.push(sword, statue);
- state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId;
- state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword && id !== statue);
- state.privateState.deckOrderById["encounter:other_world"] = [card, ...content.otherWorldEncounterIds!.filter(id => id !== card)];
- const before = structuredClone(state); let rolls = 0;
- expect(resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } }).ok).toBe(false);
- expect(state).toEqual(before); expect(rolls).toBe(0);
-});
