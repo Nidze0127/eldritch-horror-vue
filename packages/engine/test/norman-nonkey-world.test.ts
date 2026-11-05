@@ -56,7 +56,7 @@ it("keeps unsupported Norman cards and peer Trish closed before drawing", () => 
     content.investigators = { ...content.investigators, norman_withers: content.investigators.mark_harrigan! };
     state.players[0]!.artifactIds = [];
     state.privateState.deckOrderById.artifacts!.push("artifact_the_silver_key"); delete state.privateState.silverKey;
-    if (variant === "card") state.privateState.deckOrderById["encounter:other_world"] = ["encounter_other_world_14", ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== "encounter_other_world_14")];
+    if (variant === "card") state.privateState.deckOrderById["encounter:other_world"] = ["encounter_other_world_13", ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== "encounter_other_world_13")];
     else { state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
     const before = structuredClone(state); let rolls = 0;
     expect(resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } })).toMatchObject({ ok: false, error: { code: "ENCOUNTER_UNSUPPORTED" } });

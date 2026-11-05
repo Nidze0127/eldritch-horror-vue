@@ -1,0 +1,18 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -2781 +2781 @@
+-      if (nominalClues && player.artifactIds?.includes(silverKeyId)) {
++      if (nominalClues && (player.artifactIds?.includes(silverKeyId) || pending.trishWorldCheckpointRequired && player.investigatorId === "norman_withers")) {
+@@ -3128 +3128,5 @@
+-  if (player.investigatorId === "norman_withers" && !player.artifactIds?.includes(silverKeyId) && (otherWorldTrishPresent(state, playerId) || state.privateState.deckOrderById["encounter:other_world"]?.[0] !== "encounter_other_world_02" || !exactEncounterTree(content.otherWorldEncounters?.find(card => card.id === "encounter_other_world_02")?.sections.initial, statueWorld02))) return failure("ENCOUNTER_UNSUPPORTED", "This Norman Other World interaction is not executable yet.");
++  if (player.investigatorId === "norman_withers" && !player.artifactIds?.includes(silverKeyId)) {
++    const cardId = state.privateState.deckOrderById["encounter:other_world"]?.[0];
++    const expected = cardId === "encounter_other_world_02" ? statueWorld02 : cardId === "encounter_other_world_14" ? statueWorld14 : undefined;
++    if (otherWorldTrishPresent(state, playerId) || !expected || !exactEncounterTree(content.otherWorldEncounters?.find(card => card.id === cardId)?.sections.initial, expected)) return failure("ENCOUNTER_UNSUPPORTED", "This Norman Other World interaction is not executable yet.");
++  }
+@@ -3984 +3988 @@
+-  if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && state.players.some(player => player.id === state.pendingLocationEncounter?.playerId && player.investigatorId === "norman_withers" && !player.artifactIds?.includes(silverKeyId)) && (!state.pendingLocationEncounter.trishWorldCheckpointRequired || state.pendingLocationEncounter.cardId !== "encounter_other_world_02" || otherWorldTrishPresent(state, state.pendingLocationEncounter.playerId))) return failure("ENCOUNTER_UNSUPPORTED", "This Norman Other World continuation is not executable yet.");
++  if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && state.players.some(player => player.id === state.pendingLocationEncounter?.playerId && player.investigatorId === "norman_withers" && !player.artifactIds?.includes(silverKeyId)) && (!state.pendingLocationEncounter.trishWorldCheckpointRequired || !["encounter_other_world_02", "encounter_other_world_14"].includes(state.pendingLocationEncounter.cardId) || otherWorldTrishPresent(state, state.pendingLocationEncounter.playerId))) return failure("ENCOUNTER_UNSUPPORTED", "This Norman Other World continuation is not executable yet.");
+@@ -4775 +4779 @@
+-        if (nominalClues && actor.artifactIds?.includes(silverKeyId) && ["accept", "accept-norman", "accept-silver-key", "accept-silver-key-norman"].includes(selected)) {
++        if (nominalClues && (actor.artifactIds?.includes(silverKeyId) || pending.trishWorldCheckpointRequired && actor.investigatorId === "norman_withers") && ["accept", "accept-norman", "accept-silver-key", "accept-silver-key-norman"].includes(selected)) {

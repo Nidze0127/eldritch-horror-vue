@@ -9,7 +9,7 @@ it("rejects an Other World encounter before drawing when Norman's unimplemented 
   content.investigators = { ...content.investigators, norman_withers: content.investigators.mark_harrigan! };
   state.players[0]!.artifactIds = [];
   state.privateState.deckOrderById.artifacts!.push("artifact_the_silver_key");
-  const id = "encounter_other_world_14";
+  const id = "encounter_other_world_13";
   state.privateState.deckOrderById["encounter:other_world"] = [id, ...state.privateState.deckOrderById["encounter:other_world"]!.filter(c => c !== id)];
   const before = structuredClone(state);
   const result = resolveOtherWorldEncounter(state, "host", "gate", content, spellContext);

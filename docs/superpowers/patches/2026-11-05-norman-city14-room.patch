@@ -1,0 +1,36 @@
+--- a/apps/server/test/SilverKeyOtherWorld.test.ts
++++ b/apps/server/test/SilverKeyOtherWorld.test.ts
+@@ -398 +398 @@
+-    it("rejects Norman without the Key before drawing an Other World card", async () => {
++    it("resumes Norman's City payment privately after reconnect", async () => {
+@@ -399,0 +400,30 @@
++      const state = f.internal.toEngineState();
++      state.players[0]!.artifactIds = [];
++      state.privateState.deckOrderById.artifacts!.push("artifact_the_silver_key");
++      f.internal.applyEngineState(state);
++      const foreign: PendingDecision[] = [];
++      f.guest.onMessage(pendingDecisionMessageType, d => foreign.push(d));
++      await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
++      const pending = f.internal.toEngineState().pendingDecision!;
++      assert.ok(pending.optionIds.includes("accept-norman"));
++      await f.send(f.guest, { type: "RESOLVE_DECISION", decisionId: pending.id, selectedOptionIds: ["accept-norman"] });
++      assert.equal(f.internal.toEngineState().pendingDecision!.id, pending.id);
++      const token = f.host.reconnectionToken;
++      f.host.reconnection.enabled = false; f.host.connection.close();
++      await eventually(() => f.room.clients.length === 1);
++      const restored = await f.server.sdk.reconnect(token), resumed: PendingDecision[] = [];
++      restored.onMessage(pendingDecisionMessageType, d => resumed.push(d));
++      restored.send("request-seat-token");
++      await eventually(() => resumed.some(d => d.id === pending.id));
++      const sanity = f.internal.toEngineState().players[0]!.sanity!;
++      f.internal.createEngineContext = () => createDeterministicEngineContext({ dice: Array(20).fill(6), ids: Array.from({ length: 30 }, (_, i) => `city14-${i}`), tokenIndexes: Array(20).fill(0), shuffleIndexes: Array(19).fill(0) });
++      await f.send(restored, { type: "RESOLVE_DECISION", decisionId: pending.id, selectedOptionIds: ["accept-norman"] });
++      const result = f.internal.toEngineState();
++      assert.equal(result.players[0]!.sanity, sanity - 1);
++      assert.ok(!result.activeGateIds!.includes(f.gateId));
++      assert.equal(result.pendingLocationEncounter, undefined);
++      assert.equal(foreign.length, 0);
++      assert.doesNotMatch(JSON.stringify(f.guest.state.toJSON()), /trishWorldEncounter|accept-norman|tokenPoolById/);
++    });
++    it("rejects Norman without the Key before drawing an unsupported Other World card", async () => {
++      const f = await fixture("encounter_other_world_13", true);

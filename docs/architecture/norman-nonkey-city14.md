@@ -1,0 +1,5 @@
+# Norman without Silver Key: City of the Great Race 14
+
+Norman may pay the printed one-Clue optional cost with one Sanity once per round in the exact City of the Great Race 14 tree, or pay a conserved physical Clue or decline. After physical payment or decline, the same substitution remains available for a test reroll. The existing non-Key private checkpoint binds the encounter, Gate, content, Clues and usage; peer Trish and other unsupported cards remain guarded. This is a consistency boundary, not authentication of a snapshot whose entire provenance was removed. The printed card is `apps/web/public/cards/encounters/other_world/14.webp`; the [FFG Reference Guide](https://www.fantasyflightgames.com/ffg_content/eldritch-horror/EH01%20Reference%20Guide.pdf) explains Norman's substitution on page 13.
+
+The index and room test depend on previously dirty foundations. Exact deltas are saved as already-applied `docs/superpowers/patches/2026-11-05-norman-city14-{index,room}.patch`; never reapply them. Checks cover the combined working tree, not a standalone checkout.
