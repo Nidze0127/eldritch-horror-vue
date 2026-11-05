@@ -1,0 +1,15 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3081,0 +3082,9 @@
++/** Sword has no effect in the verified, combat-free Future encounter. */
++function swordFutureIsValid(state: GameState, holder: EnginePlayer, player: EnginePlayer, content: GameContent): boolean {
++  const cardId = state.pendingLocationEncounter?.cardId ?? state.privateState.deckOrderById["encounter:other_world"]?.[0];
++  const cards = content.otherWorldEncounters?.filter(card => card.id === cardId) ?? [];
++  return holder.id === player.id && hasUniqueSword(state, holder, content)
++    && !!holder.artifactIds?.includes(silverKeyId) && !!silverKeyStateBinding(state, content)
++    && cardId === "encounter_other_world_02" && cards.length === 1
++    && exactEncounterTree(cards[0]?.sections.initial, statueWorld02);
++}
+@@ -3085 +3094 @@
+-    (holder.artifactIds?.some(id => id === silverKeyId ? !silverKeyStateBinding(state, content) : id === glassId ? !hasUniqueGlass(state, holder, content) : id === gateBoxId ? !hasUniqueGateBox(state, holder, content) : id === statueId && holder.id === player.id ? terminalKeyPayment ? !uniqueStatue(state, holder, content) : !statueWorldIsValid(state, holder, content) : id !== pallidMaskId || !hasUniquePallidMask(state, holder, content)) || holder.assetIds.some(id => content.assets.find(card => card.id === id)?.nonCombatEncounterSupport !== "irrelevant" || !physicalAssetIsUnique(state, id))));
++    (holder.artifactIds?.some(id => id === silverKeyId ? !silverKeyStateBinding(state, content) : id === glassId ? !hasUniqueGlass(state, holder, content) : id === gateBoxId ? !hasUniqueGateBox(state, holder, content) : id === swordId ? !swordFutureIsValid(state, holder, player, content) : id === statueId && holder.id === player.id ? terminalKeyPayment ? !uniqueStatue(state, holder, content) : !statueWorldIsValid(state, holder, content) : id !== pallidMaskId || !hasUniquePallidMask(state, holder, content)) || holder.assetIds.some(id => content.assets.find(card => card.id === id)?.nonCombatEncounterSupport !== "irrelevant" || !physicalAssetIsUnique(state, id))));

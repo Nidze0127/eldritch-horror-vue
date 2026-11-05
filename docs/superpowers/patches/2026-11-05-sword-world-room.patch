@@ -1,0 +1,34 @@
+--- a/apps/server/test/SilverKeyOtherWorld.test.ts
++++ b/apps/server/test/SilverKeyOtherWorld.test.ts
+@@ -118,0 +119,31 @@
++    it("resumes a Key and Sword Future encounter after reconnect", async () => {
++      const f = await fixture();
++      const state = f.internal.toEngineState();
++      const sword = "artifact_sword_of_saint_jerome";
++      state.players[0]!.artifactIds!.push(sword);
++      state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword);
++      f.internal.applyEngineState(state);
++      const foreign: PendingDecision[] = [];
++      f.guest.onMessage(pendingDecisionMessageType, d => foreign.push(d));
++      await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
++      const pending = f.internal.toEngineState().pendingDecision!;
++      await f.send(f.guest, { type: "RESOLVE_DECISION", decisionId: pending.id, selectedOptionIds: [] });
++      assert.equal(f.internal.toEngineState().pendingDecision!.id, pending.id);
++      const token = f.host.reconnectionToken;
++      f.host.reconnection.enabled = false; f.host.connection.close();
++      await eventually(() => f.room.clients.length === 1);
++      const restored = await f.server.sdk.reconnect(token), resumed: PendingDecision[] = [];
++      restored.onMessage(pendingDecisionMessageType, d => resumed.push(d));
++      restored.send("request-seat-token");
++      await eventually(() => resumed.some(d => d.id === pending.id));
++      for (let i = 0; f.internal.toEngineState().pendingDecision && i < 4; i++) {
++        const decision = f.internal.toEngineState().pendingDecision!;
++        await f.send(restored, { type: "RESOLVE_DECISION", decisionId: decision.id, selectedOptionIds: [] });
++      }
++      const done = f.internal.toEngineState();
++      assert.equal(done.pendingLocationEncounter, undefined);
++      assert.ok(done.players[0]!.artifactIds!.includes(sword));
++      assert.ok(done.otherWorldDiscardIds!.includes("encounter_other_world_02"));
++      assert.equal(foreign.length, 0);
++      assert.doesNotMatch(JSON.stringify(f.guest.state.toJSON()), /silverKeyEncounter|tokenPoolById/);
++    });
