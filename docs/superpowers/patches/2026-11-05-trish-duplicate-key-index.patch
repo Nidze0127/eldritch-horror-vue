@@ -1,0 +1,8 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index bb09280..e354a46 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3108,0 +3109 @@ function otherWorldBindingIsValid(state: GameState, content: GameContent, termin
++    && state.players.filter(candidate => !candidate.defeated && !candidate.eliminated && candidate.locationId === player.locationId && candidate.investigatorId === "trish_scarborough").length <= 1
+@@ -3127,0 +3129 @@ function resolveOtherWorldEncounterImpl(state: GameState, playerId: string, gate
++  if (state.players.filter(candidate => !candidate.defeated && !candidate.eliminated && candidate.locationId === player.locationId && candidate.investigatorId === "trish_scarborough").length > 1) return failure("ENCOUNTER_UNSUPPORTED", "Ambiguous Trish investigators cannot resolve Other World encounters.");
