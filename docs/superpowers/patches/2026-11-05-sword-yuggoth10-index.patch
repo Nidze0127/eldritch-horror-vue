@@ -1,0 +1,8 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3089,2 +3089,3 @@
+-  const expected = cardId === "encounter_other_world_02" ? statueWorld02 : cardId === "encounter_other_world_03" ? statueWorld03 : cardId === "encounter_other_world_14" ? statueWorld14 : undefined;
+-  if (cardId === "encounter_other_world_14" && (state.players.some(candidate =>
++  const expected = cardId === "encounter_other_world_10" ? statueWorld10 : cardId === "encounter_other_world_02" ? statueWorld02 : cardId === "encounter_other_world_03" ? statueWorld03 : cardId === "encounter_other_world_14" ? statueWorld14 : undefined;
++  if (cardId === "encounter_other_world_10" && (player.investigatorId === "norman_withers" || state.players.some(candidate => candidate.investigatorId === "trish_scarborough" && candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated))) return false;
++  if ((cardId === "encounter_other_world_14" || cardId === "encounter_other_world_10") && (state.players.some(candidate =>
