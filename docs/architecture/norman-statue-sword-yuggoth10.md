@@ -1,0 +1,5 @@
+# Norman, Statue and Sword in Yuggoth 10
+
+The exact Yuggoth 10 encounter permits Norman to carry the Silver Key, Sword of Saint Jerome and Grotesque Statue together. Sword has no effect in this non-combat encounter. The existing Norman Sanity substitution, Key discount and physical Clue payments remain separate choices; the once-per-round substitution is shared between rerolls, the printed cost and Statue prevention. The bound Gate, card tree, unique physical sources and private checkpoint remain validated. A living same-space Trish and other guarded Artifact combinations remain outside this slice. The combination follows the previously scan-verified Yuggoth and Artifact effects and documented Reference Guide Norman rule by inference.
+
+The engine and room changes depend on pre-existing dirty foundations. The accompanying index and room patches record the exact already-applied changes; do not apply them again. Verification covers the combined working tree, not the scoped commit alone. The room fixture substitutes Norman and does not include his starting Spell; engine coverage includes it. Complete removal of checkpoint provenance remains a known limitation.
