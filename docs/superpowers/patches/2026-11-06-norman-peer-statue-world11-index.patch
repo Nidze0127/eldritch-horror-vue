@@ -1,0 +1,4 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3090 +3089,0 @@ function swordKeyWorldIsValid(state: GameState, holder: EnginePlayer, player: En
+-  if (cardId === "encounter_other_world_11" && player.investigatorId === "norman_withers" && player.artifactIds?.includes(statueId) && otherWorldPeerTrishPresent(state, player.id)) return false;
