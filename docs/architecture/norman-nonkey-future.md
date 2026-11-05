@@ -1,0 +1,5 @@
+# Norman without Silver Key in Future
+
+Norman can spend one Sanity once per round in place of one Clue to reroll a die during the exact verified Future 02 Other World tree, even with no Clues. Other cards and peer Trish remain guarded. The existing non-Key private encounter checkpoint binds the continuation, including usage, physical Clues, Gate and content; room restoration validates it. Like the existing non-Key checkpoint, it does not authenticate a snapshot whose entire provenance including investigator identity has been removed. Gate Box remains available through its own binding and physical Clue handling. Official rule source: https://www.fantasyflightgames.com/ffg_content/eldritch-horror/EH01%20Reference%20Guide.pdf, page 13.
+
+The index and room test changes depend on the existing dirty foundations. Their exact already-applied deltas are `docs/superpowers/patches/2026-11-05-norman-nonkey-future-{index,room}.patch`; never reapply them. Checks cover the combined workspace, not a standalone checkout of this commit.

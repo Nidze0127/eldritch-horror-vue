@@ -32,6 +32,6 @@ it("rejects a restored non-Key Norman continuation before consuming the decision
   const before = structuredClone(restored); let rolls = 0;
   const result = executeCommand(restored, "host", { type: "RESOLVE_DECISION", decisionId: restored.pendingDecision.id, selectedOptionIds: ["skip"] }, content, { ...spellContext, rollDie: () => { rolls++; return 1; } });
   expect(result.ok).toBe(false);
-  if (!result.ok) expect(result.error.code).toBe("ENCOUNTER_UNSUPPORTED");
+  if (!result.ok) expect(result.error.code).toBe("ENCOUNTER_CONTENT_MISSING");
   expect(restored).toEqual(before); expect(rolls).toBe(0);
 });

@@ -1,0 +1,35 @@
+diff --git a/apps/server/test/SilverKeyOtherWorld.test.ts b/apps/server/test/SilverKeyOtherWorld.test.ts
+index 0f73164..ca76033 100644
+--- a/apps/server/test/SilverKeyOtherWorld.test.ts
++++ b/apps/server/test/SilverKeyOtherWorld.test.ts
+@@ -367,0 +368,30 @@ export function registerSilverKeyOtherWorldRoomTests(
++    it("resumes Norman without the Key privately after reconnect", async () => {
++      const f = await fixture("encounter_other_world_02", true);
++      const state = f.internal.toEngineState();
++      state.players[0]!.artifactIds = [];
++      state.privateState.deckOrderById.artifacts!.push("artifact_the_silver_key");
++      f.internal.applyEngineState(state);
++      const foreign: PendingDecision[] = [];
++      f.guest.onMessage(pendingDecisionMessageType, d => foreign.push(d));
++      await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
++      const pending = f.internal.toEngineState().pendingDecision!;
++      assert.ok(pending.optionIds.includes("norman-sanity:0"));
++      await f.send(f.guest, { type: "RESOLVE_DECISION", decisionId: pending.id, selectedOptionIds: ["norman-sanity:0"] });
++      assert.equal(f.internal.toEngineState().pendingDecision!.id, pending.id);
++      const token = f.host.reconnectionToken;
++      f.host.reconnection.enabled = false; f.host.connection.close();
++      await eventually(() => f.room.clients.length === 1);
++      const restored = await f.server.sdk.reconnect(token), resumed: PendingDecision[] = [];
++      restored.onMessage(pendingDecisionMessageType, d => resumed.push(d));
++      restored.send("request-seat-token");
++      await eventually(() => resumed.some(d => d.id === pending.id));
++      const sanity = f.internal.toEngineState().players[0]!.sanity!;
++      f.internal.createEngineContext = () => createDeterministicEngineContext({ dice: Array(20).fill(6), ids: Array.from({ length: 30 }, (_, i) => `norman-resume-${i}`), tokenIndexes: Array(20).fill(0), shuffleIndexes: Array(19).fill(0) });
++      await f.send(restored, { type: "RESOLVE_DECISION", decisionId: pending.id, selectedOptionIds: ["norman-sanity:0"] });
++      const result = f.internal.toEngineState();
++      assert.equal(result.players[0]!.sanity, sanity - 1);
++      assert.equal(result.pendingLocationEncounter, undefined);
++      assert.ok(!result.activeGateIds!.includes(f.gateId));
++      assert.equal(foreign.length, 0);
++      assert.doesNotMatch(JSON.stringify(f.guest.state.toJSON()), /trishWorldEncounter|norman-sanity:|tokenPoolById/);
++    });

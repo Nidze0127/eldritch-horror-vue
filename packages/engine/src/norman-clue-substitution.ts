@@ -43,7 +43,7 @@ function isKeyWorldTest(state: GameState, playerId: string): boolean {
     && pending?.deck === "other_world" && pending.playerId === playerId
     && test?.continuation === "location_encounter" && test.playerId === playerId
     && test.sourceEncounterDeck === "other_world" && test.sourceEncounterCardId === pending.cardId
-    && state.players.some(player => player.id === playerId && player.artifactIds?.includes("artifact_the_silver_key"));
+    && (state.players.some(player => player.id === playerId && player.artifactIds?.includes("artifact_the_silver_key")) || pending.trishWorldCheckpointRequired === true && pending.cardId === "encounter_other_world_02");
 }
 
 export function spendNormanTestReroll(state: GameState, playerId: string): boolean {
