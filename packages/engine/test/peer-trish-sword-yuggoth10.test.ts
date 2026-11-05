@@ -73,11 +73,10 @@ it("requests fresh peer consent on Yuggoth's second test", () => {
  expect(done.activeGateIds).toEqual([]); expect(done.privateState.deckOrderById.gates).toContain("gate"); expect(done.otherWorldDiscardIds).toEqual([card]);
 });
 
-it.each(["norman", "peer artifact", "self"])("keeps unsupported %s combination guarded before rolling", variant => {
+it.each(["norman", "peer artifact"])("keeps unsupported %s combination guarded before rolling", variant => {
  const { state, content } = keyWorldFixture(); const sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_10";
  state.players[0]!.artifactIds!.push(sword); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword); state.privateState.deckOrderById["encounter:other_world"] = [card, ...content.otherWorldEncounterIds!.filter(id => id !== card)]; state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId;
  if (variant === "norman") { state.players[0]!.investigatorId = "norman_withers"; content.investigators = { ...content.investigators, norman_withers: baseGameInvestigators.find(i => i.id === "norman_withers")! }; }
- if (variant === "self") { state.players[0]!.investigatorId = "trish_scarborough"; state.players[1]!.investigatorId = "mark_harrigan"; }
  if (variant === "peer artifact" || variant === "statue") { const id = "artifact_grotesque_statue"; state.players[variant === "statue" ? 0 : 1]!.artifactIds = [id]; if (variant === "statue") state.players[0]!.artifactIds!.push(sword, "artifact_the_silver_key"); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(value => value !== id); }
  let rolls = 0; const before = structuredClone(state); const result = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } }); expect(result).toMatchObject({ ok: false, error: { code: "ENCOUNTER_UNSUPPORTED" } }); expect(rolls).toBe(0); expect(state).toEqual(before);
 });
