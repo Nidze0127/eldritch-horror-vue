@@ -1,0 +1,5 @@
+# Great Hall 11: peer Trish, Sword and Silver Key
+
+The exact Great Hall 11 tree supports a Silver Key and Sword holder sharing a space with a living Trish. Her private consent precedes the second die; the owner confirms payment and rolls. The Sword gives no noncombat bonus. Lore failure leads to the printed Clue payment or Amnesia; successful Lore and Will closes the bound physical Gate. The interaction follows the independently verified card and Sword scans and the separately documented FFG Reference Guide p. 13 ruling for Trish. Norman with peer Trish, Statue and peer-held Artifacts remain guarded. The existing checkpoint, physical Clue and Gate validation continue to apply; complete removal of checkpoint provenance remains a known limitation.
+
+This change depends on pre-existing dirty engine and room foundations. Its exact already-applied deltas are `docs/superpowers/patches/2026-11-05-peer-trish-world11-{index,room}.patch`; never apply them again. Verification covers the combined workspace, not the scoped commit alone.
