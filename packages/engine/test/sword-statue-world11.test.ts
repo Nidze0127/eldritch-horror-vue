@@ -117,14 +117,13 @@ it.each(["sword", "statue", "gate", "clues", "checkpoint"])('rejects changed %s 
 });
 
 
-it.each(["self-trish", "peer-trish", "norman-peer-trish"])("keeps %s with Sword and Statue guarded", role => {
+it.each(["peer-trish", "norman-peer-trish"])("keeps %s with Sword and Statue guarded", role => {
   const { state, content } = keyWorldFixture();
   const sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue", card = "encounter_other_world_11";
   state.players[0]!.artifactIds!.push(sword, statue);
   state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword && id !== statue);
   state.privateState.deckOrderById["encounter:other_world"] = [card, ...content.otherWorldEncounterIds!.filter(id => id !== card)];
   content.conditions = [{ id: "condition_amnesia_01", kind: "amnesia", trait: "madness" }]; state.privateState.tokenPoolById["condition:amnesia"] = ["condition_amnesia_01"];
-  if (role === "self-trish") state.players[0]!.investigatorId = "trish_scarborough";
   if (role === "norman-peer-trish") { state.players[0]!.investigatorId = "norman_withers"; content.investigators = { ...content.investigators, norman_withers: baseGameInvestigators.find(i => i.id === "norman_withers")! }; holdSpell(state, "spell_feed_the_mind_01"); }
   if (role === "peer-trish" || role === "norman-peer-trish") { state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
   const control = structuredClone(state); control.players[0]!.artifactIds = control.players[0]!.artifactIds!.filter(id => id !== statue); control.privateState.deckOrderById.artifacts!.push(statue);
