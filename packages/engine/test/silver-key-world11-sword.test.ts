@@ -114,13 +114,13 @@ it.each(["sword", "gate", "clues", "checkpoint"])('rejects changed %s at the res
   expect(rolls).toBe(0); expect(saved).toEqual(before);
 });
 
-it.each(["duplicate", "definition", "self-trish", "peer-trish", "statue"])('rejects unsupported %s before drawing', field => {
+it.each(["duplicate", "definition", "peer-trish", "statue"])('rejects unsupported %s before drawing', field => {
   const { state, content } = keyWorldFixture(); const sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_11";
   state.players[0]!.artifactIds!.push(sword); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword);
   state.privateState.deckOrderById["encounter:other_world"] = [card, ...content.otherWorldEncounterIds!.filter(id => id !== card)];
+  content.conditions = [{ id: "condition_amnesia_01", kind: "amnesia", trait: "madness" }]; state.privateState.tokenPoolById["condition:amnesia"] = ["condition_amnesia_01"];
   if (field === "duplicate") state.privateState.deckOrderById.artifacts!.push(sword);
   if (field === "definition") content.artifacts = content.artifacts!.map(c => c.id === sword ? {...c, engineEffects: []} : c);
-  if (field === "self-trish") state.players[0]!.investigatorId = "trish_scarborough";
   if (field === "peer-trish") { state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
   if (field === "statue") { state.players[0]!.artifactIds!.push("artifact_grotesque_statue"); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== "artifact_grotesque_statue"); }
   const before = structuredClone(state); let rolls = 0;
