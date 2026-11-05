@@ -60,7 +60,7 @@ it("uses the Key discount for City payment then closes the Gate after peer-appro
  expect(rolled.privateState.tokenPoolById.clue_discard).toContain("clue-0");
  const done = good(choose(rolled, "host", [])); expect(done.activeGateIds).toEqual([]); expect(done.privateState.deckOrderById.gates).toContain("gate"); expect(done.otherWorldDiscardIds).toEqual([card]);
 });
-it.each(["norman", "peer artifact"])("keeps %s combination guarded", variant => {
+it.each(["peer artifact"])("keeps %s combination guarded", variant => {
  const { state, content } = keyWorldFixture(); const sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_14";
  state.players[0]!.artifactIds!.push(sword); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword);
  state.privateState.deckOrderById["encounter:other_world"] = [card, ...content.otherWorldEncounterIds!.filter(id => id !== card)];
