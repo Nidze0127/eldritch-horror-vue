@@ -1,0 +1,5 @@
+# Norman and peer Trish in Great Hall 11
+
+Great Hall 11 now admits a Silver Key and Sword owner Norman with a living same-space Trish, on the already verified exact encounter tree. Trish privately consents before Norman confirms a two-die Clue, Key-discount or Sanity substitution reroll. The ordinary Norman and Key usage ledgers, physical Clue inventory, bound Gate and private encounter checkpoint remain authoritative. Statue and other unsupported possessions remain guarded. The printed Great Hall card and FFG Reference Guide investigator rulings establish the interactions; the combined case is inferred from those rules.
+
+The scoped commit depends on the existing dirty engine and room-test foundations. Its exact already-applied integration deltas are `docs/superpowers/patches/2026-11-05-norman-peer-world11-{index,room}.patch`; never apply them again. Checks cover the combined working tree, not the commit in isolation. Complete removal of checkpoint provenance remains the limitation documented in `silver-key-checkpoint-evidence.md`.
