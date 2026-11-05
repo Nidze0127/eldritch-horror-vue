@@ -6,4 +6,4 @@ Other World validates initialized Artifact supply before drawing this cost; lega
 
 The engine index, encounter applicability helper and multiplayer test were already dirty before this iteration. Their exact **already-applied** deltas are in `docs/superpowers/patches/2026-10-28-underworld-item-{index,encounter-assets,room}.patch`; do not apply them again. The delivered change depends on the existing dirty foundations and verification covers the combined working tree, not the scoped commit alone.
 
-The scan of Other World card 21 also says Item possession on its failed Observation branch, while its current transcription says Item Asset. That separate unconditional discard remains a confirmed follow-up; do not open it without preserving Key source/checkpoint and physical inventory semantics.
+Other World card 21's failed Observation branch also discards an Item possession. Its separate implementation and boundaries are covered by `silver-key-dreamlands.test.ts` and `silver-key-world21-boundaries.test.ts`, including terminal Key discard and physical inventory handling.

@@ -73,7 +73,7 @@ export function registerSilverKeyArrestsRoomTests(getServer: () => ColyseusTestS
       restored.send("request-seat-token"); await eventually(() => resumed.some(d => d.id === command.decisionId));
       await f.send(restored, command); const paid = f.internal.toEngineState();
       assert.equal(paid.privateState.silverKey!.discountUsedRound, paid.turnNumber);
-      assert.equal(paid.players[0]!.clues, 0); assert.deepEqual(paid.players[0]!.assetIds, ["asset_38_revolver"]); assert.deepEqual(paid.players[0]!.conditionIds, []); assert.deepEqual(paid.privateState.tokenPoolById.clue_discard, before.privateState.tokenPoolById.clue_discard);
+      assert.equal(paid.players[0]!.clues, 0); assert.deepEqual(paid.players[0]!.assetIds, ["asset_38_revolver"]); assert.deepEqual(paid.players[0]!.conditionIds, before.players[0]!.conditionIds); assert.deepEqual(paid.privateState.tokenPoolById.clue_discard, before.privateState.tokenPoolById.clue_discard);
       const done = f.internal.toEngineState();
       assert.equal(done.pendingRest, undefined); assert.equal(done.pendingDecision, undefined);
       assert.equal(done.privateState.silverKeyArrests, undefined);
