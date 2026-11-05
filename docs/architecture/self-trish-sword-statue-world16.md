@@ -1,0 +1,7 @@
+# Self Trish with Sword and Statue in Great Hall 16
+
+The exact verified Great Hall 16 tree permits the Silver Key owner to be Trish while holding the unique Sword, with or without the Grotesque Statue. Her two-die reroll applies to spending a Clue on either test; the Sword affects Combat only. Failed Will offers a Clue payment to close the encountered Gate or delay; failed Lore causes a Sanity loss that the Statue may prevent. The combination follows from the individual card texts and the Reference Guide's Trish ruling, not a printed combined example. A living peer Trish remains guarded.
+
+Engine tests exercise physical Clue and discounted rerolls, Gate payment, Statue prevention and refusal, fresh free rerolls, checkpoint/source tampering and foreign commands. The two-client room test checks private owner options, rejected peer commands and reconnect; its fixture substitutes Trish without recreating her starting possessions. Complete removal of checkpoint provenance remains the limitation documented in `silver-key-checkpoint-evidence.md`; production persisted-snapshot restoration is not established.
+
+The engine and room files were already dirty. The accompanying patches record this iteration's exact **already-applied** changes; do not reapply them to this workspace. This scoped commit depends on pre-existing dirty foundations, and verification covers the combined workspace rather than this commit alone.
