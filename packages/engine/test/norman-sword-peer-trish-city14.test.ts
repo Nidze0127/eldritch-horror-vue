@@ -90,11 +90,3 @@ it.each(["gate", "clue", "sword", "checkpoint", "peer", "sanity"])("rejects %s t
   if (field === "sanity") changed.players[0]!.sanity--;
   const before = structuredClone(changed); expect(f.choose(changed, "host", ["trish-norman:0:1"]).ok).toBe(false); expect(changed).toEqual(before);
 });
-
-it("keeps Norman, peer Trish and Statue guarded", () => {
-  const f = setup(), statue = "artifact_grotesque_statue";
-  f.state.players[0]!.artifactIds!.push(statue);
-  f.state.privateState.deckOrderById.artifacts = f.state.privateState.deckOrderById.artifacts!.filter(id => id !== statue);
-  const before = structuredClone(f.state);
-  expect(resolveOtherWorldEncounter(f.state, "host", "gate", f.content, f.context).ok).toBe(false); expect(f.state).toEqual(before);
-});

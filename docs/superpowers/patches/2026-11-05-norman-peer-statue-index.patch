@@ -1,0 +1,11 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3089,7 +3089,7 @@
+   const expected = cardId === "encounter_other_world_02" ? statueWorld02 : cardId === "encounter_other_world_03" ? statueWorld03 : cardId === "encounter_other_world_14" ? statueWorld14 : undefined;
+   if (cardId === "encounter_other_world_14" && (state.players.some(candidate =>
+     candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated &&
+-    (candidate.investigatorId === "trish_scarborough" && player.investigatorId === "norman_withers" && player.artifactIds?.includes(statueId) || candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId && !(id === statueId && statueWorldIsValid(state, player, content))))))) return false;
++    (candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId && !(id === statueId && statueWorldIsValid(state, player, content))))))) return false;
+   return holder.id === player.id && hasUniqueSword(state, holder, content)
+     && !!holder.artifactIds?.includes(silverKeyId) && !!silverKeyStateBinding(state, content)
+     && !!expected && cards.length === 1 && exactEncounterTree(cards[0]?.sections.initial, expected);
