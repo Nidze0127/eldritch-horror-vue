@@ -1,0 +1,7 @@
+# Norman, Sword and Statue in Great Hall 16
+
+The exact verified Great Hall 16 tree permits a Silver Key owner who is Norman to carry the unique Sword, with or without the Grotesque Statue. Sword affects Combat only. On failed Will, Norman can spend Sanity in place of the one Clue to close the encountered Gate. On failed Lore, the Statue can prevent the one Sanity loss; Norman may spend Sanity for that Clue cost, which is spending rather than loss and remains payable. This combination is inferred from the individually verified card and investigator rules, not a printed combined example. Co-located Trish and other Artifacts remain guarded.
+
+Engine tests include canonical Norman and his starting Spell, the physical Gate, physical Clue, Key discount, once-round use, last Sanity, tampered sources and checkpoint, and changed card content. The real two-client room test checks private reaction, rejection of a peer, and reconnect; its fixture substitutes Norman without his starting Spell. Complete removal of checkpoint provenance remains the limitation described in `silver-key-checkpoint-evidence.md`; no production persisted-snapshot restoration is established.
+
+The engine and room files were already dirty. Their exact changes for this iteration are recorded in the accompanying **already-applied** index and room patches; never reapply them to this workspace. This scoped commit depends on those pre-existing dirty foundations. Verification covers the combined workspace, not the commit in isolation.
