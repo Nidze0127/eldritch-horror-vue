@@ -46,7 +46,7 @@ it("lets Trish spend one physical Clue to reroll two dice in Great Hall 16 with 
 
 
 
-it.each(["key-reroll", "statue", "decline", "sword-only", "peer"])("handles Trish Great Hall 16: %s", mode => {
+it.each(["key-reroll", "statue", "decline", "sword-only"])("handles Trish Great Hall 16: %s", mode => {
   const { state, content } = keyWorldFixture();
   const card = "encounter_other_world_16", sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue";
   state.players[0]!.investigatorId = "trish_scarborough";
@@ -56,12 +56,10 @@ it.each(["key-reroll", "statue", "decline", "sword-only", "peer"])("handles Tris
   state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword && (mode === "sword-only" || id !== statue));
   state.privateState.deckOrderById["encounter:other_world"] = [card, ...content.otherWorldEncounterIds!.filter(id => id !== card)];
   content.clues = [{ id: "clue-0", locationId: "arkham" }]; state.players[0]!.clues = 1; state.privateState.tokenPoolById["held_clues:host"] = ["clue-0"];
-  if (mode === "peer") { state.players[0]!.investigatorId = "mark_harrigan"; state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
   const ctx = (die: number) => ({...spellContext, rollDie: () => die});
   const good = (r: ReturnType<typeof executeCommand>) => { if (!r.ok) throw new Error(r.error.code); return r.state; };
   const choose = (s: typeof state, options: string[], die = 1) => good(executeCommand(JSON.parse(JSON.stringify(s)), "host", {type: "RESOLVE_DECISION", decisionId: s.pendingDecision!.id, selectedOptionIds: options}, content, ctx(die)));
-  const result = resolveOtherWorldEncounter(state, "host", "gate", content, ctx(mode === "key-reroll" || mode === "peer" ? 1 : 6));
-  if (mode === "peer") { expect(result.ok).toBe(false); return; }
+  const result = resolveOtherWorldEncounter(state, "host", "gate", content, ctx(mode === "key-reroll" ? 1 : 6));
   const first = good(result);
   if (mode === "key-reroll") {
     const used = choose(first, ["trish-key:0:1"]);

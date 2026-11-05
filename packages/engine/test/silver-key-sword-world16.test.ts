@@ -74,7 +74,7 @@ it.each(["close", "loss"])("resolves the successful Will branch: %s", branch => 
   expect(done.otherWorldDiscardIds).toEqual([card]);
 });
 
-it.each(["norman", "peer-trish", "peer-artifact", "duplicate-sword", "changed-sword", "changed-tree"])("rejects unsupported %s before drawing", variant => {
+it.each(["norman", "peer-artifact", "duplicate-sword", "changed-sword", "changed-tree"])("rejects unsupported %s before drawing", variant => {
   const { state, content } = keyWorldFixture();
   const sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_16";
   state.players[0]!.artifactIds!.push(sword);
@@ -82,14 +82,13 @@ it.each(["norman", "peer-trish", "peer-artifact", "duplicate-sword", "changed-sw
   const deck = state.privateState.deckOrderById["encounter:other_world"]!;
   state.privateState.deckOrderById["encounter:other_world"] = [card, ...deck.filter(id => id !== card)];
   if (variant === "norman") state.players[0]!.investigatorId = "norman_withers";
-  if (variant === "peer-trish") { state.players[1]!.locationId = state.players[0]!.locationId; state.players[1]!.investigatorId = "trish_scarborough"; }
   if (variant === "peer-artifact") { state.players[1]!.locationId = state.players[0]!.locationId; state.players[1]!.artifactIds = ["artifact_grotesque_statue"]; state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== "artifact_grotesque_statue"); }
   if (variant === "duplicate-sword") state.privateState.deckOrderById.artifacts!.push(sword);
   if (variant === "changed-sword") { content.artifacts = structuredClone(content.artifacts); content.artifacts!.find(c => c.id === sword)!.engineEffects = []; }
   if (variant === "changed-tree") { content.otherWorldEncounters = structuredClone(content.otherWorldEncounters); content.otherWorldEncounters!.find(c => c.id === card)!.sections.initial = { kind: "effects", effects: [] }; }
   const before = structuredClone(state); let rolls = 0;
   const result = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } });
-  expect(result.ok).toBe(false); if (!result.ok && variant === "peer-trish") expect(result.error.code).toBe("ENCOUNTER_UNSUPPORTED"); expect(rolls).toBe(0); expect(state).toEqual(before);
+  expect(result.ok).toBe(false); expect(rolls).toBe(0); expect(state).toEqual(before);
 });
 
 it("restores the Key's one free reroll without granting a second use", () => {
