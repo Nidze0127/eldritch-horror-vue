@@ -80,7 +80,7 @@ it("rejects altered card content and restored queue before any effect", () => {
 });
 
 
-it.each(["norman_withers", "trish_scarborough"])("rejects unverified investigator %s before rolling", investigatorId => {
+it.each(["norman_withers"])("rejects unverified investigator %s before rolling", investigatorId => {
   const { state, content } = setup();
   state.players[0]!.investigatorId = investigatorId;
   let rolls = 0;

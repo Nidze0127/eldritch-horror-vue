@@ -1,0 +1,5 @@
+# Self Trish, Statue and Sword in Yuggoth 10
+
+A Silver Key holder who is Trish may carry the unique Sword of Saint Jerome and Grotesque Statue through the exact Yuggoth 10 encounter. Trish's two-die Clue reroll and the Statue's prevention work with the existing Key discount and physical Clue ledger. Both failed-test Sanity losses, refusal and successful Gate closure retain their existing private checkpoint and physical component validation. Norman with Statue remains guarded. The interaction follows from the separately printed abilities; it is not a distinct card instruction. The local card scans and the previously documented [official Reference Guide](https://www.fantasyflightgames.com/ffg_content/eldritch-horror/EH01%20Reference%20Guide.pdf) support that inference.
+
+The engine and room changes depend on pre-existing uncommitted foundations. Their exact deltas are already applied and recorded in `docs/superpowers/patches/2026-11-05-self-statue-yuggoth-{index,room}.patch`; do not apply them again. Verification covers the combined workspace, not the isolated commit. Complete checkpoint provenance removal remains a known limitation.
