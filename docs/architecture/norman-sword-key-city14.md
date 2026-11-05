@@ -1,0 +1,7 @@
+# Norman, Sword and Silver Key in City 14
+
+The Silver Key owner Norman can carry the unique Sword of Saint Jerome through the exact verified Other World 14 tree. Sword applies to Combat Encounters, not its Will or Strength tests. Norman can spend Sanity for the optional Clue cost or save the substitution for a reroll after the Key discount or refusal; existing physical Clue, Gate and private checkpoint validation remains in force. Norman with Statue, colocated Trish and other guarded Artifact combinations remain unsupported. The printed card and Sword scans and the FFG Reference Guide page 13 are recorded in the preceding City 14 and Norman architecture notes.
+
+Engine coverage includes real Norman statistics and his physical starting Feed the Mind, both reroll branches, unavailable substitution, corrupt restored state and the Statue guard. A real two-client room test covers private Sanity payment, rejection of a peer and reconnect; it uses a substituted investigator in the fixture rather than full Norman setup. The existing checkpoint is a consistency boundary with the documented complete-provenance-removal limitation.
+
+This iteration depends on the previously dirty engine and room-test foundations. Exact **already-applied** deltas are stored in `docs/superpowers/patches/2026-11-05-norman-sword-city14-{index,room}.patch`; never apply them again. Checks cover the combined working tree rather than this scoped commit alone.
