@@ -74,7 +74,7 @@ it.each(["close", "loss"])("resolves the successful Will branch: %s", branch => 
   expect(done.otherWorldDiscardIds).toEqual([card]);
 });
 
-it.each(["norman", "trish", "peer-trish", "statue", "peer-artifact", "duplicate-sword", "changed-sword", "changed-tree"])("rejects unsupported %s before drawing", variant => {
+it.each(["norman", "trish", "peer-trish", "peer-artifact", "duplicate-sword", "changed-sword", "changed-tree"])("rejects unsupported %s before drawing", variant => {
   const { state, content } = keyWorldFixture();
   const sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_16";
   state.players[0]!.artifactIds!.push(sword);
@@ -84,7 +84,6 @@ it.each(["norman", "trish", "peer-trish", "statue", "peer-artifact", "duplicate-
   if (variant === "norman") state.players[0]!.investigatorId = "norman_withers";
   if (variant === "trish") state.players[0]!.investigatorId = "trish_scarborough";
   if (variant === "peer-trish") { state.players[1]!.locationId = state.players[0]!.locationId; state.players[1]!.investigatorId = "trish_scarborough"; }
-  if (variant === "statue") { state.players[0]!.artifactIds!.push("artifact_grotesque_statue"); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== "artifact_grotesque_statue"); }
   if (variant === "peer-artifact") { state.players[1]!.locationId = state.players[0]!.locationId; state.players[1]!.artifactIds = ["artifact_grotesque_statue"]; state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== "artifact_grotesque_statue"); }
   if (variant === "duplicate-sword") state.privateState.deckOrderById.artifacts!.push(sword);
   if (variant === "changed-sword") { content.artifacts = structuredClone(content.artifacts); content.artifacts!.find(c => c.id === sword)!.engineEffects = []; }
