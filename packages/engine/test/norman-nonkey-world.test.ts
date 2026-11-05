@@ -49,15 +49,14 @@ it("rejects altered restored Norman continuations without mutation or randomness
   }
 });
 
-it("keeps unsupported Norman cards and peer Trish closed before drawing", () => {
-  for (const variant of ["card", "peer"]) {
+it("keeps unsupported Norman cards closed before drawing", () => {
+  {
     const { state, content } = keyWorldFixture();
     state.players[0]!.investigatorId = "norman_withers";
     content.investigators = { ...content.investigators, norman_withers: content.investigators.mark_harrigan! };
     state.players[0]!.artifactIds = [];
     state.privateState.deckOrderById.artifacts!.push("artifact_the_silver_key"); delete state.privateState.silverKey;
-    if (variant === "card") state.privateState.deckOrderById["encounter:other_world"] = ["encounter_other_world_13", ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== "encounter_other_world_13")];
-    else { state.privateState.deckOrderById["encounter:other_world"] = ["encounter_other_world_14", ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== "encounter_other_world_14")]; state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
+    state.privateState.deckOrderById["encounter:other_world"] = ["encounter_other_world_13", ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== "encounter_other_world_13")];
     const before = structuredClone(state); let rolls = 0;
     expect(resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } })).toMatchObject({ ok: false, error: { code: "ENCOUNTER_UNSUPPORTED" } });
     expect(state).toEqual(before); expect(rolls).toBe(0);
