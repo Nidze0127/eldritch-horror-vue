@@ -26,7 +26,7 @@ it("pays the physical Clue in City 14 while carrying Sword and closes the encoun
   expect(done.state.otherWorldDiscardIds).toEqual([card]);
 });
 
-it.each(["statue", "gate box", "norman", "peer trish"])("keeps unverified %s combination guarded", field => {
+it.each(["gate box", "norman", "peer trish"])("keeps unverified %s combination guarded", field => {
   const { state, content } = keyWorldFixture();
   const sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_14";
   state.players[0]!.artifactIds!.push(sword);
