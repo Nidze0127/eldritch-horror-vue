@@ -6,8 +6,10 @@ function pending(state: GameState): boolean {
   return !!state.pendingLocationEncounter;
 }
 function relevant(state: GameState, content: GameContent): boolean {
-  const keyOptions = state.pendingDecision?.optionIds?.some(id => id.startsWith("silver-key-reroll:") || id.startsWith("silver-key-discount:") || id === "accept-silver-key" || id === "accept-silver-key-norman");
-  return state.pendingLocationEncounter?.silverKeyCheckpointRequired === true || !!keyOptions || state.activeTest?.silverKeyRerollUsed === true || state.players.some(player => player.id === state.pendingLocationEncounter?.playerId && player.artifactIds?.includes(silverKeyId));
+  const keyOptions = state.pendingDecision?.optionIds?.some(id => id.startsWith("trish-key:") || id.startsWith("silver-key-reroll:") || id.startsWith("silver-key-discount:") || id === "accept-silver-key" || id === "accept-silver-key-norman");
+  const peer = state.pendingLocationEncounter?.trishPeer;
+  const keyConsent = peer?.requested?.startsWith("trish-key:") || peer?.approved?.startsWith("trish-key:");
+  return state.pendingLocationEncounter?.silverKeyCheckpointRequired === true || !!keyConsent || !!keyOptions || state.activeTest?.silverKeyRerollUsed === true || state.players.some(player => player.id === state.pendingLocationEncounter?.playerId && player.artifactIds?.includes(silverKeyId));
 }
 function binding(state: GameState, content: GameContent): string | undefined {
   const source = silverKeyStateBinding(state, content);

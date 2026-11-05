@@ -1,0 +1,22 @@
+diff --git a/apps/server/test/SilverKeyOtherWorld.test.ts b/apps/server/test/SilverKeyOtherWorld.test.ts
+index 6159524..05685e1 100644
+--- a/apps/server/test/SilverKeyOtherWorld.test.ts
++++ b/apps/server/test/SilverKeyOtherWorld.test.ts
+@@ -361,6 +361,17 @@ export function registerSilverKeyOtherWorldRoomTests(
+       await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
+       const original = f.internal.toEngineState().pendingDecision!;
+       assert.ok(original.optionIds.includes("trish-key:0:1"));
++      const beforeEvidence = f.internal.toEngineState();
++      const strippedEvidence = structuredClone(beforeEvidence);
++      strippedEvidence.pendingDecision!.optionIds = ["trish-key:0:1"];
++      strippedEvidence.players[0]!.artifactIds = [];
++      strippedEvidence.players[1]!.investigatorId = "mark_harrigan";
++      strippedEvidence.privateState.deckOrderById.artifacts!.push("artifact_the_silver_key");
++      delete strippedEvidence.privateState.silverKey;
++      delete strippedEvidence.privateState.silverKeyEncounter;
++      delete strippedEvidence.pendingLocationEncounter!.silverKeyCheckpointRequired;
++      assert.throws(() => f.internal.applyEngineState(strippedEvidence), /Silver Key encounter/);
++      assert.deepEqual(f.internal.toEngineState(), beforeEvidence);
+       await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: original.id, selectedOptionIds: ["trish-key:0:1"] });
+       const consent = f.internal.toEngineState().pendingDecision!;
+       assert.equal(consent.playerId, guestId);
