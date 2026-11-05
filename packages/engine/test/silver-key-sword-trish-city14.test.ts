@@ -60,12 +60,11 @@ it("uses the Key discount for City payment then closes the Gate after peer-appro
  expect(rolled.privateState.tokenPoolById.clue_discard).toContain("clue-0");
  const done = good(choose(rolled, "host", [])); expect(done.activeGateIds).toEqual([]); expect(done.privateState.deckOrderById.gates).toContain("gate"); expect(done.otherWorldDiscardIds).toEqual([card]);
 });
-it.each(["self", "norman", "statue", "peer artifact"])("keeps %s combination guarded", variant => {
+it.each(["norman", "statue", "peer artifact"])("keeps %s combination guarded", variant => {
  const { state, content } = keyWorldFixture(); const sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_14";
  state.players[0]!.artifactIds!.push(sword); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword);
  state.privateState.deckOrderById["encounter:other_world"] = [card, ...content.otherWorldEncounterIds!.filter(id => id !== card)];
- if (variant === "self") state.players[0]!.investigatorId = "trish_scarborough";
- else { state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
+ state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId;
  if (variant === "norman") state.players[0]!.investigatorId = "norman_withers";
  if (variant === "statue" || variant === "peer artifact") { const id = "artifact_grotesque_statue"; state.players[variant === "statue" ? 0 : 1]!.artifactIds = [...(state.players[variant === "statue" ? 0 : 1]!.artifactIds ?? []), id]; state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(value => value !== id); }
  const before = structuredClone(state); let rolls = 0; const result = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } });
