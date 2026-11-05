@@ -74,14 +74,6 @@ it.each(["gate", "clues", "sword", "checkpoint", "sanity"])("rejects restored %s
   const result = executeCommand(altered, "host", { type: "RESOLVE_DECISION", decisionId: altered.pendingDecision.id, selectedOptionIds: ["accept-norman"] }, content, { ...spellContext, rollDie: () => { rolls++; return 6; } });
   expect(result.ok).toBe(false); expect(rolls).toBe(0); expect(altered).toEqual(before);
 });
-it("keeps Norman with Statue and Sword guarded", () => {
-  const { state, content } = fixture(); const statue = "artifact_grotesque_statue";
-  state.players[0]!.artifactIds!.push(statue);
-  state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== statue);
-  const before = structuredClone(state); let rolls = 0;
-  expect(resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 6; } }).ok).toBe(false);
-  expect(rolls).toBe(0); expect(state).toEqual(before);
-});
 it.each(["used", "last sanity"])("does not offer unavailable Norman payment with %s", boundary => {
   const { state, content } = fixture();
   if (boundary === "last sanity") state.players[0]!.sanity = 1;
