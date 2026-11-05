@@ -10,7 +10,9 @@ export function trishWorldCheckpointValid(state: GameState, content: GameContent
   const pending = state.pendingLocationEncounter;
   const selfTrish = pending?.deck === "other_world" && !state.privateState.silverKeyEncounter
     && state.players.some(player => player.id === pending.playerId && player.investigatorId === "trish_scarborough" && !player.defeated && !player.eliminated);
-  const required = pending?.trishWorldCheckpointRequired === true || selfTrish
+  const peerTrish = pending?.deck === "other_world" && !state.privateState.silverKeyEncounter
+    && state.players.some(player => player.id !== pending.playerId && player.locationId === pending.gateLocationId && player.investigatorId === "trish_scarborough" && !player.defeated && !player.eliminated);
+  const required = pending?.trishWorldCheckpointRequired === true || selfTrish || peerTrish
     || state.pendingDecision?.optionIds.some(id => id.startsWith("trish-clue:")) && pending?.deck === "other_world" && !state.privateState.silverKeyEncounter;
   if (!required && state.privateState.trishWorldEncounter === undefined) return true;
   return !!pending && pending.deck === "other_world" && !!state.pendingDecision && binding(state, content) === state.privateState.trishWorldEncounter;

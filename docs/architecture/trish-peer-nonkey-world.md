@@ -1,0 +1,7 @@
+# Peer Trish without the Silver Key in Other Worlds
+
+A living peer Trish on the same space may privately allow the encounter owner to reroll a second die when spending a physical Clue, following the Trish clarification in the [FFG Reference Guide, page 13](https://images-cdn.fantasyflightgames.com/ffg_content/eldritch-horror/EH01%20Reference%20Guide.pdf). The owner requests a pair, Trish accepts or declines, and the owner confirms the resulting pair or original die. Payment and dice occur only at confirmation. Non-Key Norman remains guarded.
+
+The existing non-Key Trish checkpoint now binds peer identity, consent, encounter content, Gate and physical Clues. Missing checkpoint provenance is inferred from a living peer at the bound space, including optional and single-die decisions. Legacy uncheckpointed peer continuations remain rejected. Complete removal of all provenance is subject to the existing self-contained checkpoint limitation; production persisted-snapshot restoration is not claimed. Duplicate living Trish investigators at the space are rejected before drawing.
+
+The engine index and room test depend on pre-existing dirty foundations. Exact already-applied deltas are stored in `docs/superpowers/patches/2026-11-05-trish-peer-nonkey-{index,room}.patch`; never reapply them. Checks cover the combined working tree, not this scoped commit in isolation. A later Clue gain after a zero-Clue draw has no dedicated scenario test yet.

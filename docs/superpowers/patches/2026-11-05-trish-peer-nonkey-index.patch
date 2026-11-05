@@ -1,0 +1,18 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index 5a39b82..bb09280 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3128 +3128 @@ function resolveOtherWorldEncounterImpl(state: GameState, playerId: string, gate
+-  if (otherWorldTrishPresent(state, playerId) && !keyWorldTrishSupported(state, playerId) && !selfTrishWorldSupported(state, playerId, content)) return failure("ENCOUNTER_UNSUPPORTED", "Trish Other World Clue rerolls are not executable yet.");
++  if (otherWorldTrishPresent(state, playerId) && !keyWorldTrishSupported(state, playerId) && !selfTrishWorldSupported(state, playerId, content) && !peerTrishWorldSupported(state, playerId, content)) return failure("ENCOUNTER_UNSUPPORTED", "Trish Other World Clue rerolls are not executable yet.");
+@@ -3140 +3140 @@ function resolveOtherWorldEncounterImpl(state: GameState, playerId: string, gate
+-  next.pendingLocationEncounter = { ...(selfTrishWorldSupported(state, playerId, content) && !keyWorldTrishSupported(state, playerId) ? { trishWorldCheckpointRequired: true as const } : {}), playerId, cardId, deck: "other_world", gateId, gateLocationId: player.locationId!, gateClosed: false, queue: [instruction], dice: [], successes: 0, ...(peerTrish ? { trishPeer: { version: 1, peerId: peerTrish.id } } : {}) };
++  next.pendingLocationEncounter = { ...((selfTrishWorldSupported(state, playerId, content) || peerTrishWorldSupported(state, playerId, content)) && !keyWorldTrishSupported(state, playerId) ? { trishWorldCheckpointRequired: true as const } : {}), playerId, cardId, deck: "other_world", gateId, gateLocationId: player.locationId!, gateClosed: false, queue: [instruction], dice: [], successes: 0, ...(peerTrish ? { trishPeer: { version: 1, peerId: peerTrish.id } } : {}) };
+@@ -3414,0 +3415,7 @@ function selfTrishWorldSupported(state: GameState, playerId: string, content: Ga
++function peerTrishWorldSupported(state: GameState, playerId: string, content: GameContent): boolean {
++  const player = state.players.find(candidate => candidate.id === playerId);
++  return !!player?.locationId && player.investigatorId !== "trish_scarborough"
++    && state.players.filter(candidate => !candidate.defeated && !candidate.eliminated && candidate.locationId === player.locationId && candidate.investigatorId === "trish_scarborough").length === 1
++    && artifactCluesAreValid(state, content);
++}
++

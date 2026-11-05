@@ -1,0 +1,56 @@
+diff --git a/apps/server/test/SilverKeyOtherWorld.test.ts b/apps/server/test/SilverKeyOtherWorld.test.ts
+index 48acdc3..632e694 100644
+--- a/apps/server/test/SilverKeyOtherWorld.test.ts
++++ b/apps/server/test/SilverKeyOtherWorld.test.ts
+@@ -368,2 +368,2 @@ export function registerSilverKeyOtherWorldRoomTests(
+-    it("rejects a non-Key Other World test when a peer Trish can enhance a Clue reroll", async () => {
+-      const f = await fixture("encounter_other_world_02");
++    it("resumes non-Key peer Trish consent after reconnect and pays a physical Clue", async () => {
++      const f = await fixture();
+@@ -376,0 +377,2 @@ export function registerSilverKeyOtherWorldRoomTests(
++      state.players[0]!.skillImprovements.will = 1;
++      const guestId = state.players[1]!.id;
+@@ -378 +380,4 @@ export function registerSilverKeyOtherWorldRoomTests(
+-      const before = f.internal.toEngineState();
++      f.internal.createEngineContext = () => createDeterministicEngineContext({ dice: Array(20).fill(6), ids: Array.from({ length: 30 }, (_, i) => `peer-${f.room.state.stateVersion}-${i}`), tokenIndexes: Array(20).fill(0), shuffleIndexes: Array(19).fill(0) });
++      const ownerMessages: PendingDecision[] = [], guestMessages: PendingDecision[] = [];
++      f.host.onMessage(pendingDecisionMessageType, d => ownerMessages.push(d));
++      f.guest.onMessage(pendingDecisionMessageType, d => guestMessages.push(d));
+@@ -379,0 +385,6 @@ export function registerSilverKeyOtherWorldRoomTests(
++      const original = f.internal.toEngineState().pendingDecision!;
++      assert.ok(original.optionIds.includes("trish-clue:0:1"));
++      await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: original.id, selectedOptionIds: ["trish-clue:0:1"] });
++      const consent = f.internal.toEngineState().pendingDecision!;
++      assert.equal(consent.playerId, guestId);
++      await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: consent.id, selectedOptionIds: ["allow"] });
+@@ -381,3 +392,27 @@ export function registerSilverKeyOtherWorldRoomTests(
+-      assert.equal((f.commandErrors[0] as { code: string }).code, "ENCOUNTER_UNSUPPORTED");
+-      assert.deepEqual(f.internal.toEngineState(), before);
+-      assert.equal(JSON.stringify(f.room.state).includes("encounter_other_world_02"), false);
++      assert.equal((f.commandErrors[0] as { code: string }).code, "NOT_DECISION_OWNER");
++      assert.equal(f.internal.toEngineState().pendingDecision?.id, consent.id);
++      await eventually(() => guestMessages.some(d => d.id === consent.id));
++      assert.ok(!ownerMessages.some(d => d.id === consent.id));
++      await eventually(() => f.host.state.pendingDecision?.id === consent.id);
++      assert.doesNotMatch(JSON.stringify(f.host.state.pendingDecision), /trish-clue:|optionIds|optionLabels/);
++      const token = f.guest.reconnectionToken;
++      f.guest.reconnection.enabled = false; f.guest.connection.close();
++      await eventually(() => !f.room.state.players.get(guestId)?.connected);
++      const restored = await f.server.sdk.reconnect(token), resumed: PendingDecision[] = [];
++      restored.onMessage(pendingDecisionMessageType, d => resumed.push(d));
++      restored.send("request-seat-token");
++      await eventually(() => resumed.some(d => d.id === consent.id));
++      await f.send(restored, { type: "RESOLVE_DECISION", decisionId: consent.id, selectedOptionIds: ["allow"] });
++      const approved = f.internal.toEngineState().pendingDecision!;
++      assert.equal(approved.playerId, f.hostId);
++      await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: approved.id, selectedOptionIds: ["trish-clue:0:1"] });
++      for (let i = 0; f.internal.toEngineState().pendingDecision && i < 4; i++) {
++        const decision = f.internal.toEngineState().pendingDecision!;
++        await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: decision.id, selectedOptionIds: [] });
++      }
++      const done = f.internal.toEngineState();
++      assert.ok(done.privateState.tokenPoolById.clue_discard!.includes(clue));
++      assert.equal(done.pendingLocationEncounter, undefined);
++      assert.ok(!done.activeGateIds!.includes(f.gateId));
++      assert.ok(done.otherWorldDiscardIds!.includes("encounter_other_world_02"));
++      assert.doesNotMatch(JSON.stringify([restored.state.toJSON(), ...guestMessages, ...resumed]), /trishWorldEncounter|tokenPoolById/);
