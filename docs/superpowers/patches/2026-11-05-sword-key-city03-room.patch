@@ -1,0 +1,37 @@
+diff --git a/apps/server/test/SilverKeyOtherWorld.test.ts b/apps/server/test/SilverKeyOtherWorld.test.ts
+index 3d8969a..6de39e1 100644
+--- a/apps/server/test/SilverKeyOtherWorld.test.ts
++++ b/apps/server/test/SilverKeyOtherWorld.test.ts
+@@ -181,0 +182,32 @@ export function registerSilverKeyOtherWorldRoomTests(
++    it("resumes the Key and Sword City Clue payment privately after reconnect", async () => {
++      const f = await fixture("encounter_other_world_03");
++      const state = f.internal.toEngineState(), sword = "artifact_sword_of_saint_jerome";
++      state.players[0]!.artifactIds!.push(sword);
++      state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword);
++      f.internal.applyEngineState(state);
++      const foreign: PendingDecision[] = [];
++      f.guest.onMessage(pendingDecisionMessageType, d => foreign.push(d));
++      await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
++      let pending = f.internal.toEngineState().pendingDecision!;
++      await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: pending.id, selectedOptionIds: [] });
++      pending = f.internal.toEngineState().pendingDecision!;
++      assert.ok(pending.optionIds.includes("accept-silver-key"));
++      await f.send(f.guest, { type: "RESOLVE_DECISION", decisionId: pending.id, selectedOptionIds: ["accept-silver-key"] });
++      assert.equal(f.internal.toEngineState().pendingDecision!.id, pending.id);
++      const token = f.host.reconnectionToken;
++      f.host.reconnection.enabled = false; f.host.connection.close();
++      await eventually(() => f.room.clients.length === 1);
++      const restored = await f.server.sdk.reconnect(token), resumed: PendingDecision[] = [];
++      restored.onMessage(pendingDecisionMessageType, d => resumed.push(d));
++      restored.send("request-seat-token");
++      await eventually(() => resumed.some(d => d.id === pending.id));
++      await f.send(restored, { type: "RESOLVE_DECISION", decisionId: pending.id, selectedOptionIds: ["accept-silver-key"] });
++      const done = f.internal.toEngineState();
++      assert.equal(done.pendingLocationEncounter, undefined);
++      assert.equal(done.privateState.silverKey!.discountUsedRound, done.turnNumber);
++      assert.ok(done.activeGateIds!.includes(f.gateId));
++      assert.ok(done.otherWorldDiscardIds!.includes("encounter_other_world_03"));
++      assert.ok(done.players[0]!.artifactIds!.includes(sword));
++      assert.equal(foreign.length, 0);
++      assert.doesNotMatch(JSON.stringify(f.guest.state.toJSON()), /silverKeyEncounter|tokenPoolById|accept-silver-key/);
++    });

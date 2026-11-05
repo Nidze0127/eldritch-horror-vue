@@ -1,0 +1,18 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index 64a8961..e810daf 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3085,2 +3085,2 @@ function statueWorldIsValid(state: GameState, player: EnginePlayer, content: Gam
+-/** Sword has no effect in the verified, combat-free Future encounter. */
+-function swordFutureIsValid(state: GameState, holder: EnginePlayer, player: EnginePlayer, content: GameContent): boolean {
++/** Sword has no effect in these verified, combat-free encounters. */
++function swordKeyWorldIsValid(state: GameState, holder: EnginePlayer, player: EnginePlayer, content: GameContent): boolean {
+@@ -3088,0 +3089 @@ function swordFutureIsValid(state: GameState, holder: EnginePlayer, player: Engi
++  const expected = cardId === "encounter_other_world_02" ? statueWorld02 : cardId === "encounter_other_world_03" ? statueWorld03 : undefined;
+@@ -3091,2 +3092 @@ function swordFutureIsValid(state: GameState, holder: EnginePlayer, player: Engi
+-    && cardId === "encounter_other_world_02" && cards.length === 1
+-    && exactEncounterTree(cards[0]?.sections.initial, statueWorld02);
++    && !!expected && cards.length === 1 && exactEncounterTree(cards[0]?.sections.initial, expected);
+@@ -3097 +3097 @@ function otherWorldPossessionsAreSupported(state: GameState, player: EnginePlaye
+-    (holder.artifactIds?.some(id => id === silverKeyId ? !silverKeyStateBinding(state, content) : id === glassId ? !hasUniqueGlass(state, holder, content) : id === gateBoxId ? !hasUniqueGateBox(state, holder, content) : id === swordId ? !swordFutureIsValid(state, holder, player, content) : id === statueId && holder.id === player.id ? terminalKeyPayment ? !uniqueStatue(state, holder, content) : !statueWorldIsValid(state, holder, content) : id !== pallidMaskId || !hasUniquePallidMask(state, holder, content)) || holder.assetIds.some(id => content.assets.find(card => card.id === id)?.nonCombatEncounterSupport !== "irrelevant" || !physicalAssetIsUnique(state, id))));
++    (holder.artifactIds?.some(id => id === silverKeyId ? !silverKeyStateBinding(state, content) : id === glassId ? !hasUniqueGlass(state, holder, content) : id === gateBoxId ? !hasUniqueGateBox(state, holder, content) : id === swordId ? !swordKeyWorldIsValid(state, holder, player, content) : id === statueId && holder.id === player.id ? terminalKeyPayment ? !uniqueStatue(state, holder, content) : !statueWorldIsValid(state, holder, content) : id !== pallidMaskId || !hasUniquePallidMask(state, holder, content)) || holder.assetIds.some(id => content.assets.find(card => card.id === id)?.nonCombatEncounterSupport !== "irrelevant" || !physicalAssetIsUnique(state, id))));
