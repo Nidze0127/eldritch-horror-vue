@@ -1,0 +1,24 @@
+diff --git a/apps/server/test/SilverKeyOtherWorld.test.ts b/apps/server/test/SilverKeyOtherWorld.test.ts
+index 94d79ee..5fc3ca7 100644
+--- a/apps/server/test/SilverKeyOtherWorld.test.ts
++++ b/apps/server/test/SilverKeyOtherWorld.test.ts
+@@ -3236,2 +3236,19 @@ export function registerSilverKeyOtherWorldRoomTests(
+     });
++    it("rejects malformed decision and peer evidence atomically at the room boundary", async () => {
++      const f = await fixture();
++      await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
++      const before = f.internal.toEngineState();
++      for (const options of [{}, [null], Array(1)]) {
++        const bad = structuredClone(before);
++        (bad.pendingDecision as unknown as { optionIds: unknown }).optionIds = options;
++        assert.throws(() => f.internal.applyEngineState(bad), /Trish Other World restoration rejected/);
++        assert.deepEqual(f.internal.toEngineState(), before);
++      }
++      const badPeer = structuredClone(before);
++      (badPeer.pendingLocationEncounter as unknown as { trishPeer: unknown }).trishPeer = { version: 1, peerId: "guest", requested: {} };
++      assert.throws(() => f.internal.applyEngineState(badPeer), /Trish Other World restoration rejected/);
++      assert.deepEqual(f.internal.toEngineState(), before);
++      await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: before.pendingDecision!.id, selectedOptionIds: [] });
++      assert.deepEqual(f.commandErrors, []);
++    });
+     it("restores owner free reroll, rejects peer and corrupted private checkpoint", async () => {

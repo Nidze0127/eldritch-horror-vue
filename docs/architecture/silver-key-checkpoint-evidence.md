@@ -23,3 +23,9 @@ The two-client room test exercises private consent and the internal restoration 
 A pending Statue reaction now requires the Key checkpoint when either its decision retains the exact Silver Key payment option or its queued offer retains the Silver Key payment mode. These signals are checked independently, including before a declined decision mutates state. Ordinary Statue Clue payment does not itself imply Key provenance. This remains bounded validation: removing every provenance signal cannot be detected from a self-contained mutable snapshot. Existing non-Key ambush tests exercise the physical Clue payment; the new negative helper control alone is not a real encounter.
 
 The room test depends on the pre-existing dirty room-test foundation. Its exact already-applied delta is `docs/superpowers/patches/2026-11-06-statue-key-evidence-room.patch`; never reapply it. Checks cover the combined working tree.
+
+## Malformed evidence (2026-11-06)
+
+Pending encounters reject non-array or non-string decision options, sparse options, and non-string peer request or approval evidence before either Trish or Silver Key checkpoint inspection. The seal path also rejects these shapes. This is defensive validation of those fields, not authentication of a snapshot or complete validation of its other fields. Real non-Key peer Trish continuations remain supported.
+
+The room test depends on the pre-existing dirty room-test foundation. Its exact already-applied delta is `docs/superpowers/patches/2026-11-06-malformed-evidence-room.patch`; never reapply it. Checks cover the combined working tree.
