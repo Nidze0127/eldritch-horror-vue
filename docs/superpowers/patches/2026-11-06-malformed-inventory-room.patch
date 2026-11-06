@@ -1,0 +1,20 @@
+--- a/apps/server/test/SilverKeyOtherWorld.test.ts
++++ b/apps/server/test/SilverKeyOtherWorld.test.ts
+@@ -3234,6 +3234,17 @@
+       await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: before.pendingDecision!.id, selectedOptionIds: [] });
+       assert.deepEqual(f.commandErrors, []);
+     });
++    it("rejects malformed artifact inventory atomically at the room boundary", async () => {
++      const f = await fixture();
++      await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
++      const before = f.internal.toEngineState();
++      const bad = structuredClone(before);
++      (bad.players[0] as unknown as { artifactIds: unknown }).artifactIds = {};
++      assert.throws(() => f.internal.applyEngineState(bad), /Trish Other World restoration rejected/);
++      assert.deepEqual(f.internal.toEngineState(), before);
++      await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: before.pendingDecision!.id, selectedOptionIds: [] });
++      assert.deepEqual(f.commandErrors, []);
++    });
+     it("rejects malformed decision and peer evidence atomically at the room boundary", async () => {
+       const f = await fixture();
+       await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });

@@ -29,3 +29,9 @@ The room test depends on the pre-existing dirty room-test foundation. Its exact 
 Pending encounters reject non-array or non-string decision options, sparse options, and non-string peer request or approval evidence before either Trish or Silver Key checkpoint inspection. The seal path also rejects these shapes. This is defensive validation of those fields, not authentication of a snapshot or complete validation of its other fields. Real non-Key peer Trish continuations remain supported.
 
 The room test depends on the pre-existing dirty room-test foundation. Its exact already-applied delta is `docs/superpowers/patches/2026-11-06-malformed-evidence-room.patch`; never reapply it. Checks cover the combined working tree.
+
+## Malformed artifact inventories (2026-11-06)
+
+Pending encounter checkpoint inspection rejects malformed artifact inventories before Key or Trish evidence is read, including sparse and non-string entries. This prevents a malformed Norman inventory from throwing during Trish checkpoint inspection. The room test exercises the internal validation boundary and a live continuation, not persisted restoration. This is not general snapshot validation or authentication; the complete provenance-removal limitation remains.
+
+The room test depends on the existing dirty foundation. Its exact already-applied delta is `docs/superpowers/patches/2026-11-06-malformed-inventory-room.patch`; never reapply it. Checks cover the combined working tree.
