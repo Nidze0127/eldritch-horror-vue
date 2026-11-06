@@ -1,0 +1,5 @@
+# Norman and peer Trish in The Future 08
+
+The exact scan-verified, combat-free Future 08 tree permits a Silver Key owner Norman holding the unique Sword and Statue with one colocated peer Trish. Sword and Statue have no applicable effect on the printed Will, Lore and Strength branches. Existing checkpoint, unique-source and foreign Artifact restrictions remain in force. Peer consent precedes the owner's final choice; Norman's Sanity, the physical Clue, and the Key discount remain independent. Success closes and returns the bound Gate; failure can cost Health or grant physical Amnesia.
+
+The change depends on the pre-existing dirty engine and room foundation. The exact integration deltas in `docs/superpowers/patches/2026-11-07-norman-peer-world08-{index,boundary,room}.patch` are already applied: do not apply them again. Verification covers the combined working tree. Room tests inject a state with investigator substitution and exercise live reconnect, not production persisted restoration. Total removal of all checkpoint provenance remains a known limitation.

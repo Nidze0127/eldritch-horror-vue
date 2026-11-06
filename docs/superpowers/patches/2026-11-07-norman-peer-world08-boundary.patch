@@ -1,0 +1,7 @@
+--- a/packages/engine/test/norman-sword-statue-world08.test.ts
++++ b/packages/engine/test/norman-sword-statue-world08.test.ts
+@@ -76 +76 @@
+-it.each(["peer-trish", "duplicate-statue", "altered-tree"])("rejects %s before drawing or rolling", variant => {
++it.each(["duplicate-statue", "altered-tree"])("rejects %s before drawing or rolling", variant => {
+@@ -84 +83,0 @@
+-  if (variant === "peer-trish") { state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
