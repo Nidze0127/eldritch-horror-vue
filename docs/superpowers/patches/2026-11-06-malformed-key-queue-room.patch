@@ -1,0 +1,19 @@
+diff --git a/apps/server/test/SilverKeyOtherWorld.test.ts b/apps/server/test/SilverKeyOtherWorld.test.ts
+index e0ba46a..94d79ee 100644
+--- a/apps/server/test/SilverKeyOtherWorld.test.ts
++++ b/apps/server/test/SilverKeyOtherWorld.test.ts
+@@ -3222,0 +3223,14 @@ export function registerSilverKeyOtherWorldRoomTests(
++    it("rejects a malformed encounter queue atomically at the room boundary", async () => {
++      const f = await fixture();
++      await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
++      const before = f.internal.toEngineState();
++      assert.ok(before.pendingDecision);
++      for (const queue of [null, [null], [{ kind: "damage_reaction", offered: { kind: "statue", paymentModes: {} } }]]) {
++        const bad = structuredClone(before);
++        (bad.pendingLocationEncounter as unknown as { queue: unknown }).queue = queue;
++        assert.throws(() => f.internal.applyEngineState(bad), /Silver Key encounter/);
++        assert.deepEqual(f.internal.toEngineState(), before);
++      }
++      await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: before.pendingDecision!.id, selectedOptionIds: [] });
++      assert.deepEqual(f.commandErrors, []);
++    });
