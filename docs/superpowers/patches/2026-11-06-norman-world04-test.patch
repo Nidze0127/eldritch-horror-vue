@@ -1,0 +1,7 @@
+diff --git a/packages/engine/test/sword-key-world04.test.ts b/packages/engine/test/sword-key-world04.test.ts
+index 4df49e8..922745f 100644
+--- a/packages/engine/test/sword-key-world04.test.ts
++++ b/packages/engine/test/sword-key-world04.test.ts
+@@ -68 +68 @@ it("advances Doom once after both tests fail", () => {
+-it.each(["norman", "self-trish", "peer-trish", "peer-artifact", "tree", "duplicate"])("rejects unsupported %s before drawing", variant => {
++it.each(["self-trish", "peer-trish", "peer-artifact", "tree", "duplicate"])("rejects unsupported %s before drawing", variant => {

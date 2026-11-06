@@ -1,0 +1,7 @@
+# Norman, Sword and Statue in Lost Carcosa 04
+
+The Silver Key owner may be Norman while holding the Sword, with or without the Grotesque Statue, for the exact verified Other World 04 tree. The Sword affects Combat, absent here. Statue prevents ordinary Sanity loss, not Norman's voluntary payment. The encounter's Lore success closes the physical Gate before the optional Delay and Clue reward; its failure leads to Influence and potentially Doom. Key rerolls, physical Clue payment, source validation and checkpoint checks remain in force; Trish and other colocated Artifact combinations remain guarded.
+
+Tests exercise Norman's Sanity and Key/physical Clue rerolls, Gate and checkpoint tampering, and a two-client reconnect with owner-only decisions. The room fixture substitutes Norman without his starting Spell. The room's internal JSON state application is an integrity test, not evidence of a production persisted-save restoration path. Removing every provenance signal from a mutable snapshot remains undetectable.
+
+This iteration completes previously uncommitted work and depends on the existing dirty foundation. Its exact **already-applied** engine, room and obsolete negative-test deltas are `docs/superpowers/patches/2026-11-06-norman-world04-{index,room,test}.patch`; never reapply them in this workspace. Checks cover the combined working tree, not the scoped commit alone. The prior untracked Norman engine test remains outside this commit.

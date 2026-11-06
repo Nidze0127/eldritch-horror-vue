@@ -1,0 +1,7 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index 1ad43c0..4ba5deb 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3090 +3090 @@ function swordKeyWorldIsValid(state: GameState, holder: EnginePlayer, player: En
+-  if (cardId === "encounter_other_world_04" && (player.investigatorId === "norman_withers" || state.players.some(candidate =>
++  if (cardId === "encounter_other_world_04" && (state.players.some(candidate =>
