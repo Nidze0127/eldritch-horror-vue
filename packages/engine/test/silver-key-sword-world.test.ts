@@ -41,7 +41,7 @@ it.each(["duplicate", "definition", "tree", "other card"])("rejects unsupported 
   if (field === "duplicate") state.privateState.deckOrderById.artifacts!.push(sword);
   if (field === "definition") content.artifacts = content.artifacts!.map(c => c.id === sword ? { ...c, engineEffects: [] } : c);
   if (field === "tree") content.otherWorldEncounters = content.otherWorldEncounters!.map(c => c.id === "encounter_other_world_02" ? { ...c, sections: { initial: { kind: "effects", effects: [] } } } : c);
-  if (field === "other card") state.privateState.deckOrderById["encounter:other_world"] = ["encounter_other_world_04", ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== "encounter_other_world_04")];
+  if (field === "other card") state.privateState.deckOrderById["encounter:other_world"] = ["encounter_other_world_05", ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== "encounter_other_world_05")];
   const before = structuredClone(state); let rolls = 0;
   const result = resolveOtherWorldEncounter(state, "host", "gate", content, { ...ctx, rollDie: () => { rolls++; return 6; } });
   expect(result.ok).toBe(false); expect(rolls).toBe(0); expect(state).toEqual(before);

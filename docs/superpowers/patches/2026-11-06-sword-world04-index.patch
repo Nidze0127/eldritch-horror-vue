@@ -1,0 +1,16 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index 53d3ee1..22869de 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3086,7 +3086,10 @@ function statueWorldIsValid(state: GameState, player: EnginePlayer, content: Gam
+ function swordKeyWorldIsValid(state: GameState, holder: EnginePlayer, player: EnginePlayer, content: GameContent): boolean {
+   const cardId = state.pendingLocationEncounter?.cardId ?? state.privateState.deckOrderById["encounter:other_world"]?.[0];
+   const cards = content.otherWorldEncounters?.filter(card => card.id === cardId) ?? [];
+-  const expected = cardId === "encounter_other_world_10" ? statueWorld10 : cardId === "encounter_other_world_02" ? statueWorld02 : cardId === "encounter_other_world_03" ? statueWorld03 : cardId === "encounter_other_world_14" ? statueWorld14 : cardId === "encounter_other_world_11" ? statueWorld11 : cardId === "encounter_other_world_16" ? statueWorld16 : undefined;
++  const expected = cardId === "encounter_other_world_04" ? statueWorld04 : cardId === "encounter_other_world_10" ? statueWorld10 : cardId === "encounter_other_world_02" ? statueWorld02 : cardId === "encounter_other_world_03" ? statueWorld03 : cardId === "encounter_other_world_14" ? statueWorld14 : cardId === "encounter_other_world_11" ? statueWorld11 : cardId === "encounter_other_world_16" ? statueWorld16 : undefined;
++  if (cardId === "encounter_other_world_04" && (player.investigatorId === "norman_withers" || state.players.some(candidate =>
++    candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated &&
++    (candidate.investigatorId === "trish_scarborough" || candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId))))) return false;
+   if (cardId === "encounter_other_world_16" && (state.players.some(candidate =>
+     candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated && candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId && !(id === statueId && statueWorldIsValid(state, player, content)))))) return false;
+   if ((cardId === "encounter_other_world_14" || cardId === "encounter_other_world_10" || cardId === "encounter_other_world_11") && (state.players.some(candidate =>
