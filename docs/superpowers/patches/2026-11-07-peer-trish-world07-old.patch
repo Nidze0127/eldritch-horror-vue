@@ -1,0 +1,8 @@
+diff --git a/packages/engine/test/sword-statue-key-world07.test.ts b/packages/engine/test/sword-statue-key-world07.test.ts
+--- a/packages/engine/test/sword-statue-key-world07.test.ts
++++ b/packages/engine/test/sword-statue-key-world07.test.ts
+@@ -79 +79 @@
+-it.each(["foreign", "duplicate", "duplicate-statue", "tree", "trish"])("rejects %s before drawing", variant => {
++it.each(["foreign", "duplicate", "duplicate-statue", "tree"])("rejects %s before drawing", variant => {
+@@ -89 +88,0 @@
+-  if (variant === "trish") { state.players[1]!.locationId = state.players[0]!.locationId; state.players[1]!.investigatorId = "trish_scarborough"; }

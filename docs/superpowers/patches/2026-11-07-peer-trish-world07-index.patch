@@ -1,0 +1,6 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3090 +3090 @@
+-  if (cardId === "encounter_other_world_07" && (player.investigatorId === "norman_withers" && !statueWorldIsValid(state, player, content) || otherWorldTrishPresent(state, player.id) && (!selfTrishWorldSupported(state, player.id, content) || !statueWorldIsValid(state, player, content)) || state.players.some(candidate =>
++  if (cardId === "encounter_other_world_07" && (player.investigatorId === "norman_withers" && !statueWorldIsValid(state, player, content) || otherWorldTrishPresent(state, player.id) && (!(selfTrishWorldSupported(state, player.id, content) || peerTrishWorldSupported(state, player.id, content)) || !statueWorldIsValid(state, player, content)) || state.players.some(candidate =>
