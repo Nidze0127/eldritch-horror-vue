@@ -15,7 +15,7 @@ export function encounterEvidenceIsReadable(state: GameState): boolean {
   if (!pending(state)) return true;
   const options = state.pendingDecision?.optionIds;
   const peer = state.pendingLocationEncounter?.trishPeer;
-  return state.players.every(player => player.artifactIds === undefined || Array.isArray(player.artifactIds) && Array.from(player.artifactIds).every(id => typeof id === "string"))
+  return Array.isArray(state.players) && Array.from(state.players).every(player => player !== null && typeof player === "object" && (player.artifactIds === undefined || Array.isArray(player.artifactIds) && Array.from(player.artifactIds).every(id => typeof id === "string")))
     && (!state.pendingDecision || Array.isArray(options) && Array.from(options).every(id => typeof id === "string"))
     && (peer === undefined || peer !== null && typeof peer === "object"
       && (peer.requested === undefined || typeof peer.requested === "string")
