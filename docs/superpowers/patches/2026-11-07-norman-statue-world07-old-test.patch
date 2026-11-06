@@ -1,0 +1,9 @@
+diff --git a/packages/engine/test/sword-statue-key-world07.test.ts b/packages/engine/test/sword-statue-key-world07.test.ts
+index 4a4e524..cd6fbab 100644
+--- a/packages/engine/test/sword-statue-key-world07.test.ts
++++ b/packages/engine/test/sword-statue-key-world07.test.ts
+@@ -79 +79 @@ it("keeps the original Clue bonus after paying for a reroll", () => {
+-it.each(["foreign", "duplicate", "duplicate-statue", "tree", "norman", "trish"])("rejects %s before drawing", variant => {
++it.each(["foreign", "duplicate", "duplicate-statue", "tree", "trish"])("rejects %s before drawing", variant => {
+@@ -89 +88,0 @@ it.each(["foreign", "duplicate", "duplicate-statue", "tree", "norman", "trish"])
+-  if (variant === "norman") state.players[0]!.investigatorId = "norman_withers";

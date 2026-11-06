@@ -1,0 +1,7 @@
+# Norman, Sword, Statue and Silver Key in Dreamlands 07
+
+The printed encounter tests Will with the held-Clue bonus, then Strength on success. Sword affects Combat Encounters and Statue prevents Sanity loss; neither changes this encounter's printed effects. The exact-tree guard admits Norman only with the validated unique Statue and Sword and Key; Trish and foreign Artifact boundaries remain closed. Existing checkpoint and physical Gate and Clue conservation remain authoritative.
+
+The first test reproduced ENCOUNTER_UNSUPPORTED before the guard change. Engine coverage exercises Sanity and physical or discounted Clue payments, the unchanged initial dice pool, once-round Norman use, renewed Key reroll, Gate closure, Health and Delay, and corrupted checkpoint/source rejection without rolling. A two-client room test exercises owner-only Sanity selection, rejection by the other player and reconnect; its JSON injection is not production persistence.
+
+Independent review identified an unintended admission without Statue; the guard was narrowed and the reviewer found no remaining actionable issues. Existing dirty prerequisites are required. The accompanying patches record only this iteration's already-applied changes to dirty files: do not apply them again. Reverse-check with `git apply --reverse --check --unidiff-zero`. Verification is on the combined working tree, not an isolated checkout of this commit.
