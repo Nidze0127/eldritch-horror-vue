@@ -1,0 +1,7 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3090 +3089,0 @@
+-  if (cardId === "encounter_other_world_08" && player.investigatorId === "trish_scarborough") return false;
+@@ -3093 +3092 @@
+-    (candidate.investigatorId === "trish_scarborough" || candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId)))) return false;
++    (candidate.id !== player.id && candidate.investigatorId === "trish_scarborough" || candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId)))) return false;
