@@ -1,0 +1,37 @@
+diff --git a/apps/server/test/SilverKeyOtherWorld.test.ts b/apps/server/test/SilverKeyOtherWorld.test.ts
+index 93fdfb4..97bb3bb 100644
+--- a/apps/server/test/SilverKeyOtherWorld.test.ts
++++ b/apps/server/test/SilverKeyOtherWorld.test.ts
+@@ -347,6 +347,32 @@ export function registerSilverKeyOtherWorldRoomTests(
+       assert.ok(done.otherWorldDiscardIds!.includes("encounter_other_world_02"));
+       for (const value of [f.guest.state.toJSON(), ...foreign]) assert.doesNotMatch(JSON.stringify(value), /trish-key:|silverKeyEncounter|tokenPoolById/);
+     });
++    it("rejects stripped Key fallback evidence after peer refusal", async () => {
++      const f = await fixture();
++      const initial = f.internal.toEngineState();
++      initial.players[1]!.investigatorId = "trish_scarborough";
++      initial.players[0]!.skillImprovements.will = 1;
++      f.internal.applyEngineState(initial);
++      f.internal.createEngineContext = () => createDeterministicEngineContext({ dice: Array(20).fill(1), ids: Array.from({ length: 30 }, (_, i) => `fallback-${f.room.state.stateVersion}-${i}`), tokenIndexes: Array(20).fill(0), shuffleIndexes: Array(19).fill(0) });
++      await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
++      const first = f.internal.toEngineState().pendingDecision!;
++      await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: first.id, selectedOptionIds: ["trish-key:0:1"] });
++      const consent = f.internal.toEngineState().pendingDecision!;
++      await f.send(f.guest, { type: "RESOLVE_DECISION", decisionId: consent.id, selectedOptionIds: ["decline"] });
++      const before = f.internal.toEngineState();
++      assert.equal(before.pendingLocationEncounter!.trishPeer!.approved, "silver-key-discount:0");
++      const bad = structuredClone(before);
++      bad.pendingDecision!.optionIds = [];
++      bad.players[0]!.artifactIds = [];
++      bad.players[1]!.investigatorId = "mark_harrigan";
++      bad.privateState.deckOrderById.artifacts!.push("artifact_the_silver_key");
++      delete bad.privateState.silverKey;
++      delete bad.privateState.silverKeyEncounter;
++      delete bad.pendingLocationEncounter!.silverKeyCheckpointRequired;
++      assert.throws(() => f.internal.applyEngineState(bad), /Silver Key encounter/);
++      assert.deepEqual(f.internal.toEngineState(), before);
++      assert.ok(before.activeGateIds!.includes(f.gateId));
++    });
+     it("resumes peer Trish consent after reconnect and completes the bound Gate", async () => {
+       const f = await fixture();
+       const state = f.internal.toEngineState();

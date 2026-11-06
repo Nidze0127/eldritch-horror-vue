@@ -9,7 +9,7 @@ function relevant(state: GameState, content: GameContent): boolean {
   const keyOptions = state.pendingDecision?.optionIds?.some(id => id.startsWith("trish-key:") || id.startsWith("silver-key-reroll:") || id.startsWith("silver-key-discount:") || id === "artifact_grotesque_statue:silver-key" || id === "accept-silver-key" || id === "accept-silver-key-norman");
   const keyStatueOffer = state.pendingLocationEncounter?.queue.some(node => node.kind === "damage_reaction" && node.offered?.kind === "statue" && node.offered.paymentModes?.includes("silver-key"));
   const peer = state.pendingLocationEncounter?.trishPeer;
-  const keyConsent = peer?.requested?.startsWith("trish-key:") || peer?.approved?.startsWith("trish-key:");
+  const keyConsent = peer?.requested?.startsWith("trish-key:") || peer?.approved?.startsWith("trish-key:") || peer?.approved?.startsWith("silver-key-discount:");
   return state.pendingLocationEncounter?.silverKeyCheckpointRequired === true || !!keyConsent || !!keyOptions || !!keyStatueOffer || state.activeTest?.silverKeyRerollUsed === true || state.players.some(player => player.id === state.pendingLocationEncounter?.playerId && player.artifactIds?.includes(silverKeyId));
 }
 function binding(state: GameState, content: GameContent): string | undefined {

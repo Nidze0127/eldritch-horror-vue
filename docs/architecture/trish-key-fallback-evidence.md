@@ -1,0 +1,5 @@
+# Trish refusal and Silver Key checkpoint evidence
+
+When a peer Trish declines a two-die Silver Key reroll, the stored `approved` fallback is `silver-key-discount:<die>`. This surviving evidence independently requires the Key encounter checkpoint even if the source, seal, marker and decision options have been stripped. A normal physical-Clue fallback (`die-<die>`) remains usable without the Key. With a living Trish, the separate non-Key Trish guard already rejected the corrupted snapshot; this is defense in depth when that identity is also altered, not authentication of arbitrary snapshots. Removing all provenance remains undetectable, and no production persisted-snapshot restore is claimed.
+
+The new engine test exercises the real consent/refusal transitions and the non-Key payment. The two-client test checks the internal room validator and atomic rejection, not production persistence. Its exact already-applied delta is `docs/superpowers/patches/2026-11-06-trish-fallback-room.patch`; never reapply it. The room test depends on the existing dirty foundation, and verification covers the combined working tree rather than this commit in isolation.
