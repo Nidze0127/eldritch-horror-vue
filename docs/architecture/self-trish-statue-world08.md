@@ -1,0 +1,5 @@
+# Self Trish, Sword and Statue in The Future 08
+
+The Silver Key owner Trish may carry the unique Sword of Saint Jerome and Grotesque Statue through the exact verified Other World 08 tree. Neither Artifact triggers in this combat-free encounter without Sanity loss. Trish's two-die Clue reroll follows the [official Reference Guide](https://www.fantasyflightgames.com/ffg_content/eldritch-horror/EH01%20Reference%20Guide.pdf); combining the separate card effects is an inference. Physical Clues, the original Gate, source identities and private Key checkpoint retain existing validation. Peer Trish and Norman with this combination remain guarded; no new card is admitted.
+
+The two-client test covers an owner-only decision, rejected peer command and reconnect; internal JSON injection is not production persisted restoration. This change depends on existing uncommitted engine and room foundations. The exact deltas in `docs/superpowers/patches/2026-11-07-self-trish-statue-world08-{index,room}.patch` are already applied; never reapply them. Checks cover the combined working tree, not the scoped commit in isolation.

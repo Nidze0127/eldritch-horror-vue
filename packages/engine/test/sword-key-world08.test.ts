@@ -54,14 +54,13 @@ it("rejects modified card content before drawing or rolling", () => {
   const result = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 6; } });
   expect(result.ok).toBe(false); expect(rolls).toBe(0);
 });
-it.each(["peer-artifact", "tree", "duplicate", "norman-peer-trish", "self-trish-statue"])("rejects unsupported %s before drawing", variant => {
+it.each(["peer-artifact", "tree", "duplicate", "norman-peer-trish"])("rejects unsupported %s before drawing", variant => {
   const { state, content } = keyWorldFixture();
   const card = "encounter_other_world_08", sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue";
   state.players[0]!.artifactIds!.push(sword);
   state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword);
   state.privateState.deckOrderById["encounter:other_world"] = [card, ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== card)];
   content.conditions = [{ id: "condition_amnesia_01", kind: "amnesia", trait: "madness" }]; state.privateState.tokenPoolById["condition:amnesia"] = ["condition_amnesia_01"];
-  if (variant === "self-trish-statue") { state.players[0]!.investigatorId = "trish_scarborough"; state.players[0]!.artifactIds!.push(statue); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== statue); }
   if (variant === "norman-peer-trish") { state.players[0]!.investigatorId = "norman_withers"; state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
   if (variant === "peer-artifact") { const player = state.players[1]!; player.locationId = state.players[0]!.locationId; player.artifactIds = [...(player.artifactIds ?? []), statue]; state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== statue); }
   if (variant === "tree") content.otherWorldEncounters = content.otherWorldEncounters!.map(c => c.id === card ? { ...c, sections: { initial: { kind: "effects", effects: [] } } } : c);
