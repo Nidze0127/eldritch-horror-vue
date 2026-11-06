@@ -1,0 +1,28 @@
+diff --git a/apps/server/test/SilverKeyOtherWorld.test.ts b/apps/server/test/SilverKeyOtherWorld.test.ts
+index 05685e1..93fdfb4 100644
+--- a/apps/server/test/SilverKeyOtherWorld.test.ts
++++ b/apps/server/test/SilverKeyOtherWorld.test.ts
+@@ -2806,0 +2807,23 @@ export function registerSilverKeyOtherWorldRoomTests(
++    it("rejects stripped Statue Key evidence during room restoration", async () => {
++      const f = await fixture("encounter_other_world_06");
++      const initial = f.internal.toEngineState();
++      initial.players[0]!.artifactIds!.push("artifact_grotesque_statue");
++      initial.privateState.deckOrderById.artifacts = initial.privateState.deckOrderById.artifacts!.filter(id => id !== "artifact_grotesque_statue");
++      f.internal.applyEngineState(initial);
++      f.internal.createEngineContext = () => createDeterministicEngineContext({ dice: Array(20).fill(1), ids: Array.from({ length: 30 }, (_, i) => `statue-evidence-${f.room.state.stateVersion}-${i}`), tokenIndexes: Array(20).fill(0), shuffleIndexes: Array(19).fill(0) });
++      await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
++      for (let i = 0; i < 2; i++) {
++        const s = f.internal.toEngineState();
++        await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: s.pendingDecision!.id, selectedOptionIds: [] });
++      }
++      const before = f.internal.toEngineState();
++      assert.ok(before.pendingDecision!.optionIds.includes("artifact_grotesque_statue:silver-key"));
++      const bad = structuredClone(before);
++      bad.players[0]!.artifactIds = bad.players[0]!.artifactIds!.filter(id => id !== "artifact_the_silver_key");
++      bad.privateState.deckOrderById.artifacts!.push("artifact_the_silver_key");
++      delete bad.privateState.silverKey;
++      delete bad.privateState.silverKeyEncounter;
++      delete bad.pendingLocationEncounter!.silverKeyCheckpointRequired;
++      assert.throws(() => f.internal.applyEngineState(bad), /Silver Key encounter/);
++      assert.deepEqual(f.internal.toEngineState(), before);
++    });

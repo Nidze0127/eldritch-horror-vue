@@ -14,6 +14,12 @@ A future persistence implementation needs an independently trusted integrity/pro
 
 ## Trish-Key provenance evidence (2026-11-06)
 
-A remaining `trish-key:` reroll option or peer consent request/approval now requires the Silver Key encounter checkpoint. The engine rejects a missing seal even if the Key, usage and marker have been removed, while ordinary `trish-clue:` decisions remain valid. This is evidence-based validation, not authentication of arbitrary snapshots; complete removal of all provenance remains indistinguishable from a legitimate non-Key state. The Statue Key-payment option is a separate remaining evidence gap.
+A remaining `trish-key:` reroll option or peer consent request/approval now requires the Silver Key encounter checkpoint. The engine rejects a missing seal even if the Key, usage and marker have been removed, while ordinary `trish-clue:` decisions remain valid. This is evidence-based validation, not authentication of arbitrary snapshots; complete removal of all provenance remains indistinguishable from a legitimate non-Key state. The Statue Key-payment evidence is covered by the follow-up below.
 
 The two-client room test exercises private consent and the internal restoration validator, not production persisted-snapshot restoration. The room test file was already dirty; its exact **already-applied** delta is `docs/superpowers/patches/2026-11-06-trish-key-evidence-room.patch`. Never reapply it. Verification covers the combined working tree and depends on that pre-existing foundation.
+
+## Statue Key-payment evidence (2026-11-06)
+
+A pending Statue reaction now requires the Key checkpoint when either its decision retains the exact Silver Key payment option or its queued offer retains the Silver Key payment mode. These signals are checked independently, including before a declined decision mutates state. Ordinary Statue Clue payment does not itself imply Key provenance. This remains bounded validation: removing every provenance signal cannot be detected from a self-contained mutable snapshot. Existing non-Key ambush tests exercise the physical Clue payment; the new negative helper control alone is not a real encounter.
+
+The room test depends on the pre-existing dirty room-test foundation. Its exact already-applied delta is `docs/superpowers/patches/2026-11-06-statue-key-evidence-room.patch`; never reapply it. Checks cover the combined working tree.
