@@ -1,0 +1,9 @@
+diff --git a/packages/engine/test/sword-statue-key-world08.test.ts b/packages/engine/test/sword-statue-key-world08.test.ts
+index b855ecc..f830c96 100644
+--- a/packages/engine/test/sword-statue-key-world08.test.ts
++++ b/packages/engine/test/sword-statue-key-world08.test.ts
+@@ -96 +96 @@ it.each(["silver-key-discount:0", "die-0"])("pays reroll with %s and rejects alt
+-it.each(["duplicate", "foreign", "peer-trish", "norman"])("rejects %s with Sword, Statue and Key", variant => {
++it.each(["duplicate", "foreign", "norman"])("rejects %s with Sword, Statue and Key", variant => {
+@@ -100 +99,0 @@ it.each(["duplicate", "foreign", "peer-trish", "norman"])("rejects %s with Sword
+-  if (variant === "peer-trish") { state.players[1]!.locationId = state.players[0]!.locationId; state.players[1]!.investigatorId = "trish_scarborough"; }

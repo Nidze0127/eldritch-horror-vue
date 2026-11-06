@@ -1,0 +1,7 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index cb61352..7c9ef74 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3092 +3092 @@ function swordKeyWorldIsValid(state: GameState, holder: EnginePlayer, player: En
+-    (player.investigatorId === "norman_withers" && candidate.id !== player.id && candidate.investigatorId === "trish_scarborough" || candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId && !(id === statueId && !state.players.some(peer => peer.id !== player.id && peer.locationId === player.locationId && !peer.defeated && !peer.eliminated && peer.investigatorId === "trish_scarborough") && statueWorldIsValid(state, player, content)))))) return false;
++    (player.investigatorId === "norman_withers" && candidate.id !== player.id && candidate.investigatorId === "trish_scarborough" || candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId && !(id === statueId && statueWorldIsValid(state, player, content)))))) return false;
