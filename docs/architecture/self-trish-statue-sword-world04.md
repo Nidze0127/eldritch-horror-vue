@@ -1,0 +1,7 @@
+# Self Trish, Statue, Sword and Silver Key in Lost Carcosa 04
+
+The existing exact Lost Carcosa 04 tree has no Combat or Sanity loss, so Sword and Statue are passive during this encounter. Self Trish may use the existing two-die Clue reroll with the Key owner holding both artifacts. The interaction follows the printed card abilities and the Trish clarification in the [FFG Reference Guide, p. 13](https://images-cdn.fantasyflightgames.com/ffg_content/eldritch-horror/EH01%20Reference%20Guide.pdf); an independent reviewer inspected the card scans. Peer Trish and peer Artifacts remain guarded for this card. No new card is admitted.
+
+Tests exercise physical Clue and Key discount payments, Gate and card lifecycle, private reconnection, foreign commands, altered tree, missing or duplicated artifacts, Clue inventory and checkpoint tampering. The room fixture substitutes Trish's identity and tests privacy and reconnect rather than canonical investigator setup. As before, complete removal of checkpoint provenance cannot be authenticated, and internal JSON restoration is not production persisted restoration.
+
+The engine, boundary and room files were already dirty. Their exact **already-applied** changes are in `docs/superpowers/patches/2026-11-06-self-trish-statue-world04-{index,boundary,room}.patch`; never apply them again. This scoped commit depends on the existing dirty foundations. Verification covers the combined working tree, not the isolated commit.
