@@ -1,0 +1,9 @@
+diff --git a/packages/engine/test/sword-key-world04.test.ts b/packages/engine/test/sword-key-world04.test.ts
+index 905cb1b..015d907 100644
+--- a/packages/engine/test/sword-key-world04.test.ts
++++ b/packages/engine/test/sword-key-world04.test.ts
+@@ -68 +68 @@ it("advances Doom once after both tests fail", () => {
+-it.each(["peer-trish", "peer-artifact", "tree", "duplicate"])("rejects unsupported %s before drawing", variant => {
++it.each(["peer-artifact", "tree", "duplicate"])("rejects unsupported %s before drawing", variant => {
+@@ -75 +74,0 @@ it.each(["peer-trish", "peer-artifact", "tree", "duplicate"])("rejects unsupport
+-  if (variant === "peer-trish") { state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
