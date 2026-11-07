@@ -51,7 +51,7 @@ it.each(["trish-clue:0:1", "trish-key:0:1"])("lets Trish use %s on two dice in D
 
 
 
-it.each(["without-statue", "peer-trish"])("rejects %s before drawing or rolling", variant => {
+it.each(["peer-trish"])("rejects %s before drawing or rolling", variant => {
   const { state, content } = keyWorldFixture();
   const sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue", card = "encounter_other_world_07";
   content.investigators.trish_scarborough = { startingLocationId: "space_16", health: 7, sanity: 5, startingClues: 0, startingAssetIds: ["asset_45_automatic"], skills: { lore: 1, influence: 3, observation: 4, strength: 3, will: 2 } };

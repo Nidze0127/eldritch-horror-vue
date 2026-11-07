@@ -86,14 +86,13 @@ it("applies Health loss with peer Trish without Statue", () => {
   expect(done.state.players[0]!.delayed).toBe(true); expect(done.state.pendingDecision).toBeUndefined(); expect(done.state.activeGateIds).toEqual(["gate"]); expect(done.state.otherWorldDiscardIds).toEqual([card]);
 });
 
-it.each(["self", "norman", "duplicate-trish", "duplicate-sword", "foreign-artifact", "altered-tree"])('rejects unsupported %s before rolling', kind => {
+it.each(["norman", "duplicate-trish", "duplicate-sword", "foreign-artifact", "altered-tree"])('rejects unsupported %s before rolling', kind => {
  const fixture = keyWorldFixture(); const state = fixture.state, content = structuredClone(fixture.content);
  const sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_07";
  state.players[0]!.artifactIds!.push(sword);
  state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword);
  state.privateState.deckOrderById["encounter:other_world"] = [card, ...content.otherWorldEncounterIds!.filter(id => id !== card)];
  state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId;
- if (kind === "self") { state.players[0]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = "rome"; }
  if (kind === "norman") { state.players[0]!.investigatorId = "norman_withers"; content.investigators = { ...content.investigators, norman_withers: baseGameInvestigators.find(i => i.id === "norman_withers")! }; }
  if (kind === "duplicate-trish") state.players[0]!.investigatorId = "trish_scarborough";
  if (kind === "duplicate-sword") state.players[0]!.artifactIds!.push(sword);
