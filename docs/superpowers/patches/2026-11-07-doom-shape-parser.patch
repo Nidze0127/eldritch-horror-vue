@@ -1,0 +1,13 @@
+diff --git a/packages/engine/src/encounter-instructions.ts b/packages/engine/src/encounter-instructions.ts
+index 452b5ef..ee66d8f 100644
+--- a/packages/engine/src/encounter-instructions.ts
++++ b/packages/engine/src/encounter-instructions.ts
+@@ -56,7 +56,7 @@ export function parseLocationEncounterInstruction(value: unknown, depth = 0): Lo
+       if (raw.kind === "discard_encountered_clue" && "markerId" in raw && typeof raw.markerId === "string" && raw.markerId) { effects.push({ kind: raw.kind, markerId: raw.markerId }); continue; }
+       if (raw.kind === "relocate_encountered_clue" && "markerId" in raw && typeof raw.markerId === "string" && "destination" in raw && raw.destination === "nearest_sea") { effects.push({ kind: raw.kind, markerId: raw.markerId, destination: raw.destination }); continue; }
+       if (raw.kind === "doom_retreat" && "amount" in raw && raw.amount === 1) { effects.push({ kind: raw.kind, amount: 1 }); continue; }
+-      if (raw.kind === "doom_advance" && "amount" in raw && raw.amount === 1) { effects.push({ kind: raw.kind, amount: 1 }); continue; }
++      if (raw.kind === "doom_advance" && Object.keys(raw).length === 2 && Object.prototype.propertyIsEnumerable.call(raw, "kind") && Object.prototype.propertyIsEnumerable.call(raw, "amount") && "amount" in raw && raw.amount === 1) { effects.push({ kind: raw.kind, amount: 1 }); continue; }
+       if (raw.kind === "discard_item_assets" && "amount" in raw && (raw.amount === 1 || raw.amount === 2)) { effects.push({ kind: raw.kind, amount: raw.amount }); continue; }
+       if (raw.kind === "discard" && Object.keys(raw).length === 2 && "target" in raw && raw.target === "item") { effects.push({ kind: "discard_item_possession" }); continue; }
+       if (raw.kind === "artifact") {
