@@ -1,0 +1,11 @@
+--- a/packages/engine/src/encounter-instructions.ts
++++ b/packages/engine/src/encounter-instructions.ts
+@@ -51,7 +51,7 @@
+     const effects: LocationEncounterEffect[] = [];
+     for (const raw of value.effects as unknown[]) {
+       if (!raw || typeof raw !== "object" || !("kind" in raw)) return undefined;
+-      if (raw.kind === "close_encountered_gate") { effects.push({ kind: "close_encountered_gate" }); continue; }
++      if (raw.kind === "close_encountered_gate" && Object.keys(raw).length === 1 && Object.prototype.hasOwnProperty.call(raw, "kind")) { effects.push({ kind: "close_encountered_gate" }); continue; }
+       if (raw.kind === "asset" && "trait" in raw && (raw.trait === "item" || raw.trait === "weapon") && "source" in raw && (raw.source === "deck" || raw.trait === "item" && raw.source === "reserve")) { effects.push({ kind: "asset", trait: raw.trait, source: raw.source }); continue; }
+       if (raw.kind === "discard_encountered_clue" && "markerId" in raw && typeof raw.markerId === "string" && raw.markerId) { effects.push({ kind: raw.kind, markerId: raw.markerId }); continue; }
+       if (raw.kind === "relocate_encountered_clue" && "markerId" in raw && typeof raw.markerId === "string" && "destination" in raw && raw.destination === "nearest_sea") { effects.push({ kind: raw.kind, markerId: raw.markerId, destination: raw.destination }); continue; }

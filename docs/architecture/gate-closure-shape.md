@@ -1,0 +1,7 @@
+# Gate closure instruction shape
+
+The encounter interpreter accepts `close_encountered_gate` only in its modeled JSON shape. Extra fields could encode an unsupported condition or cost; silently dropping them would allow the physical Gate to close without resolving that instruction. This is a defense for altered `GameContent`, not a defect identified in a printed card. Canonical Other World content already uses the strict shape. The FFG Reference Guide states that a closed Gate is discarded and that its discard pile is recycled when the stack is empty: https://images-cdn.fantasyflightgames.com/filer_public/39/c1/39c182c1-6b0d-46c4-b5eb-dd6886b4c798/eh01_reference_guide1.pdf.
+
+The engine tests exercise rejection before drawing or rolling, the modeled form, and an inherited `kind` boundary. A real two-client room test injects altered server content and checks the command error and unchanged engine state, restoring the shared content in `finally`. This does not establish persisted snapshot restoration or general validation of non-JSON objects.
+
+The implementation and room test depend on the existing dirty working-tree foundations. Their exact already-applied deltas are `docs/superpowers/patches/2026-11-07-gate-shape-parser.patch` and `docs/superpowers/patches/2026-11-07-gate-shape-room.patch`; do not apply them again. Verification covers the combined working tree, not this commit in isolation.

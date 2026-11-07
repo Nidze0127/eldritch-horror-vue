@@ -1,0 +1,30 @@
+--- a/apps/server/test/SilverKeyOtherWorld.test.ts
++++ b/apps/server/test/SilverKeyOtherWorld.test.ts
+@@ -1,4 +1,4 @@
+-import { baseGameGates } from "@eldritch/content";
++import { baseGameGates, baseGameOtherWorldEncounterRules } from "@eldritch/content";
+ import assert from "node:assert/strict";
+ import type { ColyseusTestServer } from "@colyseus/testing";
+ import {
+@@ -116,6 +116,21 @@
+         commandErrors,
+       };
+     }
++    it("rejects altered Gate closure content without changing the room", async () => {
++      const f = await fixture();
++      const card = baseGameOtherWorldEncounterRules.find(c => c.id === "encounter_other_world_02")!;
++      const original = card.sections.initial;
++      try {
++        card.sections.initial = { kind: "test", skill: "will", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate", cost: { kind: "clues", amount: -1 } }] }, fail: { kind: "effects", effects: [] } } as unknown as typeof original;
++        const before = f.internal.toEngineState();
++        await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
++        await eventually(() => f.commandErrors.length > 0);
++        assert.match(JSON.stringify(f.commandErrors), /ENCOUNTER_UNSUPPORTED/);
++        assert.deepEqual(f.internal.toEngineState(), before);
++      } finally {
++        card.sections.initial = original;
++      }
++    });
+     it("resumes Trish's non-Key physical Clue reroll privately after reconnect", async () => {
+       const f = await fixture();
+       const state = f.internal.toEngineState();
