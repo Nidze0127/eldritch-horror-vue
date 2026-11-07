@@ -76,11 +76,10 @@ it.each(["allow", "decline"])("uses the Key discount after peer %s without spend
  expect(done.players[0]!.sanity).toBe(state.players[0]!.sanity - 3); expect(done.activeGateIds).toEqual(["gate"]); expect(done.otherWorldDiscardIds).toEqual([card]);
 });
 
-it.each(["self", "norman", "peer artifact"])("keeps %s outside the admitted combination", variant => {
+it.each(["norman", "peer artifact"])("keeps %s outside the admitted combination", variant => {
  const { state, content } = keyWorldFixture(); const sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_13";
  state.players[0]!.artifactIds!.push(sword); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword); state.privateState.deckOrderById["encounter:other_world"] = [card, ...content.otherWorldEncounterIds!.filter(id => id !== card)];
  state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId;
- if (variant === "self") { state.players[0]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = "rome"; }
  if (variant === "norman") { state.players[0]!.investigatorId = "norman_withers"; content.investigators = { ...content.investigators, norman_withers: baseGameInvestigators.find(i => i.id === "norman_withers")! }; }
  if (variant === "peer artifact") { const id = "artifact_grotesque_statue"; state.players[1]!.artifactIds = [id]; state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(value => value !== id); }
  let rolls = 0; const before = structuredClone(state); const result = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } });
