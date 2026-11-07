@@ -1,0 +1,5 @@
+# Yuggoth 13: Sword, Statue and Silver Key
+
+A non-Norman investigator without a colocated Trish can resolve the exact Yuggoth 13 encounter while holding the unique Sword, Statue and Silver Key. The Sword has no combat effect here. On the failed Will and Lore branch, the Statue can prevent the three Sanity loss using a physical Clue or the Key discount; declining incurs the loss. The other branches retain their original Gate closure or Delay. The existing physical inventory, content and private checkpoint bindings remain required. Other combinations remain guarded.
+
+The engine, room test and older untracked engine test depend on pre-existing working-tree foundations. Their exact already-applied deltas are `docs/superpowers/patches/2026-11-07-sword-statue-yuggoth13-{index,room,old-test}.patch`; never reapply them. Verification covers the combined working tree, not this commit alone. The room test injects state and exercises private decisions and live reconnect, not production persisted restoration. Complete removal of all provenance remains indistinguishable in a mutable snapshot.

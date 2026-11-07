@@ -1,0 +1,9 @@
+diff --git a/packages/engine/test/sword-key-yuggoth13.test.ts b/packages/engine/test/sword-key-yuggoth13.test.ts
+index f40c2c8..b37c1d2 100644
+--- a/packages/engine/test/sword-key-yuggoth13.test.ts
++++ b/packages/engine/test/sword-key-yuggoth13.test.ts
+@@ -86 +86 @@ it.each(["silver-key-reroll:0", "die-0"])("resolves the %s reroll and preserves
+-it.each(["statue", "peer-artifact", "tree", "duplicate-sword"])("rejects unsupported %s before draw or RNG", variant => {
++it.each(["peer-artifact", "tree", "duplicate-sword"])("rejects unsupported %s before draw or RNG", variant => {
+@@ -93 +92,0 @@ it.each(["statue", "peer-artifact", "tree", "duplicate-sword"])("rejects unsuppo
+-  if (variant === "statue") { state.players[0]!.artifactIds!.push(statue); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== statue); }
