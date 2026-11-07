@@ -68,6 +68,14 @@ export function registerSilverKeyEncounterRoomTests(
       s.players[0]!.artifactIds = [key];
       s.players[0]!.assetIds = [];
       s.players[1]!.assetIds = [];
+      // Exercise the random setup collision: an undefeated Monster blocks the
+      // general encounter. Return the physical Monster to its cup afterward.
+      assert.ok(s.monsters.length > 0);
+      s.monsters[0]!.locationId = "arkham";
+      const arkhamMonsters = s.monsters.filter((monster) => monster.locationId === "arkham");
+      s.privateState.tokenPoolById.monsters!.push(...arkhamMonsters.map((monster) => monster.monsterId));
+      s.monsters = s.monsters.filter((monster) => monster.locationId !== "arkham");
+      s.monsterLocationIds = [...new Set(s.monsters.map((monster) => monster.locationId))];
       s.players[0]!.locationId = "arkham";
       s.players[1]!.locationId = "arkham";
       s.privateState.deckOrderById.artifacts =
