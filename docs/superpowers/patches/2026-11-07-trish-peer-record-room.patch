@@ -1,0 +1,48 @@
+diff --git a/apps/server/test/SilverKeyOtherWorld.test.ts b/apps/server/test/SilverKeyOtherWorld.test.ts
+index 5046023..a46f048 100644
+--- a/apps/server/test/SilverKeyOtherWorld.test.ts
++++ b/apps/server/test/SilverKeyOtherWorld.test.ts
+@@ -371,3 +371,3 @@ export function registerSilverKeyOtherWorldRoomTests(
+       delete bad.pendingLocationEncounter!.silverKeyCheckpointRequired;
+-      assert.throws(() => f.internal.applyEngineState(bad), /Silver Key encounter/);
++      assert.throws(() => f.internal.applyEngineState(bad), /Trish Other World|Silver Key encounter/);
+       assert.deepEqual(f.internal.toEngineState(), before);
+@@ -398,3 +398,3 @@ export function registerSilverKeyOtherWorldRoomTests(
+       delete strippedEvidence.pendingLocationEncounter!.silverKeyCheckpointRequired;
+-      assert.throws(() => f.internal.applyEngineState(strippedEvidence), /Silver Key encounter/);
++      assert.throws(() => f.internal.applyEngineState(strippedEvidence), /Trish Other World|Silver Key encounter/);
+       assert.deepEqual(f.internal.toEngineState(), beforeEvidence);
+@@ -479,2 +479,33 @@ export function registerSilverKeyOtherWorldRoomTests(
+     });
++    it("rejects a stripped checkpoint when a peer Trish record survives a declined Clue reroll", async () => {
++      const f = await fixture("encounter_other_world_02");
++      const state = f.internal.toEngineState();
++      state.players[0]!.artifactIds = [];
++      state.privateState.deckOrderById.artifacts!.push("artifact_the_silver_key");
++      delete state.privateState.silverKey;
++      state.players[1]!.investigatorId = "trish_scarborough";
++      const clue = state.privateState.tokenPoolById.clues!.pop()!;
++      state.privateState.tokenPoolById[`held_clues:${f.hostId}`] = [clue];
++      state.players[0]!.clues = 1;
++      f.internal.applyEngineState(state);
++      f.internal.createEngineContext = () => createDeterministicEngineContext({ dice: Array(20).fill(1), ids: Array.from({ length: 30 }, (_, i) => `peer-record-${f.room.state.stateVersion}-${i}`), tokenIndexes: Array(20).fill(0), shuffleIndexes: Array(19).fill(0) });
++      await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
++      const first = f.internal.toEngineState().pendingDecision!;
++      await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: first.id, selectedOptionIds: ["trish-clue:0:1"] });
++      const consent = f.internal.toEngineState().pendingDecision!;
++      await f.send(f.guest, { type: "RESOLVE_DECISION", decisionId: consent.id, selectedOptionIds: ["decline"] });
++      const before = f.internal.toEngineState();
++      assert.equal(before.pendingLocationEncounter!.trishPeer!.approved, "die-0");
++      const bad = structuredClone(before);
++      delete bad.privateState.trishWorldEncounter;
++      delete bad.pendingLocationEncounter!.trishWorldCheckpointRequired;
++      bad.players[1]!.investigatorId = "mark_harrigan";
++      bad.pendingDecision!.optionIds = bad.pendingDecision!.optionIds.filter(id => !id.startsWith("trish-clue:"));
++      assert.throws(() => f.internal.applyEngineState(bad), /Other World restoration rejected/);
++      assert.deepEqual(f.internal.toEngineState(), before);
++      await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: before.pendingDecision!.id, selectedOptionIds: ["die-0"] });
++      const after = f.internal.toEngineState();
++      assert.equal(after.players[0]!.clues, 0);
++      assert.ok(after.privateState.tokenPoolById.clue_discard!.includes(clue));
++    });
+     it("resumes non-Key Norman and peer Trish consent after reconnect", async () => {

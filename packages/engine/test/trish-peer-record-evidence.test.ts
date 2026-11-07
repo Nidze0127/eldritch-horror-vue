@@ -1,0 +1,36 @@
+import { expect, it } from "vitest";
+import { executeCommand, resolveOtherWorldEncounter } from "../src/index.js";
+import { trishWorldCheckpointValid } from "../src/trish-world-checkpoint.js";
+import { keyWorldFixture } from "./silver-key-world-fixture.js";
+import { spellContext } from "./spell-fixtures.js";
+
+it("requires a checkpoint when the peer record survives a declined Clue reroll", () => {
+  const { state, content } = keyWorldFixture();
+  state.players[0]!.artifactIds = [];
+  state.privateState.deckOrderById.artifacts!.push("artifact_the_silver_key");
+  delete state.privateState.silverKey;
+  state.players[1]!.investigatorId = "trish_scarborough";
+  state.players[1]!.locationId = state.players[0]!.locationId;
+  state.players[0]!.clues = 1;
+  content.clues = [{ id: "clue-0", locationId: "arkham" }];
+  state.privateState.tokenPoolById["held_clues:host"] = ["clue-0"];
+  const context = { ...spellContext, rollDie: () => 1 };
+  const initial = resolveOtherWorldEncounter(state, "host", "gate", content, context);
+  if (!initial.ok) throw new Error(initial.error.code);
+  const request = executeCommand(initial.state, "host", { type: "RESOLVE_DECISION", decisionId: initial.state.pendingDecision!.id, selectedOptionIds: ["trish-clue:0:1"] }, content, context);
+  if (!request.ok) throw new Error(request.error.code);
+  const declined = executeCommand(request.state, "guest", { type: "RESOLVE_DECISION", decisionId: request.state.pendingDecision!.id, selectedOptionIds: ["decline"] }, content, context);
+  if (!declined.ok) throw new Error(declined.error.code);
+  expect(declined.state.pendingLocationEncounter!.trishPeer!.approved).toBe("die-0");
+  expect(trishWorldCheckpointValid(declined.state, content)).toBe(true);
+  const altered = structuredClone(declined.state);
+  delete altered.privateState.trishWorldEncounter;
+  delete altered.pendingLocationEncounter!.trishWorldCheckpointRequired;
+  altered.players[1]!.investigatorId = "mark_harrigan";
+  altered.pendingDecision!.optionIds = altered.pendingDecision!.optionIds.filter(id => !id.startsWith("trish-clue:"));
+  expect(trishWorldCheckpointValid(altered, content)).toBe(false);
+  const before = structuredClone(altered); let rolls = 0;
+  expect(executeCommand(altered, "host", { type: "RESOLVE_DECISION", decisionId: altered.pendingDecision!.id, selectedOptionIds: ["die-0"] }, content, { ...context, rollDie: () => { rolls++; return 6; } }).ok).toBe(false);
+  expect(altered).toEqual(before); expect(rolls).toBe(0);
+  expect(executeCommand(declined.state, "host", { type: "RESOLVE_DECISION", decisionId: declined.state.pendingDecision!.id, selectedOptionIds: ["die-0"] }, content, context).ok).toBe(true);
+});

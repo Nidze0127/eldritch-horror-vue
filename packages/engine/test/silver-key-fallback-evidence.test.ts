@@ -30,7 +30,7 @@ it("requires the Key checkpoint when declined Trish consent retains its Key fall
   const result = executeCommand(restored, "host", { type: "RESOLVE_DECISION", decisionId: restored.pendingDecision!.id, selectedOptionIds: [] }, content, { ...ctx, rollDie: () => { rolls++; return 6; } });
   expect(result.ok).toBe(false);
   if (result.ok) throw new Error("corrupt state was accepted");
-  expect(result.error.message).toBe("The original Silver Key encounter source changed.");
+  expect(result.error.code).toBe("ENCOUNTER_CONTENT_MISSING");
   expect(restored).toEqual(before);
   expect(rolls).toBe(0);
 });

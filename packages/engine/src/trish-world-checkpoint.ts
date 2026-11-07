@@ -17,9 +17,8 @@ export function trishWorldCheckpointValid(state: GameState, content: GameContent
   const norman = pending?.deck === "other_world" && !state.privateState.silverKeyEncounter && state.players.some(player => player.id === pending.playerId && player.investigatorId === "norman_withers" && !player.artifactIds?.includes("artifact_the_silver_key"));
   const peer = pending?.trishPeer;
   const trishEvidence = (id: string | undefined) => id?.startsWith("trish-clue:") || id?.startsWith("trish-norman:");
-  const peerEvidence = [peer?.requested, peer?.approved].some(trishEvidence) || peer?.approved?.startsWith("norman-sanity:");
   const required = pending?.trishWorldCheckpointRequired === true || selfTrish || peerTrish || norman
-    || pending?.deck === "other_world" && !state.privateState.silverKeyEncounter && (peerEvidence || state.pendingDecision?.optionIds.some(trishEvidence));
+    || pending?.deck === "other_world" && !state.privateState.silverKeyEncounter && (peer !== undefined || state.pendingDecision?.optionIds.some(trishEvidence));
   if (!required && state.privateState.trishWorldEncounter === undefined) return true;
   return !!pending && pending.deck === "other_world" && !!state.pendingDecision && binding(state, content) === state.privateState.trishWorldEncounter;
 }
