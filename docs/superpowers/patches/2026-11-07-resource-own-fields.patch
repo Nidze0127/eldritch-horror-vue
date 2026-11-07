@@ -1,0 +1,11 @@
+--- a/packages/engine/src/encounter-instructions.ts
++++ b/packages/engine/src/encounter-instructions.ts
+@@ -81,7 +81,7 @@
+       else if (raw.kind === "condition" && "condition" in raw && Object.keys(raw).length === 2 && Object.prototype.propertyIsEnumerable.call(raw, "kind") && Object.prototype.propertyIsEnumerable.call(raw, "condition") && typeof raw.condition === "string" && raw.condition) effects.push({ kind: "condition", condition: raw.condition });
+       else if (raw.kind === "improve" && Object.keys(raw).length === 2 && "skill" in raw && (raw.skill === "chosen" || isSkill(raw.skill))) effects.push({ kind: "improve", skill: raw.skill });
+       else if ("amount" in raw && typeof raw.amount === "number" && Number.isInteger(raw.amount)) {
+-        if (Object.keys(raw).length === 2 && (raw.kind === "clues" || (raw.kind === "health" || raw.kind === "sanity") && raw.amount <= 0
++        if (Object.keys(raw).length === 2 && Object.prototype.propertyIsEnumerable.call(raw, "kind") && Object.prototype.propertyIsEnumerable.call(raw, "amount") && (raw.kind === "clues" || (raw.kind === "health" || raw.kind === "sanity") && raw.amount <= 0
+           || (raw.kind === "recover_health" || raw.kind === "recover_sanity") && raw.amount >= 0)) {
+           effects.push({ kind: raw.kind, amount: raw.amount });
+         } else if (raw.kind === "spawn_clues" && raw.amount >= 0 && (!("target" in raw) || raw.target === "chosen_space")) {
