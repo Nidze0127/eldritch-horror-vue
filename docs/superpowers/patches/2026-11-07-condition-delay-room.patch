@@ -1,0 +1,28 @@
+diff --git a/apps/server/test/SilverKeyOtherWorld.test.ts b/apps/server/test/SilverKeyOtherWorld.test.ts
+index 0c81e5a..658a332 100644
+--- a/apps/server/test/SilverKeyOtherWorld.test.ts
++++ b/apps/server/test/SilverKeyOtherWorld.test.ts
+@@ -131,6 +131,23 @@ export function registerSilverKeyOtherWorldRoomTests(
+         card.sections.initial = original;
+       }
+     });
++    it("rejects altered Delay and Condition content without changing the room", async () => {
++      for (const effect of [{ kind: "delay", amount: 2 }, { kind: "condition", condition: "amnesia", amount: 2 }]) {
++        const f = await fixture();
++        const card = baseGameOtherWorldEncounterRules.find(c => c.id === "encounter_other_world_02")!;
++        const original = card.sections.initial;
++        try {
++          card.sections.initial = { kind: "test", skill: "will", modifier: 0, pass: { kind: "effects", effects: [effect] }, fail: { kind: "effects", effects: [] } } as unknown as typeof original;
++          const before = f.internal.toEngineState();
++          await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
++          await eventually(() => f.commandErrors.length > 0);
++          assert.match(JSON.stringify(f.commandErrors), /ENCOUNTER_UNSUPPORTED/);
++          assert.deepEqual(f.internal.toEngineState(), before);
++        } finally {
++          card.sections.initial = original;
++        }
++      }
++    });
+     it("resumes Trish's non-Key physical Clue reroll privately after reconnect", async () => {
+       const f = await fixture();
+       const state = f.internal.toEngineState();
