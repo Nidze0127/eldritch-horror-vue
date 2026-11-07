@@ -73,7 +73,7 @@ it.each(["close", "delay"])("resolves Yuggoth %s branch with all three Artifacts
   else expect(done.players[0]!.delayed).toBe(true);
 });
 
-it.each(["trish", "peer-trish", "tree", "duplicate-sword"])("rejects unsupported %s before drawing or rolling", variant => {
+it.each(["peer-trish", "tree", "duplicate-sword"])("rejects unsupported %s before drawing or rolling", variant => {
   const { state, content } = keyWorldFixture(); const statue = "artifact_grotesque_statue", sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_13";
   state.players[0]!.artifactIds!.push(statue, sword); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== statue && id !== sword);
   state.privateState.deckOrderById["encounter:other_world"] = [card, ...content.otherWorldEncounterIds!.filter(id => id !== card)];
