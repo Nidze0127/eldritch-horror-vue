@@ -73,11 +73,10 @@ it.each(["close", "delay"])("resolves Yuggoth %s branch with all three Artifacts
   else expect(done.players[0]!.delayed).toBe(true);
 });
 
-it.each(["norman", "trish", "peer-trish", "tree", "duplicate-sword"])("rejects unsupported %s before drawing or rolling", variant => {
+it.each(["trish", "peer-trish", "tree", "duplicate-sword"])("rejects unsupported %s before drawing or rolling", variant => {
   const { state, content } = keyWorldFixture(); const statue = "artifact_grotesque_statue", sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_13";
   state.players[0]!.artifactIds!.push(statue, sword); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== statue && id !== sword);
   state.privateState.deckOrderById["encounter:other_world"] = [card, ...content.otherWorldEncounterIds!.filter(id => id !== card)];
-  if (variant === "norman") state.players[0]!.investigatorId = "norman_withers";
   if (variant === "trish") state.players[0]!.investigatorId = "trish_scarborough";
   if (variant === "peer-trish") { state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
   if (variant === "tree") content.otherWorldEncounters = content.otherWorldEncounters!.map(c => c.id === card ? { ...c, sections: { initial: { kind: "effects", effects: [] } } } : c);

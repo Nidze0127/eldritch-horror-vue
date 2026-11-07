@@ -1,0 +1,5 @@
+# Norman, Sword, Statue and Silver Key on Yuggoth 13
+
+Norman can resolve the existing scan-verified Yuggoth 13 tree with the unique Sword, Grotesque Statue and Silver Key. Sword has no effect in this non-combat encounter. Norman's once-per-round Sanity substitution, Key discount and Statue reaction retain their separate usage limits; the last Sanity cannot be spent. Colocated Trish and other unsupported Artifact combinations remain guarded. The original Gate, physical Clues, exact tree and private checkpoint remain validated.
+
+The engine and room test changes depend on pre-existing uncommitted foundations. Their exact already-applied deltas are `docs/superpowers/patches/2026-11-07-norman-statue-yuggoth13-{index,room}.patch`; never apply them again. Verification covers the combined working tree, not this commit alone. The two-client room test injects state and reconnects at the private decision; it does not establish production persisted restoration. Complete removal of all checkpoint provenance remains indistinguishable in a mutable snapshot.
