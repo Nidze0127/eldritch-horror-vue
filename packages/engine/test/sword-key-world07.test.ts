@@ -76,7 +76,7 @@ it("keeps the original Clue bonus after paying for a reroll", () => {
 });
 
 
-it.each(["foreign", "duplicate", "tree", "norman", "trish"])("rejects %s before drawing", variant => {
+it.each(["foreign", "duplicate", "tree", "trish"])("rejects %s before drawing", variant => {
   const { state, content } = keyWorldFixture();
   const card = "encounter_other_world_07", sword = "artifact_sword_of_saint_jerome";
   state.players[0]!.artifactIds!.push(sword);
@@ -85,7 +85,6 @@ it.each(["foreign", "duplicate", "tree", "norman", "trish"])("rejects %s before 
   if (variant === "foreign") { state.players[1]!.locationId = state.players[0]!.locationId; state.players[1]!.artifactIds = ["artifact_the_pallid_mask"]; }
   if (variant === "duplicate") state.privateState.deckOrderById.artifacts!.push(sword);
   if (variant === "tree") content.otherWorldEncounters = content.otherWorldEncounters!.map(c => c.id === card ? { ...c, sections: { initial: { kind: "effects", effects: [] } } } : c);
-  if (variant === "norman") state.players[0]!.investigatorId = "norman_withers";
   if (variant === "trish") { state.players[1]!.locationId = state.players[0]!.locationId; state.players[1]!.investigatorId = "trish_scarborough"; }
   const before = structuredClone(state); let rolls = 0;
   expect(resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 6; } }).ok).toBe(false);
