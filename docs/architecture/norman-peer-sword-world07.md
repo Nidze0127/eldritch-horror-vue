@@ -1,0 +1,7 @@
+# Norman and peer Trish in Dreamlands 07
+
+The scan-verified Dreamlands 07 encounter is combat-free: Will -1 adds held Clues to the initial pool, followed on success by Strength to close the Gate or lose Health and become delayed. Failure of Will delays the investigator and grants Hallucinations. The Sword is inactive here. The existing exact-tree, unique-source and checkpoint guards now admit Norman with a colocated peer Trish, Sword and Silver Key without Statue. Consent, Norman's once-round Sanity payment, physical Clue spending and Key discount remain separate operations.
+
+Engine tests exercise allow/decline, payment timing and fixed dice pool, fresh consent, failure outcomes, checkpoint tampering and Gate/card lifecycle. A two-client room test checks private consent, unauthorized response, reconnect and Gate closure. Its investigator substitution uses internal fixture injection and is not evidence of production persisted-snapshot restoration. Complete removal of checkpoint provenance remains a known limitation.
+
+This change depends on the pre-existing dirty engine and room test foundations. The exact already-applied deltas are `docs/superpowers/patches/2026-11-07-norman-peer-sword-world07-index.patch` and `docs/superpowers/patches/2026-11-07-norman-peer-sword-world07-room.patch`; do not apply them again. Verification covers the combined working tree, not this scoped commit in isolation.
