@@ -1,0 +1,9 @@
+diff --git a/packages/engine/test/sword-key-yuggoth13.test.ts b/packages/engine/test/sword-key-yuggoth13.test.ts
+index 34e1d25..4d124a6 100644
+--- a/packages/engine/test/sword-key-yuggoth13.test.ts
++++ b/packages/engine/test/sword-key-yuggoth13.test.ts
+@@ -86 +86 @@ it.each(["silver-key-reroll:0", "die-0"])("resolves the %s reroll and preserves
+-it.each(["norman", "trish", "statue", "peer-artifact", "tree", "duplicate-sword"])("rejects unsupported %s before draw or RNG", variant => {
++it.each(["trish", "statue", "peer-artifact", "tree", "duplicate-sword"])("rejects unsupported %s before draw or RNG", variant => {
+@@ -93 +92,0 @@ it.each(["norman", "trish", "statue", "peer-artifact", "tree", "duplicate-sword"
+-  if (variant === "norman") state.players[0]!.investigatorId = "norman_withers";

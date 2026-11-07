@@ -1,0 +1,7 @@
+# Norman, Sword and Silver Key in Yuggoth 13
+
+The scan-verified Yuggoth 13 encounter tests Will, followed by Lore or Lore −1. Either Lore success closes the encountered Gate; the failure branches Delay or lose three Sanity. Sword of Saint Jerome applies to Combat, so the existing exact-tree guard now admits its unique holder Norman with the Silver Key. Trish and other same-space Artifact interactions remain guarded. This combination is inferred from the individual card and investigator rules, not a printed combined example. The FFG Reference Guide covers Norman's substitution and spending: https://www.fantasyflightgames.com/ffg_content/eldritch-horror/EH01%20Reference%20Guide.pdf.
+
+Engine coverage includes his physical starting Feed the Mind, free Key rerolls on successive tests, physical Clue and Key discount, once-round Sanity substitution, last-Sanity and defeat boundaries, Gate/card lifecycle and checkpoint tampering. The two-client room fixture substitutes Norman after setup without his starting Spell and tests private reconnect and foreign rejection, not production persisted restoration.
+
+This iteration depends on the existing uncommitted foundation. The index, room and pre-existing untracked test deltas are recorded as already-applied patches in `docs/superpowers/patches/2026-11-07-norman-world13-{index,room,test}.patch`; do not apply them again. Verification covers the combined working tree, not this commit in isolation.
