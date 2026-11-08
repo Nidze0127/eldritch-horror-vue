@@ -1,0 +1,5 @@
+# Self Trish, Sword, Statue and Silver Key in Lost Carcosa 17
+
+The exact combat-free Lost Carcosa 17 tree now admits the Key owner Trish holding the uniquely bound Sword and Statue. Trish can spend a physical Clue for her two-die reroll and subsequently use the Key discount for Statue's Sanity prevention, or spend the Key discount on the reroll and pay the original physical Clue for prevention. The shared checkpoint protects both decisions, Gate, sources, and Clue inventory. Other Trish and foreign Artifact restrictions remain in force.
+
+This change relies on the pre-existing dirty engine and room-test foundations. The exact deltas are stored in `docs/superpowers/patches/2026-11-09-trish-statue-world17-{index,room}.patch`; they are already applied to the working tree and must not be reapplied. Verification covers that combined working tree, not an isolated checkout of this commit. The room reconnect test injects internal state and does not establish production persisted-snapshot recovery.
