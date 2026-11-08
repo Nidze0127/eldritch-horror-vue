@@ -1,0 +1,7 @@
+# Peer Trish, Sword, Statue and Silver Key in City 09
+
+The scan-verified City of the Great Race 09 admits a non-Norman Key owner holding a unique Sword and Grotesque Statue with exactly one living colocated peer Trish. The exact encounter tree, physical sources, Clue ledger and checkpoint must validate. The Sword has no effect outside combat and the encounter has no Sanity loss for the Statue to prevent. Consent is private and renewed for each test. A physical Clue is consumed only after the owner confirms a paid reroll; the Key discount remains separate for the printed failed-Will payment. Successful Lore closes the bound Gate; failure costs two Health. Self Trish, Norman with peer Trish and other colocated Artifact interactions remain guarded.
+
+Engine tests cover allow and decline, physical Clue, discount and Hallucinations, fresh consent, Gate and card lifecycle, failed Lore, source/checkpoint tampering and unsupported boundaries. The two-client test exercises private consent, rejection and reconnect using injected internal state; it does not prove persisted-snapshot restoration. Complete removal of checkpoint provenance remains the limitation in `silver-key-checkpoint-evidence.md`.
+
+This iteration depends on pre-existing dirty foundations. Exact already-applied deltas to `packages/engine/src/index.ts` and `apps/server/test/SilverKeyOtherWorld.test.ts` are stored in `docs/superpowers/patches/2026-11-08-peer-statue-world09-{index,room}.patch`. Never reapply them. Verification covers the combined workspace, not the scoped commit alone.
