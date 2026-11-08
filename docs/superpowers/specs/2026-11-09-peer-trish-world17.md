@@ -1,0 +1,5 @@
+# Peer Trish with Sword and Silver Key in Lost Carcosa 17
+
+The verified combat-free card runs Will followed by Lore: Lore success closes the encountered Gate; failure costs one Sanity after Will success or two Health after Will failure. The Sword has no effect without Combat. The existing exact-tree and physical source checks admit a Key and Sword owner with one colocated peer Trish, excluding Norman and the owner's Statue for this slice. Consent remains private to Trish; the owner then confirms payment and reroll. Physical Clues and the Key discount remain separate. The original Gate and checkpoint remain bound across decisions.
+
+This iteration depends on the pre-existing dirty engine and room-test foundations. The exact **already-applied** deltas are `docs/superpowers/patches/2026-11-09-peer-trish-world17-index.patch` and `docs/superpowers/patches/2026-11-09-peer-trish-world17-room.patch`; do not reapply them. Verification covers the combined workspace, not an isolated checkout. The room fixture injects internal state and does not prove production persisted-save restoration. Complete removal of checkpoint provenance remains the documented limitation.
