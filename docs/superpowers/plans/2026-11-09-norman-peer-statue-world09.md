@@ -1,0 +1,7 @@
+# City 09: Norman, peer Trish, Sword, Statue and Silver Key
+
+The canonical City 09 Will/Lore tree is admitted for this combination only through the existing exact-tree, physical-source, checkpoint and peer-consent guards. The Sword is inactive in this non-combat encounter. Will failure offers the printed Clue payment or Hallucinations; Will success proceeds to Lore, whose success closes the encountered Gate and whose failure costs two Health. The Key's discount, Norman's Sanity substitution and Trish's consent remain separate choices.
+
+This finishes an interrupted iteration whose implementation and tests already existed in the dirty working tree. The four `2026-11-09-norman-peer-statue-world09-*.patch` files are exact **already-applied** deltas against `.superpowers/norman-peer-statue-world09` snapshots (the engine test patch represents the previously untracked test). Do not apply them again. They depend on the pre-existing uncommitted foundations, including earlier saved patches; verification covers the combined working tree, not this commit in isolation. Each patch passes reverse check.
+
+The engine tests exercise consent, payment, fresh consent, checkpoint/source tampering, physical Clues, Gate and card lifecycle, unsupported neighboring combinations and failed Lore. The two-client room test exercises privacy, unauthorized choices and peer reconnect using injected internal state; it does not establish production persisted-snapshot restoration. The known complete-provenance-removal limitation remains.

@@ -1,0 +1,7 @@
+diff --git a/packages/engine/test/norman-peer-sword-world09.test.ts b/packages/engine/test/norman-peer-sword-world09.test.ts
+index cd1b3e6..7a3130f 100644
+--- a/packages/engine/test/norman-peer-sword-world09.test.ts
++++ b/packages/engine/test/norman-peer-sword-world09.test.ts
+@@ -40 +40 @@ it.each(["allow", "decline"])("spends Norman Sanity only after peer %s and owner
+-it.each(["statue", "tree", "duplicate"])("rejects unsupported Norman peer %s before drawing", variant => {
++it.each(["tree", "duplicate"])("rejects unsupported Norman peer %s before drawing", variant => {
