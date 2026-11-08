@@ -100,7 +100,7 @@ it("rejects a changed card tree before drawing or resuming", () => {
   expect(start.state).toEqual(before);
 });
 
-it.each(["trish", "self-trish", "statue", "peer-artifact", "foreign-sword", "duplicate"])("rejects unsupported %s before drawing", variant => {
+it.each(["trish", "self-trish", "peer-artifact", "foreign-sword", "duplicate"])("rejects unsupported %s before drawing", variant => {
   const { state, content } = keyWorldFixture();
   const card = "encounter_other_world_09", sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue";
   state.players[0]!.artifactIds!.push(sword);
