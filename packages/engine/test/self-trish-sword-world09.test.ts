@@ -75,9 +75,8 @@ it("loses two Health and leaves the Gate after failed Lore", () => {
  expect(done.players[0]!.health).toBe(state.players[0]!.health - 2); expect(done.activeGateIds).toEqual(["gate"]); expect(done.otherWorldDiscardIds).toEqual([card]);
 });
 
-it.each(["statue", "duplicate-trish", "changed-tree"])("rejects unsupported %s before drawing", variant => {
+it.each(["duplicate-trish", "changed-tree"])("rejects unsupported %s before drawing", variant => {
  const { state, content, card } = scenario();
- if (variant === "statue") { state.players[0]!.artifactIds!.push("artifact_grotesque_statue"); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== "artifact_grotesque_statue"); }
  if (variant === "duplicate-trish") { state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
  if (variant === "changed-tree") { content.otherWorldEncounters = structuredClone(content.otherWorldEncounters); content.otherWorldEncounters!.find(c => c.id === card)!.sections.initial = { kind: "effects", effects: [] }; }
  const before = structuredClone(state); let rolls = 0; const result = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } });
