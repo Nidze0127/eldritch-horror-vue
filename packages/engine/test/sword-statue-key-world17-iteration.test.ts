@@ -1,5 +1,3 @@
-import { baseGameInvestigators } from "../../content/src/investigators.js";
-import { holdSpell } from "./spell-fixtures.js";
 import { expect, it } from "vitest";
 import { executeCommand, resolveOtherWorldEncounter } from "../src/index.js";
 import { keyWorldFixture } from "./silver-key-world-fixture.js";
@@ -102,7 +100,7 @@ it.each(["die-0", "silver-key-discount:0", "silver-key-reroll:0"])("with Statue 
 });
 
 
-it.each(["duplicate-statue", "peer-trish", "self-trish", "norman", "foreign", "duplicate-sword", "altered-tree"])("rejects unsupported %s with Statue before RNG", variant => {
+it.each(["duplicate-statue", "peer-trish", "self-trish", "foreign", "duplicate-sword", "altered-tree"])("rejects unsupported %s with Statue before RNG", variant => {
   const { state, content } = keyWorldFixture();
   const statue = "artifact_grotesque_statue", sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_17";
   state.players[0]!.artifactIds!.push(sword, statue);
@@ -111,7 +109,6 @@ it.each(["duplicate-statue", "peer-trish", "self-trish", "norman", "foreign", "d
   if (variant === "duplicate-statue") state.privateState.deckOrderById.artifacts!.push(statue);
   if (variant === "peer-trish") { state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
   if (variant === "self-trish") state.players[0]!.investigatorId = "trish_scarborough";
-  if (variant === "norman") { state.players[0]!.investigatorId = "norman_withers"; content.investigators = { ...content.investigators, norman_withers: baseGameInvestigators.find(i => i.id === "norman_withers")! }; holdSpell(state, "spell_feed_the_mind_01"); }
   if (variant === "foreign") { state.players[1]!.locationId = state.players[0]!.locationId; state.players[1]!.artifactIds = ["artifact_ruby_of_rlyeh"]; state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== "artifact_ruby_of_rlyeh"); }
   if (variant === "duplicate-sword") state.privateState.deckOrderById.artifacts!.push(sword);
   if (variant === "altered-tree") content.otherWorldEncounters = content.otherWorldEncounters!.map(c => c.id === card ? JSON.parse(JSON.stringify(c).replace('"amount":-2', '"amount":-1')) : c);

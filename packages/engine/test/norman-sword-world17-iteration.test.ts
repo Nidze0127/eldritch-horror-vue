@@ -60,15 +60,6 @@ it.each(["die-0", "silver-key-discount:0", "silver-key-reroll:0"])("uses %s with
   expect(paid.privateState.tokenPoolById.clue_discard ?? []).toEqual(option === "die-0" ? ["clue-0"] : []);
   expect(paid.privateState.silverKey!.discountUsedRound).toBe(option === "silver-key-discount:0" ? 1 : undefined);
 });
-it("keeps Norman with Statue unsupported before rolling", () => {
-  const f = setup(); const statue = "artifact_grotesque_statue";
-  f.state.players[0]!.artifactIds!.push(statue);
-  f.state.privateState.deckOrderById.artifacts = f.state.privateState.deckOrderById.artifacts!.filter(id => id !== statue);
-  let rolls = 0; const before = structuredClone(f.state);
-  const result = resolveOtherWorldEncounter(f.state, "host", "gate", f.content, { ...f.ctx, rollDie: () => { rolls++; return 1; } });
-  expect(result.ok).toBe(false); if (!result.ok) expect(result.error.code).toBe("ENCOUNTER_UNSUPPORTED");
-  expect(rolls).toBe(0); expect(f.state).toEqual(before);
-});
 it("loses Sanity on failed Lore after successful Will without consuming the discount", () => {
   const f = setup(); f.success();
   const first = f.good(resolveOtherWorldEncounter(f.state, "host", "gate", f.content, f.ctx));
