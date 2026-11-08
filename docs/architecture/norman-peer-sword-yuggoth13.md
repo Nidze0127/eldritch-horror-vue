@@ -1,0 +1,7 @@
+# Norman and peer Trish in Yuggoth 13
+
+The exact, previously supported Yuggoth 13 tree now permits Norman holding the unique Sword and Silver Key with a living peer Trish, even without the Statue. The Sword has no effect on this noncombat encounter. Trish's owner privately allows or declines the two-die Clue reroll; payment occurs only after Norman confirms the continuation. A physical Clue, the Key discount and Norman's Sanity substitution remain separate payment paths. The original Gate, physical Clues, card tree and private continuation remain bound by the existing validators. The [official Reference Guide](https://www.fantasyflightgames.com/ffg_content/eldritch-horror/EH01%20Reference%20Guide.pdf) describes Norman's substitution and Trish's reroll; their combination here is an inference.
+
+The engine tests cover allow and decline, payment, fresh consent, used discount, last Sanity, Delay, Gate lifecycle and tampering. A two-client room test covers private consent, rejection of a foreign choice and reconnect using injected state; it does not establish production persisted restoration. Complete removal of checkpoint provenance remains a known limitation.
+
+This iteration depends on the pre-existing dirty workspace foundations. Its exact already-applied source, room and prior-test deltas are stored in `docs/superpowers/patches/2026-11-08-norman-peer-sword-yuggoth13-{index,room,test}.patch`. Never apply them again to this workspace. The verification covers the combined workspace, not a clean checkout of this scoped commit.

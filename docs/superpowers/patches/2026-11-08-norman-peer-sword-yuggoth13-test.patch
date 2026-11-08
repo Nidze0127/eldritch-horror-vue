@@ -1,0 +1,11 @@
+--- a/packages/engine/test/peer-trish-sword-world13.test.ts
++++ b/packages/engine/test/peer-trish-sword-world13.test.ts
+@@ -3 +2,0 @@
+-import { baseGameInvestigators } from "../../content/src/investigators.js";
+@@ -79 +78 @@
+-it.each(["norman", "peer artifact"])("keeps %s outside the admitted combination", variant => {
++it("keeps a peer Artifact outside the admitted combination", () => {
+@@ -83,2 +82 @@
+- if (variant === "norman") { state.players[0]!.investigatorId = "norman_withers"; content.investigators = { ...content.investigators, norman_withers: baseGameInvestigators.find(i => i.id === "norman_withers")! }; }
+- if (variant === "peer artifact") { const id = "artifact_grotesque_statue"; state.players[1]!.artifactIds = [id]; state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(value => value !== id); }
++ const id = "artifact_grotesque_statue"; state.players[1]!.artifactIds = [id]; state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(value => value !== id);
