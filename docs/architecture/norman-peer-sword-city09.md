@@ -1,0 +1,5 @@
+# Norman, peer Trish and Sword in City 09
+
+The existing scan-verified City 09 tree admits Norman holding the unique Silver Key and Sword with one living peer Trish at his space, without the Grotesque Statue. Sword has no effect in this noncombat encounter. The Norman and Trish combination follows the separate clarifications in the [FFG Reference Guide, page 13](https://images-cdn.fantasyflightgames.com/ffg_content/eldritch-horror/EH01%20Reference%20Guide.pdf) by inference. Trish privately allows or declines the second die; payment and dice await Norman's confirmation. The physical Clue, Key discount, checkpoint and encountered Gate remain bound. The exact encounter tree and unique sources remain required.
+
+The engine and room changes depend on existing dirty foundations. Their exact already-applied deltas are recorded in `docs/superpowers/patches/2026-11-08-norman-peer-sword-city09-{index,room}.patch`; do not reapply. Tests verify the combined workspace, not an isolated checkout. The room fixture injects state and does not demonstrate production persistent restoration.
