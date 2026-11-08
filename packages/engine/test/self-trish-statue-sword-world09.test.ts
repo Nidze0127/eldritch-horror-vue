@@ -95,6 +95,3 @@ it("does not reuse the Key discount for City's cost after a failed discounted re
  const done = payment; expect(done.players[0]!.conditionIds).toContain("condition_hallucinations_01");
  expect(done.privateState.silverKey!.discountUsedRound).toBe(1); expect(done.activeGateIds).toEqual(["gate"]); expect(done.otherWorldDiscardIds).toEqual([card]);
 });
-
-
-
