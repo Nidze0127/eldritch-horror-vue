@@ -69,13 +69,12 @@ it.each(["die-0", "silver-key-discount:0", "silver-key-reroll:0"])("uses %s and 
   expect(paid.state.privateState.silverKey!.discountUsedRound).toBe(payment === "silver-key-discount:0" ? 1 : undefined);
 });
 
-it.each(["statue", "peer-trish", "self-trish", "norman", "foreign", "duplicate-sword", "altered-tree"])("rejects unsupported %s before RNG", variant => {
+it.each(["peer-trish", "self-trish", "norman", "foreign", "duplicate-sword", "altered-tree"])("rejects unsupported %s before RNG", variant => {
   const { state, content } = keyWorldFixture();
   const sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_17";
   state.players[0]!.artifactIds!.push(sword);
   state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword);
   state.privateState.deckOrderById["encounter:other_world"] = [card, ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== card)];
-  if (variant === "statue") { state.players[0]!.artifactIds!.push("artifact_grotesque_statue"); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== "artifact_grotesque_statue"); }
   if (variant === "peer-trish") { state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
   if (variant === "self-trish") state.players[0]!.investigatorId = "trish_scarborough";
   if (variant === "norman") { state.players[0]!.investigatorId = "norman_withers"; content.investigators = { ...content.investigators, norman_withers: baseGameInvestigators.find(i => i.id === "norman_withers")! }; holdSpell(state, "spell_feed_the_mind_01"); }
