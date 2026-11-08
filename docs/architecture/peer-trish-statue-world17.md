@@ -1,0 +1,7 @@
+# Peer Trish, Statue and Silver Key in Lost Carcosa 17
+
+This narrow continuation admits a non-Norman Key owner holding the unique Sword of Saint Jerome and Grotesque Statue when a colocated peer Trish can offer rerolls. The encounter must still match the exact printed card 17 tree and satisfy existing physical Artifact, Clue and checkpoint validation. Peer consent precedes spending; the Statue can prevent the resulting Sanity loss with the physical Clue or the Key discount. The existing Gate and encounter-card lifecycle remains authoritative. Norman with peer Trish remains guarded.
+
+The original card, Sword and Statue scans were independently reviewed. Engine tests cover both payment orders, consent and refusal, tampering, replay and excluded combinations; a two-client room test covers reconnect, foreign command rejection and checkpoint validation. The room fixture injects engine state; it does not establish production persisted-snapshot restoration. Peer visibility after decision ownership changes has not been separately asserted.
+
+This iteration depends on the pre-existing dirty workspace foundation. Its exact already-applied changes are recorded in `docs/superpowers/patches/2026-11-09-peer-statue-world17-{index,room,peer-test,sword-test}.patch`; never apply these patches again. They pass reverse checks. Verification covers the combined working tree, not an isolated clean checkout of this commit.

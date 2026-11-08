@@ -1,0 +1,7 @@
+diff --git a/packages/engine/test/peer-trish-sword-world17-iteration.test.ts b/packages/engine/test/peer-trish-sword-world17-iteration.test.ts
+index 8a511b9..a18122e 100644
+--- a/packages/engine/test/peer-trish-sword-world17-iteration.test.ts
++++ b/packages/engine/test/peer-trish-sword-world17-iteration.test.ts
+@@ -65 +65 @@ it("requests fresh peer consent on Lost Carcosa's second test", () => {
+-it.each(["norman", "statue", "foreign", "duplicate-trish", "duplicate-sword", "altered-tree"])("rejects %s outside the peer combination before rolling", variant => {
++it.each(["norman", "foreign", "duplicate-trish", "duplicate-sword", "altered-tree"])("rejects %s outside the peer combination before rolling", variant => {

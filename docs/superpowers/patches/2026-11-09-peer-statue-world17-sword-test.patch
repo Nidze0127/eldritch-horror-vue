@@ -1,0 +1,9 @@
+diff --git a/packages/engine/test/sword-statue-key-world17-iteration.test.ts b/packages/engine/test/sword-statue-key-world17-iteration.test.ts
+index d2a773a..8ac2f79 100644
+--- a/packages/engine/test/sword-statue-key-world17-iteration.test.ts
++++ b/packages/engine/test/sword-statue-key-world17-iteration.test.ts
+@@ -103 +103 @@ it.each(["die-0", "silver-key-discount:0", "silver-key-reroll:0"])("with Statue
+-it.each(["duplicate-statue", "peer-trish", "foreign", "duplicate-sword", "altered-tree"])("rejects unsupported %s with Statue before RNG", variant => {
++it.each(["duplicate-statue", "foreign", "duplicate-sword", "altered-tree"])("rejects unsupported %s with Statue before RNG", variant => {
+@@ -110 +109,0 @@ it.each(["duplicate-statue", "peer-trish", "foreign", "duplicate-sword", "altere
+-  if (variant === "peer-trish") { state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
