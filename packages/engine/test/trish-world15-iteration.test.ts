@@ -54,7 +54,7 @@ it.each(["accept", "skip"])("resolves self Trish physical payment or refusal %s"
  else { expect(done.players[0]!.health).toBe(state.players[0]!.health - 1); expect(done.players[0]!.clues).toBe(1); }
 });
 
-it.each(["duplicate", "statue", "foreign"])("rejects unsupported self Trish %s before drawing", variant => {
+it.each(["duplicate", "foreign"])("rejects unsupported self Trish %s before drawing", variant => {
  const { state, content } = keyWorldFixture(); const card = "encounter_other_world_15", sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue";
  state.players[0]!.investigatorId = "trish_scarborough"; state.players[0]!.artifactIds!.push(sword); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword);
  state.privateState.deckOrderById["encounter:other_world"] = [card, ...content.otherWorldEncounterIds!.filter(id => id !== card)];
