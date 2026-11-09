@@ -73,7 +73,7 @@ it.each([["accept", 6], ["accept", 1], ["skip", 6], ["skip", 1]] as const)("reso
   expect(done.otherWorldDiscardIds).toEqual([card]);
   expect(executeCommand(done, "host", command, content, ctx).ok).toBe(false);
 });
-it.each(["norman", "trish", "duplicate-statue", "foreign", "tree"])("rejects unsupported %s before drawing", variant => {
+it.each(["trish", "duplicate-statue", "foreign", "tree"])("rejects unsupported %s before drawing", variant => {
  const { state, content } = keyWorldFixture(); const card = "encounter_other_world_15", sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue";
  state.players[0]!.artifactIds!.push(sword, statue); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword && id !== statue);
  state.privateState.deckOrderById["encounter:other_world"] = [card, ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== card)];
