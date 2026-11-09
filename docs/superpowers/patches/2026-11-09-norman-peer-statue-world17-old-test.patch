@@ -1,0 +1,9 @@
+diff --git a/packages/engine/test/peer-trish-statue-world17-iteration.test.ts b/packages/engine/test/peer-trish-statue-world17-iteration.test.ts
+index 16cae09..66e7907 100644
+--- a/packages/engine/test/peer-trish-statue-world17-iteration.test.ts
++++ b/packages/engine/test/peer-trish-statue-world17-iteration.test.ts
+@@ -6 +6 @@ import { spellContext } from "./spell-fixtures.js";
+-it.each(["norman", "duplicate-trish", "duplicate-statue", "foreign", "altered-tree"])("rejects %s with peer Trish and Statue before RNG", variant => {
++it.each(["duplicate-trish", "duplicate-statue", "foreign", "altered-tree"])("rejects %s with peer Trish and Statue before RNG", variant => {
+@@ -13 +12,0 @@ it.each(["norman", "duplicate-trish", "duplicate-statue", "foreign", "altered-tr
+-  if (variant === "norman") state.players[0]!.investigatorId = "norman_withers";
