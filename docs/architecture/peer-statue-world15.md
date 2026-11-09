@@ -1,0 +1,5 @@
+# Peer Trish, Statue and Silver Key on Yuggoth 15
+
+The scan-verified Yuggoth 15 tree permits an owner holding the unique Sword, Statue and Silver Key with one living peer Trish on the same space. The optional physical Clue cost leads to Lore; refusal leads to Will. Success closes the bound Gate, while failure gives Hallucinations or loses one Health respectively. Neither Sword nor Statue triggers on this card. Peer consent, the physical Clue ledger, unique sources, exact tree and private checkpoint remain mandatory. Norman with peer Trish remains guarded. The combination follows the existing Trish rule and printed cards.
+
+This iteration depends on the pre-existing dirty engine and room-test foundations. Exact changes are stored as already-applied patches in `docs/superpowers/patches/2026-11-09-peer-statue-world15-{index,room}.patch`; never apply them again. Checks cover the combined working tree, not the scoped commit alone. The reconnect fixture injects internal state and does not establish production persisted-snapshot restoration.
