@@ -1,0 +1,23 @@
+import { expect, it } from "vitest";
+import { executeCommand, resolveOtherWorldEncounter } from "../src/index.js";
+import { baseGameInvestigators } from "../../content/src/investigators.js";
+import { keyWorldFixture } from "./silver-key-world-fixture.js";
+import { holdSpell, spellContext } from "./spell-fixtures.js";
+it.each([["allow", true], ["decline", true], ["allow", false], ["decline", false]] as const)("charges Norman after peer %s with Statue %s", (answer, hasStatue) => {
+ const { state, content } = keyWorldFixture(); const card = "encounter_other_world_21", sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue";
+ state.players[0]!.investigatorId = "norman_withers"; state.players[0]!.skillImprovements.lore = 2;
+ content.investigators = { ...content.investigators, norman_withers: baseGameInvestigators.find(i => i.id === "norman_withers")! }; holdSpell(state, "spell_feed_the_mind_01");
+ state.players[0]!.artifactIds!.push(sword, ...(hasStatue ? [statue] : [])); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword && (!hasStatue || id !== statue));
+ state.privateState.deckOrderById["encounter:other_world"] = [card, ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== card)]; state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId;
+ const fail = { ...spellContext, rollDie: () => 1 }; const pass = { ...spellContext, rollDie: () => 6 };
+ const good = (r: ReturnType<typeof executeCommand>) => { if (!r.ok) throw new Error(r.error.code); return r.state; };
+ const choose = (s: typeof state, player: string, ids: string[], ctx = fail) => good(executeCommand(structuredClone(s), player, { type: "RESOLVE_DECISION", decisionId: s.pendingDecision!.id, selectedOptionIds: ids }, content, ctx));
+ const start = good(resolveOtherWorldEncounter(state, "host", "gate", content, fail)); const consent = choose(start, "host", ["trish-norman:0:1"]);
+ expect(consent.pendingDecision!.playerId).toBe("guest"); expect(consent.players[0]!.sanity).toBe(state.players[0]!.sanity);
+ const approved = choose(consent, "guest", [answer]); expect(approved.players[0]!.sanity).toBe(state.players[0]!.sanity);
+ const rolled = choose(approved, "host", [answer === "allow" ? "trish-norman:0:1" : "norman-sanity:0"], pass);
+ expect(rolled.players[0]!.sanity).toBe(state.players[0]!.sanity - 1); expect(rolled.activeTest!.dice.slice(0, 2)).toEqual(answer === "allow" ? [6, 6] : [6, 1]);
+ const bad = structuredClone(rolled); bad.privateState.investigatorAbilityUsage!.normanClueSubstitutions = []; let rolls = 0; const before = structuredClone(bad); expect(executeCommand(bad, "host", { type: "RESOLVE_DECISION", decisionId: bad.pendingDecision!.id, selectedOptionIds: [] }, content, { ...pass, rollDie: () => { rolls++; return 6; } }).ok).toBe(false); expect(rolls).toBe(0); expect(bad).toEqual(before);
+ const offer = choose(rolled, "host", [], pass); const done = choose(offer, "host", ["accept"], pass);
+ expect(done.activeGateIds).toEqual([]); expect(done.privateState.deckOrderById.gates).toContain("gate"); expect(done.otherWorldDiscardIds).toEqual([card]);
+});
