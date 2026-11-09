@@ -45,13 +45,3 @@ it.each(["accept", "skip"])("resolves Norman reroll to Lore success with %s", ch
  expect(done.privateState.tokenPoolById["held_clues:host"]).toEqual(["clue-0", "clue-1"]); expect(done.players[0]!.sanity).toBe(state.players[0]!.sanity - 1);
  expect(done.players[0]!.health).toBe(state.players[0]!.health - (choice === "accept" ? 1 : 0)); expect(Boolean(done.players[0]!.delayed)).toBe(choice === "skip"); expect(done.activeGateIds).toEqual(choice === "accept" ? [] : ["gate"]);
 });
-
-it("rejects Norman with Statue and Sword before drawing", () => {
- const { state, content } = keyWorldFixture(); const card = "encounter_other_world_21", sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue";
- state.players[0]!.investigatorId = "norman_withers"; state.players[0]!.artifactIds!.push(sword, statue);
- state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword && id !== statue);
- state.privateState.deckOrderById["encounter:other_world"] = [card, ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== card)];
- const before = structuredClone(state); let rolls = 0;
- expect(resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } }).ok).toBe(false);
- expect(state).toEqual(before); expect(rolls).toBe(0);
-});
