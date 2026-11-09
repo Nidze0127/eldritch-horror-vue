@@ -1,0 +1,5 @@
+--- a/packages/engine/test/peer-trish-sword-world21.test.ts
++++ b/packages/engine/test/peer-trish-sword-world21.test.ts
+@@ -25 +25 @@
+-it.each(["norman", "statue"])("keeps peer Trish with %s unsupported", extra => {
++it.each(["norman"])("keeps peer Trish with %s unsupported", extra => {
