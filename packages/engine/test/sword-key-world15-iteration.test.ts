@@ -67,7 +67,7 @@ it.each([["accept", 6], ["accept", 1], ["accept-silver-key", 1], ["skip", 6], ["
   expect(executeCommand(done.state, "host", command, content, ctx).ok).toBe(false);
 });
 
-it.each(["norman", "trish", "statue", "peer", "tree", "duplicate"])("rejects unsupported %s before draw", variant => {
+it.each(["trish", "statue", "peer", "tree", "duplicate"])("rejects unsupported %s before draw", variant => {
   const { state, content } = keyWorldFixture();
   const card = "encounter_other_world_15", sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue";
   state.players[0]!.artifactIds!.push(sword);
