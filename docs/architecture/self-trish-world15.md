@@ -1,0 +1,5 @@
+# Self Trish with Sword and Silver Key in Yuggoth 15
+
+The exact Yuggoth 15 instruction tree allows its Key and Sword owner to be Trish. The discounted optional Clue cost and Trish's Clue reroll use the existing checkpoint and physical Clue ledger; the Sword has no effect in this encounter. A second Trish, the Statue and foreign Artifacts remain guarded in this combination. The original card offers a Clue payment followed by Lore, or refusal followed by Will; success closes the Gate. The official Reference Guide specifies that Trish can use her ability on herself: https://www.fantasyflightgames.com/ffg_content/eldritch-horror/EH01%20Reference%20Guide.pdf.
+
+This delivery relies on the pre-existing dirty engine and server test foundations. The exact changes to those files are recorded as already-applied patches in `docs/superpowers/patches/2026-11-09-self-trish-world15-{index,room}.patch`; do not apply them again. Verification covers the combined working tree, not an isolated checkout. The room test uses internal state injection and does not establish persisted production-snapshot restoration.
