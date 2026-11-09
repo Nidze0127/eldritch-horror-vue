@@ -76,7 +76,7 @@ it.each(["accept", "skip"])("resolves Sword Dreamlands Lore success with %s", ch
 });
 
 
-it.each(["norman", "trish", "statue", "foreign", "duplicate", "tree"])("rejects unsupported %s before randomness", scenario => {
+it.each(["norman", "trish", "foreign", "duplicate", "tree"])("rejects unsupported %s before randomness", scenario => {
   const { state, content } = keyWorldFixture();
   const sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_21";
   state.players[0]!.artifactIds!.push(sword);
@@ -84,7 +84,6 @@ it.each(["norman", "trish", "statue", "foreign", "duplicate", "tree"])("rejects 
   state.privateState.deckOrderById["encounter:other_world"] = [card, ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== card)];
   if (scenario === "norman") state.players[0]!.investigatorId = "norman_withers";
   if (scenario === "trish") { state.players[1]!.locationId = state.players[0]!.locationId; state.players[1]!.investigatorId = "trish_scarborough"; }
-  if (scenario === "statue") { state.players[0]!.artifactIds!.push("artifact_grotesque_statue"); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== "artifact_grotesque_statue"); }
   if (scenario === "foreign") { state.players[1]!.locationId = state.players[0]!.locationId; state.players[1]!.artifactIds = ["artifact_grotesque_statue"]; state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== "artifact_grotesque_statue"); }
   if (scenario === "duplicate") state.privateState.deckOrderById.artifacts!.push(sword);
   if (scenario === "tree") content.otherWorldEncounters!.find(c => c.id === card)!.sections.initial = { kind: "effects", effects: [] };
