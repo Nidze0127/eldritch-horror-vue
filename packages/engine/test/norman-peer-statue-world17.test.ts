@@ -67,3 +67,35 @@ it.each(["allow", "decline"])("spends Norman Sanity only after peer %s and owner
  const second = good(choose(rolled, "host", [], pass)); const done = good(choose(second, "host", [], pass));
  expect(done.activeGateIds).toEqual([]); expect(done.privateState.deckOrderById.gates).toContain("gate"); expect(done.otherWorldDiscardIds).toEqual([card]);
 });
+
+it.each(["available", "exhausted"])("handles Norman's last Sanity with peer Trish when the Key discount is %s", mode => {
+  const { state, content } = keyWorldFixture();
+  const sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue", card = "encounter_other_world_17";
+  state.players[0]!.investigatorId = "norman_withers"; state.players[0]!.sanity = 1;
+  if (mode === "exhausted") state.privateState.silverKey!.discountUsedRound = state.turnNumber;
+  content.investigators = { ...content.investigators, norman_withers: baseGameInvestigators.find(i => i.id === "norman_withers")! };
+  state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId;
+  state.players[0]!.artifactIds!.push(sword, statue);
+  state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword && id !== statue);
+  state.privateState.deckOrderById["encounter:other_world"] = [card, ...content.otherWorldEncounterIds!.filter(id => id !== card)];
+  const good = (r: ReturnType<typeof executeCommand>) => { if (!r.ok) throw new Error(r.error.code); return r.state; };
+  const ctx = { ...spellContext, rollDie: () => 1 };
+  const choose = (s: typeof state, options: string[]) => good(executeCommand(s, "host", { type: "RESOLVE_DECISION", decisionId: s.pendingDecision!.id, selectedOptionIds: options }, content, ctx));
+  const first = good(resolveOtherWorldEncounter(state, "host", "gate", content, { ...ctx, rollDie: () => 6 }));
+  expect(first.pendingDecision!.optionIds.some(id => id.startsWith("trish-norman:") || id.startsWith("norman-sanity:"))).toBe(false);
+  if (mode === "available") expect(first.pendingDecision!.optionIds).toContain("trish-key:0:1");
+  const lore = choose(first, []); const reaction = choose(lore, []);
+  if (mode === "available") {
+    expect(reaction.pendingDecision!.optionIds).not.toContain(`${statue}:norman`);
+    expect(reaction.pendingDecision!.optionIds).toContain(`${statue}:silver-key`);
+    const done = choose(reaction, [`${statue}:silver-key`]);
+    expect(done.players[0]!.sanity).toBe(1); expect(done.players[0]!.defeated).not.toBe(true);
+    expect(done.privateState.silverKey!.discountUsedRound).toBe(state.turnNumber);
+    expect(done.privateState.tokenPoolById["held_clues:host"] ?? []).toEqual([]);
+    expect(done.activeGateIds).toEqual(["gate"]); expect(done.otherWorldDiscardIds).toEqual([card]);
+  } else {
+    expect(reaction.players[0]!.defeated).toBe(true);
+    expect(reaction.privateState.usedStatueIds ?? []).not.toContain(statue);
+    expect(reaction.activeGateIds).toContain("gate"); expect(reaction.otherWorldDiscardIds).toEqual([card]);
+  }
+});
