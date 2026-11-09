@@ -94,4 +94,3 @@ it.each(["norman", "trish", "statue", "foreign", "duplicate", "tree"])("rejects 
   expect(rolls).toBe(0);
   expect(state).toEqual(before);
 });
-
