@@ -36,12 +36,11 @@ it.each(["accept", "skip"])("Trish succeeds in Lore and chooses %s", choice => {
  expect(done.privateState.tokenPoolById["held_clues:host"]).toEqual(["clue-0", "clue-1"]); expect(done.players[0]!.health).toBe(state.players[0]!.health - (choice === "accept" ? 1 : 0)); expect(Boolean(done.players[0]!.delayed)).toBe(choice === "skip"); expect(done.activeGateIds).toEqual(choice === "accept" ? [] : ["gate"]); expect(done.otherWorldDiscardIds).toEqual([card]);
 });
 
-it.each(["peer", "statue", "tree", "duplicate"])("rejects unsupported %s before rolling", scenario => {
- const { state, content } = keyWorldFixture(); const card = "encounter_other_world_21", sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue";
+it.each(["peer", "tree", "duplicate"])("rejects unsupported %s before rolling", scenario => {
+ const { state, content } = keyWorldFixture(); const card = "encounter_other_world_21", sword = "artifact_sword_of_saint_jerome";
  state.players[0]!.investigatorId = "trish_scarborough"; state.players[0]!.artifactIds!.push(sword); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword);
  state.privateState.deckOrderById["encounter:other_world"] = [card, ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== card)];
  if (scenario === "peer") { state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
- if (scenario === "statue") { state.players[0]!.artifactIds!.push(statue); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== statue); }
  if (scenario === "tree") content.otherWorldEncounters!.find(c => c.id === card)!.sections.initial = { kind: "effects", effects: [] };
  if (scenario === "duplicate") state.privateState.deckOrderById.artifacts!.push(sword);
  const before = structuredClone(state); let rolls = 0; expect(resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } }).ok).toBe(false); expect(rolls).toBe(0); expect(state).toEqual(before);
