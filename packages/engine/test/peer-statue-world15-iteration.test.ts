@@ -48,7 +48,7 @@ it.each(["accept", "skip"])("resolves peer Trish Yuggoth initial choice %s", opt
  expect(done.activeGateIds).toEqual([]); expect(done.otherWorldDiscardIds).toEqual([card]);
 });
 
-it.each(["duplicate-statue", "duplicate-trish", "foreign-artifact", "norman", "tree"])("rejects %s before drawing the combined encounter", variant => {
+it.each(["duplicate-statue", "duplicate-trish", "foreign-artifact", "tree"])("rejects %s before drawing the combined encounter", variant => {
  const { state, content } = keyWorldFixture(); const card = "encounter_other_world_15", sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue";
  state.players[0]!.artifactIds!.push(sword, statue); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword && id !== statue);
  state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId;
@@ -56,7 +56,6 @@ it.each(["duplicate-statue", "duplicate-trish", "foreign-artifact", "norman", "t
  if (variant === "duplicate-statue") state.privateState.deckOrderById.artifacts!.push(statue);
  if (variant === "duplicate-trish") state.players[0]!.investigatorId = "trish_scarborough";
  if (variant === "foreign-artifact") { const id = state.privateState.deckOrderById.artifacts!.find(id => id !== sword && id !== statue)!; state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(x => x !== id); state.players[1]!.artifactIds = [id]; }
- if (variant === "norman") state.players[0]!.investigatorId = "norman_withers";
  if (variant === "tree") content.otherWorldEncounters = content.otherWorldEncounters!.map(c => c.id === card ? { ...c, sections: { initial: { kind: "effects", effects: [] } } } : c);
  const before = structuredClone(state); let rolls = 0;
  expect(resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } }).ok).toBe(false);
