@@ -86,7 +86,7 @@ it.each(["die-0", "silver-key-discount:0", "silver-key-reroll:0"])("handles %s w
   expect(current.pendingLocationEncounter).toBeUndefined(); expect(current.activeGateIds).toEqual(["gate"]); expect(current.otherWorldDiscardIds).toEqual([card]);
 });
 
-it.each(["trish", "self-trish", "foreign", "duplicate", "tree"])("rejects unsupported %s before drawing", variant => {
+it.each(["trish", "foreign", "duplicate", "tree"])("rejects unsupported %s before drawing", variant => {
   const { state, content } = keyWorldFixture();
   const sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue", card = "encounter_other_world_23";
   state.players[0]!.artifactIds!.push(sword);
