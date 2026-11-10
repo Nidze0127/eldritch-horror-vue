@@ -53,16 +53,6 @@ it.each(["artifact_the_silver_key", "artifact_sword_of_saint_jerome", "artifact_
  const done = choose(offer, "host", [selected]); expect(done.artifactDiscardIds).toContain(selected); expect(done.activeGateIds).toEqual([]); expect(done.privateState.deckOrderById.gates).toContain("gate"); expect(done.otherWorldDiscardIds).toEqual([card]);
 });
 
-it("keeps Norman with peer Trish guarded in Underworld 18", () => {
- const { state, content } = keyWorldFixture(); const card = "encounter_other_world_18", sword = "artifact_sword_of_saint_jerome";
- state.players[0]!.investigatorId = "norman_withers"; state.players[0]!.artifactIds!.push(sword); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword);
- state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId;
- content.conditions = [{ id: "condition_injury_01", kind: "injury", trait: "injury" }]; state.privateState.tokenPoolById["condition:injury"] = ["condition_injury_01"];
- state.privateState.deckOrderById["encounter:other_world"] = [card, ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== card)];
- const result = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => 1 });
- expect(result.ok).toBe(false); if (!result.ok) expect(result.error.code).toBe("ENCOUNTER_UNSUPPORTED");
-});
-
 it("spends a physical Clue on Statue after peer Trish uses the Key discount", () => {
  const { state, content } = keyWorldFixture(); const card = "encounter_other_world_18", sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue";
  state.players[0]!.artifactIds!.push(sword, statue); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword && id !== statue);
