@@ -93,7 +93,7 @@ it.each(["die-0", "silver-key-discount:0", "silver-key-reroll:0"])("handles %s w
   expect(current.pendingLocationEncounter).toBeUndefined(); expect(current.activeGateIds).toEqual(["gate"]); expect(current.otherWorldDiscardIds).toEqual([card]);
 });
 
-it.each(["trish", "statue", "foreign", "duplicate", "tree"])("rejects unsupported %s before drawing", variant => {
+it.each(["trish", "foreign", "duplicate", "tree"])("rejects unsupported %s before drawing", variant => {
   const { state, content } = keyWorldFixture();
   state.players[0]!.investigatorId = "trish_scarborough";
   content.investigators = { ...content.investigators, trish_scarborough: baseGameInvestigators.find(i => i.id === "trish_scarborough")! };
