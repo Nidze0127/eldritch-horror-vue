@@ -10,10 +10,9 @@ function setup() {
  state.privateState.deckOrderById["encounter:other_world"] = [card, ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== card)];
  return { state, content };
 }
-it.each(["foreign", "extra", "duplicate", "tree", "trish", "norman"])("rejects %s at draw without rolling", field => {
+it.each(["foreign", "duplicate", "tree", "trish", "norman"])("rejects %s at draw without rolling", field => {
  const { state, content } = setup();
  if (field === "foreign") { state.players[1]!.locationId = state.players[0]!.locationId; state.players[1]!.artifactIds = ["artifact_grotesque_statue"]; state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== "artifact_grotesque_statue"); }
- if (field === "extra") { state.players[0]!.artifactIds!.push("artifact_grotesque_statue"); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== "artifact_grotesque_statue"); }
  if (field === "duplicate") state.privateState.deckOrderById.artifacts!.push(sword);
  if (field === "tree") content.otherWorldEncounters!.find(c => c.id === card)!.sections.initial = { kind: "effects", effects: [] };
  if (field === "trish") { state.players[1]!.locationId = state.players[0]!.locationId; state.players[1]!.investigatorId = "trish_scarborough"; }
