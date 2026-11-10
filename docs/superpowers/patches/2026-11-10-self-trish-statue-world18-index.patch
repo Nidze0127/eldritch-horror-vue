@@ -1,0 +1,5 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3090 +3090 @@
+-  if (cardId === "encounter_other_world_18" && (otherWorldTrishPresent(state, player.id) && (!selfTrishWorldSupported(state, player.id, content) || !!player.artifactIds?.includes(statueId)) || state.players.some(candidate => candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated && candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId && !(id === statueId && statueWorldIsValid(state, player, content)))))) return false;
++  if (cardId === "encounter_other_world_18" && (otherWorldTrishPresent(state, player.id) && !selfTrishWorldSupported(state, player.id, content) || state.players.some(candidate => candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated && candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId && !(id === statueId && statueWorldIsValid(state, player, content)))))) return false;

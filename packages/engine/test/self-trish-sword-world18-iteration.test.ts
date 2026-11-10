@@ -73,7 +73,7 @@ it.each(["artifact_the_silver_key", "artifact_sword_of_saint_jerome"])("retains 
  expect(executeCommand(done, "host", payment, content, ctx).ok).toBe(false);
 });
 
-it.each(["statue", "will-loss", "decline"])("protects the %s Underworld branch for self Trish", branch => {
+it.each(["will-loss", "decline"])("protects the %s Underworld branch for self Trish", branch => {
  const { state, content } = keyWorldFixture();
  const card = "encounter_other_world_18", sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue";
  state.players[0]!.investigatorId = "trish_scarborough";

@@ -1,0 +1,7 @@
+# Self Trish, Sword and Statue in Underworld 18
+
+The Key owner Trish may resolve the verified Underworld 18 tree while holding the unique Sword and Grotesque Statue. Her two-die reroll shares the Key's once-round Clue discount with Statue's Sanity-loss prevention. After using the discount on Trish's reroll, Statue requires a physical Clue; the encountered Gate remains open on the failed Will branch. On a failed Influence test, any of the three Items can be discarded to close the bound Gate. Existing exact-tree, unique physical source, checkpoint, Clue ledger, foreign Artifact and peer Trish guards remain in force.
+
+The scoped commit depends on the pre-existing uncommitted engine and room foundations. Its exact changes to those already-dirty files are stored as **already-applied** patches `docs/superpowers/patches/2026-11-10-self-trish-statue-world18-{index,room}.patch`; do not reapply them. Checks cover the combined working tree, not an isolated checkout of this commit. The room test injects an internal snapshot and does not demonstrate persisted-storage restoration.
+
+The initial behavior test failed with `ENCOUNTER_UNSUPPORTED` before the narrow guard change. Independent review verified the card scans and found no blocking defect. Sequential lint and typecheck passed 5/5; serial Turbo test passed 8/8 (engine 4400, server 618; some tasks cached); build passed 5/5. The targeted two-client reconnect passed 1/1. Chrome Playwright default 7/7, Norman 4/4 and Spell 2/2 passed. Initial sandbox lint stalled; elevated retry succeeded.
