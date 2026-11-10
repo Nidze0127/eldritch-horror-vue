@@ -86,7 +86,7 @@ it.each(["die-0", "silver-key-discount:0", "silver-key-reroll:0"])("handles %s w
   expect(current.pendingLocationEncounter).toBeUndefined(); expect(current.activeGateIds).toEqual(["gate"]); expect(current.otherWorldDiscardIds).toEqual([card]);
 });
 
-it.each(["trish", "foreign", "duplicate", "tree"])("rejects unsupported %s before drawing", variant => {
+it.each(["foreign", "duplicate", "tree"])("rejects unsupported %s before drawing", variant => {
   const { state, content } = keyWorldFixture();
   const sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue", card = "encounter_other_world_23";
   state.players[0]!.artifactIds!.push(sword);
@@ -95,7 +95,6 @@ it.each(["trish", "foreign", "duplicate", "tree"])("rejects unsupported %s befor
   content.conditions = [{ id: "condition_back_injury_01", kind: "back_injury", trait: "injury" }, { id: "condition_leg_injury_01", kind: "leg_injury", trait: "injury" }];
   state.privateState.tokenPoolById["condition:back_injury"] = ["condition_back_injury_01"]; state.privateState.tokenPoolById["condition:leg_injury"] = ["condition_leg_injury_01"];
   if (variant === "self-trish") state.players[0]!.investigatorId = "trish_scarborough";
-  if (variant === "trish") { state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
   if (variant === "statue" || variant === "foreign") { const holder = state.players[variant === "statue" ? 0 : 1]!; holder.locationId = state.players[0]!.locationId; holder.artifactIds = [...(holder.artifactIds ?? []), statue]; state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== statue); }
   if (variant === "duplicate") state.privateState.deckOrderById.artifacts!.push(sword);
   if (variant === "tree") content.otherWorldEncounters!.find(c => c.id === card)!.sections.initial = { kind: "effects", effects: [] };

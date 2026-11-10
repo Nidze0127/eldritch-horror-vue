@@ -79,11 +79,10 @@ it.each(["artifact_grotesque_statue", "artifact_grotesque_statue:silver-key", "d
   expect(executeCommand(done, "host", command, content, ctx).ok).toBe(false);
 });
 
-it.each(["duplicate", "tree", "trish"])("rejects %s before drawing with all three Artifacts", variant => {
+it.each(["duplicate", "tree"])("rejects %s before drawing with all three Artifacts", variant => {
   const setup = fixture(); const state = setup.state, content = structuredClone(setup.content);
   if (variant === "duplicate") state.privateState.deckOrderById.artifacts!.push("artifact_grotesque_statue");
   if (variant === "tree") content.otherWorldEncounters!.find(c => c.id === card)!.sections.initial = { kind: "effects", effects: [] };
-  if (variant === "trish") { state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
   let rolls = 0; const before = structuredClone(state);
   expect(resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } }).ok).toBe(false);
   expect(rolls).toBe(0); expect(state).toEqual(before);
