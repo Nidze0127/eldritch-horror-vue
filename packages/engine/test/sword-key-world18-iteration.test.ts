@@ -1,0 +1,42 @@
+import { expect, it } from "vitest";
+import { executeCommand, resolveOtherWorldEncounter } from "../src/index.js";
+import { keyWorldFixture } from "./silver-key-world-fixture.js";
+import { spellContext } from "./spell-fixtures.js";
+const key = "artifact_the_silver_key", sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_18";
+it.each([key, sword])("closes the Underworld Gate after paying with %s", selected => {
+ const { state, content } = keyWorldFixture();
+ content.conditions = [{ id: "condition_injury_01", kind: "injury", trait: "injury" }];
+ state.privateState.tokenPoolById["condition:injury"] = ["condition_injury_01"];
+ state.players[0]!.artifactIds!.push(sword);
+ state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword);
+ state.privateState.deckOrderById["encounter:other_world"] = [card, ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== card)];
+ const ctx = { ...spellContext, rollDie: () => 1 };
+ const start = resolveOtherWorldEncounter(state, "host", "gate", content, ctx);
+ if (!start.ok) throw new Error(start.error.code);
+ const offer = executeCommand(start.state, "host", { type: "RESOLVE_DECISION", decisionId: start.state.pendingDecision!.id, selectedOptionIds: [] }, content, ctx);
+ if (!offer.ok) throw new Error(offer.error.code);
+ expect(offer.state.pendingDecision!.optionIds).toContain(selected);
+ const command = { type: "RESOLVE_DECISION" as const, decisionId: offer.state.pendingDecision!.id, selectedOptionIds: [selected] };
+ expect(executeCommand(offer.state, "guest", command, content, ctx).ok).toBe(false);
+ for (const field of ["checkpoint", "gate", "queue", "supply", "content"]) {
+  const altered = structuredClone(offer.state), rules = structuredClone(content);
+  if (field === "checkpoint") delete altered.privateState.silverKeyEncounter;
+  if (field === "gate") altered.activeGateIds = [];
+  if (field === "queue") altered.pendingLocationEncounter!.queue.push({ kind: "effects", effects: [{ kind: "health", amount: 1 }] });
+  if (field === "supply") altered.privateState.deckOrderById.artifacts!.push(sword);
+  if (field === "content") rules.otherWorldEncounters!.find(c => c.id === card)!.sections.initial = { kind: "effects", effects: [] };
+  const before = structuredClone(altered);
+  expect(executeCommand(altered, "host", command, rules, ctx).ok).toBe(false);
+  expect(altered).toEqual(before);
+ }
+ const done = executeCommand(offer.state, "host", command, content, ctx);
+ if (!done.ok) throw new Error(done.error.code);
+ expect(done.state.players[0]!.artifactIds).toEqual([selected === key ? sword : key]);
+ expect(done.state.artifactDiscardIds).toContain(selected);
+ expect(done.state.activeGateIds).toEqual([]);
+ expect(done.state.privateState.deckOrderById.gates).toContain("gate");
+ expect(done.state.otherWorldDiscardIds).toEqual([card]);
+ expect(done.state.pendingLocationEncounter).toBeUndefined();
+ expect(done.events.filter(e => e.type === "GATE_CLOSED")).toHaveLength(1);
+ expect(executeCommand(done.state, "host", command, content, ctx).ok).toBe(false);
+});
