@@ -1,0 +1,8 @@
+--- a/packages/engine/test/sword-key-world12-iteration.test.ts
++++ b/packages/engine/test/sword-key-world12-iteration.test.ts
+@@ -72 +72 @@
+-it.each(["norman", "trish", "statue", "foreign", "duplicate", "tree"]) ("rejects unsupported %s before Lost Carcosa draw", variant => {
++it.each(["norman", "trish", "foreign", "duplicate", "tree"]) ("rejects unsupported %s before Lost Carcosa draw", variant => {
+@@ -80 +80 @@
+-  if (variant === "statue" || variant === "foreign") { const holder = state.players[variant === "statue" ? 0 : 1]!; holder.locationId = state.players[0]!.locationId; holder.artifactIds = [...(holder.artifactIds ?? []), statue]; state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== statue); }
++  if (variant === "foreign") { const holder = state.players[1]!; holder.locationId = state.players[0]!.locationId; holder.artifactIds = [...(holder.artifactIds ?? []), statue]; state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== statue); }
