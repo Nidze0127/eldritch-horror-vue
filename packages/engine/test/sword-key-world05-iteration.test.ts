@@ -1,0 +1,84 @@
+import { expect, it } from "vitest";
+import { executeCommand, resolveOtherWorldEncounter } from "../src/index.js";
+import { keyWorldFixture } from "./silver-key-world-fixture.js";
+import { spellContext } from "./spell-fixtures.js";
+
+it("spends a physical Clue to reroll in The Past with Sword and closes the bound Gate", () => {
+  const { state, content } = keyWorldFixture();
+  const sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_05";
+  state.players[0]!.artifactIds!.push(sword);
+  state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword);
+  state.privateState.deckOrderById["encounter:other_world"] = [card, ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== card)];
+  content.clues = [{ id: "clue-0", locationId: "arkham" }];
+  state.players[0]!.clues = 1; state.privateState.tokenPoolById["held_clues:host"] = ["clue-0"];
+  const start = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => 1 });
+  if (!start.ok) throw new Error(start.error.code);
+  const command = { type: "RESOLVE_DECISION" as const, decisionId: start.state.pendingDecision!.id, selectedOptionIds: ["die-0"] };
+  const bad = structuredClone(start.state); delete bad.privateState.silverKeyEncounter;
+  expect(executeCommand(bad, "host", command, content, spellContext).ok).toBe(false);
+  const reroll = executeCommand(start.state, "host", command, content, { ...spellContext, rollDie: () => 6 });
+  if (!reroll.ok) throw new Error(reroll.error.code);
+  expect(reroll.state.privateState.tokenPoolById.clue_discard).toContain("clue-0");
+  const offer = executeCommand(reroll.state, "host", { type: "RESOLVE_DECISION", decisionId: reroll.state.pendingDecision!.id, selectedOptionIds: [] }, content, spellContext);
+  if (!offer.ok) throw new Error(offer.error.code);
+  const done = executeCommand(offer.state, "host", { type: "RESOLVE_DECISION", decisionId: offer.state.pendingDecision!.id, selectedOptionIds: ["skip"] }, content, spellContext);
+  if (!done.ok) throw new Error(done.error.code);
+  expect(done.state.activeGateIds).toEqual([]);
+  expect(done.state.privateState.deckOrderById.gates).toContain("gate");
+  expect(done.state.otherWorldDiscardIds).toEqual([card]);
+  expect(executeCommand(done.state, "host", command, content, spellContext).ok).toBe(false);
+});
+
+it("delays to gain two physical Clues before closing the Gate", () => {
+  const { state, content } = keyWorldFixture(); const sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_05";
+  state.players[0]!.clues = 0; state.players[0]!.artifactIds!.push(sword);
+  content.clues = [{ id: "clue-0", locationId: "arkham" }, { id: "clue-1", locationId: "london" }]; state.privateState.tokenPoolById.clues = ["clue-0", "clue-1"];
+  state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword);
+  state.privateState.deckOrderById["encounter:other_world"] = [card, ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== card)];
+  const ctx = { ...spellContext, rollDie: () => 6 };
+  const start = resolveOtherWorldEncounter(state, "host", "gate", content, ctx); if (!start.ok) throw new Error(start.error.code);
+  const offer = executeCommand(start.state, "host", { type: "RESOLVE_DECISION", decisionId: start.state.pendingDecision!.id, selectedOptionIds: [] }, content, ctx); if (!offer.ok) throw new Error(offer.error.code);
+  const command = { type: "RESOLVE_DECISION" as const, decisionId: offer.state.pendingDecision!.id, selectedOptionIds: ["accept"] };
+  for (const field of ["gate", "queue", "clue", "sword", "checkpoint"]) {
+    const bad = structuredClone(offer.state);
+    if (field === "gate") bad.activeGateIds = [];
+    if (field === "queue") bad.pendingLocationEncounter!.queue.push({ kind: "effects", effects: [{ kind: "health", amount: 1 }] });
+    if (field === "clue") bad.privateState.tokenPoolById.clues = ["clue-0", "clue-0"];
+    if (field === "sword") bad.privateState.deckOrderById.artifacts!.push(sword);
+    if (field === "checkpoint") delete bad.privateState.silverKeyEncounter;
+    expect(executeCommand(bad, "host", command, content, ctx).ok).toBe(false);
+  }
+  expect(executeCommand(offer.state, "guest", command, content, ctx).ok).toBe(false);
+  const done = executeCommand(JSON.parse(JSON.stringify(offer.state)), "host", command, content, ctx); if (!done.ok) throw new Error(done.error.code);
+  expect(done.state.players[0]!.delayed).toBe(true); expect(done.state.privateState.tokenPoolById["held_clues:host"]).toHaveLength(2);
+  expect(done.state.activeGateIds).toEqual([]); expect(done.state.privateState.deckOrderById.gates).toContain("gate"); expect(done.state.otherWorldDiscardIds).toEqual([card]);
+});
+
+it.each(["norman", "trish", "statue", "foreign", "duplicate", "tree"])("rejects unsupported or altered %s before drawing", variant => {
+  const { state, content } = keyWorldFixture();
+  const sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_05", statue = "artifact_grotesque_statue";
+  state.players[0]!.artifactIds!.push(sword);
+  state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword);
+  state.privateState.deckOrderById["encounter:other_world"] = [card, ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== card)];
+  if (variant === "norman") state.players[0]!.investigatorId = "norman_withers";
+  if (variant === "trish") { state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
+  if (variant === "statue" || variant === "foreign") { const holder = state.players[variant === "statue" ? 0 : 1]!; holder.locationId = state.players[0]!.locationId; holder.artifactIds = [...(holder.artifactIds ?? []), statue]; state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== statue); }
+  if (variant === "duplicate") state.privateState.deckOrderById.artifacts!.push(sword);
+  if (variant === "tree") content.otherWorldEncounters = content.otherWorldEncounters!.map(c => c.id === card ? { ...c, sections: { initial: { kind: "effects", effects: [] } } } : c);
+  const before = structuredClone(state); let rolls = 0;
+  expect(resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 6; } }).ok).toBe(false);
+  expect(state).toEqual(before); expect(rolls).toBe(0);
+});
+
+it.each([1, 6])("resolves failed Influence and Strength %i without closing the Gate", die => {
+  const { state, content } = keyWorldFixture(); const sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_05";
+  content.clues = [{ id: "clue-0", locationId: "arkham" }]; state.privateState.tokenPoolById.clues = ["clue-0"];
+  state.players[0]!.health = 6; state.players[0]!.clues = 0; state.players[0]!.artifactIds!.push(sword);
+  state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword);
+  state.privateState.deckOrderById["encounter:other_world"] = [card, ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== card)];
+  const first = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => 1 }); if (!first.ok) throw new Error(first.error.code + ": " + first.error.message);
+  const second = executeCommand(first.state, "host", { type: "RESOLVE_DECISION", decisionId: first.state.pendingDecision!.id, selectedOptionIds: [] }, content, { ...spellContext, rollDie: () => die }); if (!second.ok) throw new Error(second.error.code + ": " + second.error.message);
+  const done = executeCommand(second.state, "host", { type: "RESOLVE_DECISION", decisionId: second.state.pendingDecision!.id, selectedOptionIds: [] }, content, spellContext); if (!done.ok) throw new Error(done.error.code);
+  expect(done.state.players[0]!.health).toBe(die === 1 ? 0 : 6); expect(Boolean(done.state.pendingDefeat)).toBe(die === 1);
+  expect(done.state.activeGateIds).toEqual(["gate"]); expect(done.state.otherWorldDiscardIds).toEqual([card]);
+});
