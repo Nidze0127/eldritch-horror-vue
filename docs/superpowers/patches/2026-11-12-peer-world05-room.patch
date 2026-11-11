@@ -1,0 +1,31 @@
+--- a/apps/server/test/SilverKeyOtherWorld.test.ts
++++ b/apps/server/test/SilverKeyOtherWorld.test.ts
+@@ -4171,6 +4171,28 @@
+       const replayErrors: unknown[] = []; restored.onMessage(commandErrorMessageType, e => replayErrors.push(e)); await f.send(restored, command); await eventually(() => replayErrors.length > 0); assert.deepEqual(f.internal.toEngineState(), after);
+       for (const value of [f.room.state.toJSON(), ...foreign]) assert.doesNotMatch(JSON.stringify(value), /silverKeyEncounter|tokenPoolById/);
+     });
++    it("restores peer Trish Statue The Past 05 consent after reconnect", async () => {
++      const f = await fixture("encounter_other_world_05"); const sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue";
++      const initial = f.internal.toEngineState(); initial.players[0]!.skillImprovements.influence = 2; initial.players[1]!.investigatorId = "trish_scarborough"; initial.players[1]!.locationId = initial.players[0]!.locationId; initial.players[0]!.artifactIds!.push(sword, statue);
++      initial.privateState.deckOrderById.artifacts = initial.privateState.deckOrderById.artifacts!.filter(id => id !== sword && id !== statue);
++      const clue = initial.privateState.tokenPoolById.clues!.shift()!; initial.players[0]!.clues = 1; initial.privateState.tokenPoolById[`held_clues:${f.hostId}`] = [clue]; f.internal.applyEngineState(initial);
++      f.internal.createEngineContext = command => createDeterministicEngineContext({ dice: Array(20).fill(command.type === "RESOLVE_DECISION" && command.selectedOptionIds.includes("trish-clue:0:1") ? 6 : 1), ids: Array.from({ length: 30 }, (_, i) => `peer-world05-${f.room.state.stateVersion}-${i}`), tokenIndexes: Array(20).fill(0), shuffleIndexes: Array(19).fill(0) });
++      const foreign: PendingDecision[] = [], errors: unknown[] = []; f.host.onMessage(pendingDecisionMessageType, d => foreign.push(d)); f.host.onMessage(commandErrorMessageType, e => errors.push(e));
++      await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
++      { const s = f.internal.toEngineState(); await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: s.pendingDecision!.id, selectedOptionIds: ["trish-clue:0:1"] }); }
++      const before = f.internal.toEngineState(); assert.equal(before.pendingDecision!.playerId, initial.players[1]!.id); assert.deepEqual(before.privateState.tokenPoolById[`held_clues:${f.hostId}`], [clue]);
++      const command: GameCommand = { type: "RESOLVE_DECISION", decisionId: before.pendingDecision!.id, selectedOptionIds: ["allow"] };
++      await f.send(f.host, command); await eventually(() => errors.length > 0); assert.deepEqual(f.internal.toEngineState(), before);
++      const bad = structuredClone(before); delete bad.privateState.silverKeyEncounter; assert.throws(() => f.internal.applyEngineState(bad), /Other World restoration rejected|Silver Key encounter/);
++      f.internal.applyEngineState(JSON.parse(JSON.stringify(before))); const token = f.guest.reconnectionToken; f.guest.reconnection.enabled = false; f.guest.connection.close(); await eventually(() => !f.room.state.players.get(initial.players[1]!.id)?.connected);
++      const restored = await f.server.sdk.reconnect(token), resumed: PendingDecision[] = []; restored.onMessage(pendingDecisionMessageType, d => resumed.push(d)); restored.send("request-seat-token"); await eventually(() => resumed.some(d => d.id === command.decisionId)); assert.ok(!foreign.some(d => d.id === command.decisionId)); await f.send(restored, command);
++      { const s = f.internal.toEngineState(); const ownerDecision = s.pendingDecision!.id; await eventually(() => foreign.some(d => d.id === ownerDecision)); await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: ownerDecision, selectedOptionIds: ["trish-clue:0:1"] }); assert.ok(!resumed.some(d => d.id === ownerDecision)); }
++      { const s = f.internal.toEngineState(); await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: s.pendingDecision!.id, selectedOptionIds: [] }); }
++      { const s = f.internal.toEngineState(); await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: s.pendingDecision!.id, selectedOptionIds: ["skip"] }); }
++      const after = f.internal.toEngineState(); assert.ok(after.privateState.tokenPoolById.clue_discard!.includes(clue)); assert.ok(!after.activeGateIds!.includes(f.gateId)); assert.ok([...after.privateState.deckOrderById.gates!, ...after.discardedGateIds!].includes(f.gateId)); assert.ok(after.otherWorldDiscardIds!.includes("encounter_other_world_05"));
++      const replayErrors: unknown[] = []; restored.onMessage(commandErrorMessageType, e => replayErrors.push(e)); await f.send(restored, command); await eventually(() => replayErrors.length > 0); assert.deepEqual(f.internal.toEngineState(), after);
++      for (const value of [f.room.state.toJSON(), ...foreign]) assert.doesNotMatch(JSON.stringify(value), /silverKeyEncounter|tokenPoolById/);
++    });
+     it("restores Norman peer Trish Statue Lost Carcosa 12 consent after reconnect", async () => {
+       const f = await fixture("encounter_other_world_12"); const sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue";
+       const initial = f.internal.toEngineState(); initial.players[0]!.investigatorId = "norman_withers"; initial.players[0]!.skillImprovements.observation = 2; initial.players[1]!.investigatorId = "trish_scarborough"; initial.players[1]!.locationId = initial.players[0]!.locationId; initial.players[0]!.artifactIds!.push(sword, statue);

@@ -1,0 +1,11 @@
+--- a/packages/engine/test/sword-key-world05-iteration.test.ts
++++ b/packages/engine/test/sword-key-world05-iteration.test.ts
+@@ -60,7 +60,7 @@
+   state.players[0]!.artifactIds!.push(sword);
+   state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword);
+   state.privateState.deckOrderById["encounter:other_world"] = [card, ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== card)];
+-  if (variant === "trish") { state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
++  if (variant === "trish") { state.players[0]!.investigatorId = "trish_scarborough"; }
+   if (variant === "statue" || variant === "foreign") { const holder = state.players[variant === "statue" ? 0 : 1]!; holder.locationId = state.players[0]!.locationId; holder.artifactIds = [...(holder.artifactIds ?? []), statue]; state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== statue); }
+   if (variant === "duplicate") state.privateState.deckOrderById.artifacts!.push(sword);
+   if (variant === "tree") content.otherWorldEncounters = content.otherWorldEncounters!.map(c => c.id === card ? { ...c, sections: { initial: { kind: "effects", effects: [] } } } : c);
