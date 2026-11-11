@@ -1,0 +1,5 @@
+# Norman, peer Trish and Lost Carcosa 12
+
+The existing exact-tree and possession guards now admit Norman with one peer Trish, Sword and Silver Key, with or without Statue. Card 12's scan was independently checked: Observation success leads to Lore and either Gate closure or Paranoia; failure offers Delay instead of losing two Sanity. Consent precedes a Trish-enhanced reroll and any payment. Tests exercise Key discount, physical Clue, Norman Sanity, consent and refusal, checkpoint tampering, both Lore outcomes and the physical Gate. The room test reconnects peer consent with an injected snapshot; it does not demonstrate persisted storage restoration. Its fixture changes Jim's investigator identity and does not establish Norman's starting Spell inventory; engine tests use actual Norman content and Feed the Mind.
+
+This change depends on the existing uncommitted engine and room foundations. The two accompanying patches are **already applied**, recorded only to identify this iteration's exact delta; never apply them again. Both pass `git apply --reverse --check`. Verification applies to the combined working tree, not this commit alone.
