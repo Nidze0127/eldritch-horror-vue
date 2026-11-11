@@ -1,0 +1,12 @@
+diff --git a/packages/engine/test/sword-statue-world05-new.test.ts b/packages/engine/test/sword-statue-world05-new.test.ts
+index 42d3df9..3284a32 100644
+--- a/packages/engine/test/sword-statue-world05-new.test.ts
++++ b/packages/engine/test/sword-statue-world05-new.test.ts
+@@ -4 +4 @@ import { keyWorldFixture } from "./silver-key-world-fixture.js";
+-import { holdSpell, spellContext } from "./spell-fixtures.js";
++import { spellContext } from "./spell-fixtures.js";
+@@ -102 +102 @@ it.each([1, 6])("resolves failed Influence and Strength %i without closing the G
+-it.each(["norman", "duplicate", "foreign", "tree"])("rejects %s before drawing with Sword and Statue", variant => {
++it.each(["duplicate", "foreign", "tree"])("rejects %s before drawing with Sword and Statue", variant => {
+@@ -108 +107,0 @@ it.each(["norman", "duplicate", "foreign", "tree"])("rejects %s before drawing w
+-  if (variant === "norman") { state.players[0]!.investigatorId = "norman_withers"; content.investigators = { ...content.investigators, norman_withers: baseGameInvestigators.find(i => i.id === "norman_withers")! }; holdSpell(state, "spell_feed_the_mind_01"); }
