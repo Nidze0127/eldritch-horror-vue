@@ -1,0 +1,30 @@
+import { expect, it } from "vitest";
+import { executeCommand, resolveOtherWorldEncounter } from "../src/index.js";
+import { keyWorldFixture } from "./silver-key-world-fixture.js";
+import { spellContext } from "./spell-fixtures.js";
+
+it("uses the unused Key discount to prevent Lost Carcosa Sanity loss with Statue", () => {
+  const { state, content } = keyWorldFixture();
+  const sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue", card = "encounter_other_world_12";
+  state.players[0]!.investigatorId = "trish_scarborough";
+  state.players[0]!.artifactIds!.push(sword, statue);
+  state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword && id !== statue);
+  state.privateState.deckOrderById["encounter:other_world"] = [card, ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== card)];
+  content.conditions = [{ id: "condition_paranoia_01", kind: "paranoia", trait: "madness" }];
+  state.privateState.tokenPoolById["condition:paranoia"] = ["condition_paranoia_01"];
+  const ctx = { ...spellContext, rollDie: () => 1 };
+  const good = (r: ReturnType<typeof executeCommand>) => { if (!r.ok) throw new Error(r.error.code); return r.state; };
+  const choose = (s: typeof state, options: string[]) => good(executeCommand(structuredClone(s), "host", { type: "RESOLVE_DECISION", decisionId: s.pendingDecision!.id, selectedOptionIds: options }, content, ctx));
+  let current = good(resolveOtherWorldEncounter(state, "host", "gate", content, ctx));
+  current = choose(current, []);
+  current = choose(current, ["skip"]);
+  expect(current.pendingDecision!.optionIds).toContain(`${statue}:silver-key`);
+  const command = { type: "RESOLVE_DECISION" as const, decisionId: current.pendingDecision!.id, selectedOptionIds: [`${statue}:silver-key`] };
+  const done = good(executeCommand(structuredClone(current), "host", command, content, ctx));
+  expect(done.players[0]!.sanity).toBe(state.players[0]!.sanity);
+  expect(done.privateState.silverKey!.discountUsedRound).toBe(state.turnNumber);
+  expect(done.privateState.usedStatueIds).toContain(statue);
+  expect(done.activeGateIds).toEqual(["gate"]);
+  expect(done.otherWorldDiscardIds).toEqual([card]);
+  expect(executeCommand(done, "host", command, content, ctx).ok).toBe(false);
+});
