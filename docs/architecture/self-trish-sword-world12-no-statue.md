@@ -1,0 +1,5 @@
+# Self Trish, Sword and Silver Key in Lost Carcosa 12
+
+Self Trish can resolve the scan-verified Lost Carcosa 12 tree while holding the unique Sword and Silver Key without the Grotesque Statue. The Sword has no combat effect in this encounter. The existing exact-tree and unique-source validation, physical Clue ledger, checkpoint and Gate lifecycle remain required. Trish can spend a physical Clue to reroll two dice or use the Key's shared round discount; the Key's free reroll is separate for each test. Other Artifact, peer Trish and malformed-content boundaries remain guarded.
+
+The real two-client test uses an injected engine snapshot before reconnect and does not establish restoration from persistent storage. This iteration depends on the pre-existing uncommitted foundations. Its exact changes to already-dirty or pre-existing untracked files are recorded in `docs/superpowers/patches/2026-11-12-self-trish-world12-no-statue-*.patch`; these patches are already applied and must not be applied again; reverse validation requires `git apply --reverse --check --unidiff-zero`. Verification covers the combined working tree rather than an isolated checkout.

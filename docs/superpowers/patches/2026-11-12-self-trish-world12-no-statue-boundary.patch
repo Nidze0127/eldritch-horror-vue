@@ -1,0 +1,9 @@
+--- a/packages/engine/test/sword-key-world12-iteration.test.ts
++++ b/packages/engine/test/sword-key-world12-iteration.test.ts
+@@ -72 +72 @@
+-it.each(["trish", "foreign", "duplicate", "tree"]) ("rejects unsupported %s before Lost Carcosa draw", variant => {
++it.each(["foreign", "duplicate", "tree"]) ("rejects unsupported %s before Lost Carcosa draw", variant => {
+@@ -78 +77,0 @@
+-  if (variant === "trish") { state.players[0]!.investigatorId = "trish_scarborough"; }
+@@ -81,0 +81 @@
++  content.conditions = [{ id: "condition_paranoia_01", kind: "paranoia", trait: "madness" }]; state.privateState.tokenPoolById["condition:paranoia"] = ["condition_paranoia_01"];
