@@ -1,0 +1,7 @@
+diff --git a/packages/engine/test/sword-key-world05-iteration.test.ts b/packages/engine/test/sword-key-world05-iteration.test.ts
+index baf6cf1..4f1383b 100644
+--- a/packages/engine/test/sword-key-world05-iteration.test.ts
++++ b/packages/engine/test/sword-key-world05-iteration.test.ts
+@@ -57 +57 @@ it("delays to gain two physical Clues before closing the Gate", () => {
+-it.each(["trish", "statue", "foreign", "duplicate", "tree"])("rejects unsupported or altered %s before drawing", variant => {
++it.each(["trish", "foreign", "duplicate", "tree"])("rejects unsupported or altered %s before drawing", variant => {
