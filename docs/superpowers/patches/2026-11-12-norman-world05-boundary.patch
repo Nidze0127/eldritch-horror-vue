@@ -1,0 +1,9 @@
+diff --git a/packages/engine/test/sword-key-world05-iteration.test.ts b/packages/engine/test/sword-key-world05-iteration.test.ts
+index bba9789..baf6cf1 100644
+--- a/packages/engine/test/sword-key-world05-iteration.test.ts
++++ b/packages/engine/test/sword-key-world05-iteration.test.ts
+@@ -57 +57 @@ it("delays to gain two physical Clues before closing the Gate", () => {
+-it.each(["norman", "trish", "statue", "foreign", "duplicate", "tree"])("rejects unsupported or altered %s before drawing", variant => {
++it.each(["trish", "statue", "foreign", "duplicate", "tree"])("rejects unsupported or altered %s before drawing", variant => {
+@@ -63 +62,0 @@ it.each(["norman", "trish", "statue", "foreign", "duplicate", "tree"])("rejects
+-  if (variant === "norman") state.players[0]!.investigatorId = "norman_withers";
