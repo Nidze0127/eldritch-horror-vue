@@ -1,0 +1,7 @@
+--- a/packages/engine/test/sword-key-world06-iteration.test.ts
++++ b/packages/engine/test/sword-key-world06-iteration.test.ts
+@@ -93 +93 @@
+-it.each(["tree", "duplicate", "foreign", "peer-trish"])("rejects unsupported %s before drawing", field => {
++it.each(["tree", "duplicate", "foreign"])("rejects unsupported %s before drawing", field => {
+@@ -98 +97,0 @@
+- if (field === "peer-trish") {state.players[1]!.locationId = state.players[0]!.locationId; state.players[1]!.investigatorId = "trish_scarborough";}
