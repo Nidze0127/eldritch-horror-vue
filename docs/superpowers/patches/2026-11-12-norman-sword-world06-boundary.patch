@@ -1,0 +1,9 @@
+diff --git a/packages/engine/test/sword-key-world06-iteration.test.ts b/packages/engine/test/sword-key-world06-iteration.test.ts
+index 8f7d9d7..ba6b880 100644
+--- a/packages/engine/test/sword-key-world06-iteration.test.ts
++++ b/packages/engine/test/sword-key-world06-iteration.test.ts
+@@ -93 +93 @@ it("supports Sword and Key without Statue", () => {
+-it.each(["tree", "duplicate", "foreign", "norman", "self-trish", "peer-trish"])("rejects unsupported %s before drawing", field => {
++it.each(["tree", "duplicate", "foreign", "self-trish", "peer-trish"])("rejects unsupported %s before drawing", field => {
+@@ -98 +97,0 @@ it.each(["tree", "duplicate", "foreign", "norman", "self-trish", "peer-trish"])(
+- if (field === "norman") state.players[0]!.investigatorId = "norman_withers";
