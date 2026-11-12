@@ -1,0 +1,5 @@
+# Norman and peer Trish in The Past 06
+
+The exact authored The Past 06 encounter supports a Silver Key and Sword holder who is Norman with one colocated Trish, with or without Grotesque Statue. Existing source, physical Clue, exact instruction tree and checkpoint guards remain in force. Consent precedes a two-die reroll; Norman pays Sanity only on owner confirmation. The successful Lore branch closes the bound Gate before the optional Delay and terminal Spell reward; failed Lore resolves Will and any Statue prevention.
+
+This iteration depends on pre-existing uncommitted engine and room foundations. The exact changes to those dirty files are recorded as already-applied patches `2026-11-12-norman-peer-world06-index.patch` and `2026-11-12-norman-peer-world06-room.patch`; do not apply them again. Verification covers the combined working tree, not an isolated checkout. The reconnect test injects a JSON snapshot and changes investigator identity, so it does not establish durable persistence or real starting possessions. The known complete-provenance-removal limitation remains.

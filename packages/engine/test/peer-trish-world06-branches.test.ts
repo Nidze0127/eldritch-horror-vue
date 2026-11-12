@@ -32,10 +32,12 @@ it.each([1, 6])("resolves Will %i after failed Lore with Statue", die => {
 });
 
 
-it("keeps Norman with peer Trish unsupported", () => {
+it("rejects a foreign Artifact with Norman and peer Trish", () => {
   const { state, content } = fixture(false);
   state.players[0]!.investigatorId = "norman_withers";
   content.investigators = { ...content.investigators, norman_withers: baseGameInvestigators.find(i => i.id === "norman_withers")! };
+  state.players[1]!.artifactIds = ["artifact_grotesque_statue"];
+  state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== "artifact_grotesque_statue");
   const before = structuredClone(state);
   const result = resolveOtherWorldEncounter(state, "host", "gate", content, failContext());
   expect(result.ok).toBe(false); expect(state).toEqual(before);
