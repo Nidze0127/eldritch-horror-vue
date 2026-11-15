@@ -1,0 +1,7 @@
+# Norman and peer Trish without the Key in City 09
+
+The scan-verified City 09 encounter tests Will, then on success tests Lore to close the encountered Gate or lose two Health; Will failure grants Hallucinations unless one Clue is spent. Norman without the Silver Key can now encounter it with one eligible colocated peer Trish. The existing exact-tree admission, physical Clue validation, private consent, once-round Sanity substitution and checkpoint binding remain in force. Consent alone charges nothing. The Norman/Trish interaction follows the investigator clarifications in the [FFG Reference Guide, page 13](https://images-cdn.fantasyflightgames.com/ffg_content/eldritch-horror/EH01%20Reference%20Guide.pdf) by inference.
+
+Nine engine cases cover consent allow/decline, both tests, physical Clue and Sanity payments, Gate and card lifecycle, and corrupt checkpoint, queue, Gate and peer. The two-client room test checks ownership, privacy and reconnect. Its fixture substitutes Trish after setup; it does not establish real starting possessions or production persisted-snapshot restoration. Complete removal of all provenance signals remains the limitation documented in `silver-key-checkpoint-evidence.md`.
+
+The implementation and room test depend on pre-existing dirty foundations. Their exact already-applied deltas are `docs/superpowers/patches/2026-11-15-norman-peer-nonkey-world09-{index,room}.patch`; never apply them again. Checks cover the combined working tree, not this commit in isolation.

@@ -1,0 +1,16 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index ab7a877..da6caa8 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3153,5 +3153,4 @@ function resolveOtherWorldEncounterImpl(state: GameState, playerId: string, gate
+     const cardId = state.privateState.deckOrderById["encounter:other_world"]?.[0];
+     const expected = cardId === "encounter_other_world_02" ? statueWorld02 : cardId === "encounter_other_world_14" ? statueWorld14 : cardId === "encounter_other_world_11" ? statueWorld11 : cardId === "encounter_other_world_03" ? statueWorld03 : cardId === "encounter_other_world_09" ? statueWorld09 : undefined;
+-    if (cardId === "encounter_other_world_09" && otherWorldTrishPresent(state, playerId)) return failure("ENCOUNTER_UNSUPPORTED", "Trish is not supported for this Norman encounter.");
+     if (!expected || !exactEncounterTree(content.otherWorldEncounters?.find(card => card.id === cardId)?.sections.initial, expected)) return failure("ENCOUNTER_UNSUPPORTED", "This Norman Other World interaction is not executable yet.");
+   }
+@@ -4012,5 +4011,4 @@ function executeCommandImpl(
+   }
+   if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && state.players.some(player => player.id === state.pendingLocationEncounter?.playerId && player.investigatorId === "norman_withers" && !player.artifactIds?.includes(silverKeyId)) && (!state.pendingLocationEncounter.trishWorldCheckpointRequired || !["encounter_other_world_02", "encounter_other_world_14", "encounter_other_world_11", "encounter_other_world_03", "encounter_other_world_09"].includes(state.pendingLocationEncounter.cardId))) return failure("ENCOUNTER_UNSUPPORTED", "This Norman Other World continuation is not executable yet.");
+-  if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.cardId === "encounter_other_world_09" && state.players.some(player => player.id === state.pendingLocationEncounter?.playerId && player.investigatorId === "norman_withers" && !player.artifactIds?.includes(silverKeyId)) && otherWorldTrishPresent(state, state.pendingLocationEncounter.playerId)) return failure("ENCOUNTER_UNSUPPORTED", "Trish is not supported for this Norman encounter.");
+   if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && otherWorldPeerTrishPresent(state, state.pendingLocationEncounter.playerId)) {
+     const peer = state.pendingLocationEncounter.trishPeer;
