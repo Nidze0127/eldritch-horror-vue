@@ -1,0 +1,24 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index 2525c69..3f931d3 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3151,7 +3151,8 @@ function resolveOtherWorldEncounterImpl(state: GameState, playerId: string, gate
+   const player = state.players.find(player => player.id === playerId)!;
+   if (player.investigatorId === "norman_withers" && !player.artifactIds?.includes(silverKeyId)) {
+     const cardId = state.privateState.deckOrderById["encounter:other_world"]?.[0];
+-    const expected = cardId === "encounter_other_world_02" ? statueWorld02 : cardId === "encounter_other_world_14" ? statueWorld14 : undefined;
++    const expected = cardId === "encounter_other_world_02" ? statueWorld02 : cardId === "encounter_other_world_14" ? statueWorld14 : cardId === "encounter_other_world_11" ? statueWorld11 : undefined;
++    if (cardId === "encounter_other_world_11" && otherWorldPeerTrishPresent(state, playerId)) return failure("ENCOUNTER_UNSUPPORTED", "Peer Trish is not supported for this Norman encounter.");
+     if (!expected || !exactEncounterTree(content.otherWorldEncounters?.find(card => card.id === cardId)?.sections.initial, expected)) return failure("ENCOUNTER_UNSUPPORTED", "This Norman Other World interaction is not executable yet.");
+   }
+   if (state.players.filter(candidate => !candidate.defeated && !candidate.eliminated && candidate.locationId === player.locationId && candidate.investigatorId === "trish_scarborough").length > 1) return failure("ENCOUNTER_UNSUPPORTED", "Ambiguous Trish investigators cannot resolve Other World encounters.");
+@@ -4009,7 +4010,8 @@ function executeCommandImpl(
+     if (!context) return failure("RANDOM_INPUT_REQUIRED", "Other World encounters require server randomness.");
+     return resolveOtherWorldEncounter(state, actorPlayerId, command.gateId, content, context);
+   }
+-  if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && state.players.some(player => player.id === state.pendingLocationEncounter?.playerId && player.investigatorId === "norman_withers" && !player.artifactIds?.includes(silverKeyId)) && (!state.pendingLocationEncounter.trishWorldCheckpointRequired || !["encounter_other_world_02", "encounter_other_world_14"].includes(state.pendingLocationEncounter.cardId))) return failure("ENCOUNTER_UNSUPPORTED", "This Norman Other World continuation is not executable yet.");
++  if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && state.players.some(player => player.id === state.pendingLocationEncounter?.playerId && player.investigatorId === "norman_withers" && !player.artifactIds?.includes(silverKeyId)) && (!state.pendingLocationEncounter.trishWorldCheckpointRequired || !["encounter_other_world_02", "encounter_other_world_14", "encounter_other_world_11"].includes(state.pendingLocationEncounter.cardId))) return failure("ENCOUNTER_UNSUPPORTED", "This Norman Other World continuation is not executable yet.");
++  if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && state.pendingLocationEncounter.cardId === "encounter_other_world_11" && state.players.some(player => player.id === state.pendingLocationEncounter?.playerId && player.investigatorId === "norman_withers" && !player.artifactIds?.includes(silverKeyId)) && otherWorldPeerTrishPresent(state, state.pendingLocationEncounter.playerId)) return failure("ENCOUNTER_UNSUPPORTED", "Peer Trish is not supported for this Norman encounter.");
+   if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && otherWorldPeerTrishPresent(state, state.pendingLocationEncounter.playerId)) {
+     const peer = state.pendingLocationEncounter.trishPeer;
+     if (!peer || peer.version !== 1 || !state.players.some(player => player.id === peer.peerId && player.id !== state.pendingLocationEncounter!.playerId && !player.defeated && !player.eliminated && player.locationId === state.pendingLocationEncounter!.gateLocationId && player.investigatorId === "trish_scarborough")) return failure("ENCOUNTER_UNSUPPORTED", "Peer Trish consent is unavailable for this encounter.");

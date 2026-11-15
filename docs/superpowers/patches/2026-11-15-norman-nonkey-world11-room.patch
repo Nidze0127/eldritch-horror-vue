@@ -1,0 +1,44 @@
+diff --git a/apps/server/test/SilverKeyOtherWorld.test.ts b/apps/server/test/SilverKeyOtherWorld.test.ts
+index 203f697..00ab6a4 100644
+--- a/apps/server/test/SilverKeyOtherWorld.test.ts
++++ b/apps/server/test/SilverKeyOtherWorld.test.ts
+@@ -607,6 +607,39 @@ export function registerSilverKeyOtherWorldRoomTests(
+       assert.ok(done.otherWorldDiscardIds!.includes("encounter_other_world_02"));
+       assert.doesNotMatch(JSON.stringify([restored.state.toJSON(), ...guestMessages, ...resumed]), /trishWorldEncounter|tokenPoolById/);
+     });
++    it("resumes non-Key Norman's Great Hall payment after reconnect", async () => {
++      const f = await fixture("encounter_other_world_11", true);
++      const state = f.internal.toEngineState();
++      state.players[0]!.artifactIds = [];
++      state.privateState.deckOrderById.artifacts!.push("artifact_the_silver_key");
++      delete state.privateState.silverKey;
++      f.internal.applyEngineState(state);
++      f.internal.createEngineContext = () => createDeterministicEngineContext({ dice: Array(20).fill(1), ids: Array.from({ length: 30 }, (_, i) => `world11-${f.room.state.stateVersion}-${i}`), tokenIndexes: Array(20).fill(0), shuffleIndexes: Array(19).fill(0) });
++      await f.send(f.host, { type: "RESOLVE_OTHER_WORLD_ENCOUNTER", gateId: f.gateId });
++      const test = f.internal.toEngineState().pendingDecision!;
++      await f.send(f.host, { type: "RESOLVE_DECISION", decisionId: test.id, selectedOptionIds: [] });
++      const choice = f.internal.toEngineState().pendingDecision!;
++      assert.ok(choice.optionIds.includes("accept-norman"));
++      const guestErrors: unknown[] = [];
++      f.guest.onMessage(commandErrorMessageType, e => guestErrors.push(e));
++      await f.send(f.guest, { type: "RESOLVE_DECISION", decisionId: choice.id, selectedOptionIds: ["accept-norman"] });
++      await eventually(() => guestErrors.length > 0);
++      assert.equal(f.internal.toEngineState().pendingDecision?.id, choice.id);
++      const token = f.host.reconnectionToken;
++      f.host.reconnection.enabled = false; f.host.connection.close();
++      await eventually(() => !f.room.state.players.get(f.hostId)?.connected);
++      const restored = await f.server.sdk.reconnect(token), resumed: PendingDecision[] = [];
++      restored.onMessage(pendingDecisionMessageType, d => resumed.push(d)); restored.send("request-seat-token");
++      await eventually(() => resumed.some(d => d.id === choice.id));
++      const bad = JSON.parse(JSON.stringify(f.internal.toEngineState())); delete bad.privateState.trishWorldEncounter;
++      assert.throws(() => f.internal.applyEngineState(bad));
++      await f.send(restored, { type: "RESOLVE_DECISION", decisionId: choice.id, selectedOptionIds: ["accept-norman"] });
++      const done = f.internal.toEngineState();
++      assert.equal(done.players[0]!.sanity, state.players[0]!.sanity - 1);
++      assert.ok(done.activeGateIds!.includes(f.gateId));
++      assert.ok(done.otherWorldDiscardIds!.includes("encounter_other_world_11"));
++      assert.doesNotMatch(JSON.stringify(f.guest.state.toJSON()), /trishWorldEncounter|tokenPoolById/);
++    });
+     it("resumes City 14 non-Key Norman and peer Trish after reconnect", async () => {
+       const f = await fixture("encounter_other_world_14", true);
+       const state = f.internal.toEngineState();
