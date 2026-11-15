@@ -1,0 +1,9 @@
+diff --git a/packages/engine/test/sword-key-great-hall01-iteration.test.ts b/packages/engine/test/sword-key-great-hall01-iteration.test.ts
+index 160b65d..9f5ba33 100644
+--- a/packages/engine/test/sword-key-great-hall01-iteration.test.ts
++++ b/packages/engine/test/sword-key-great-hall01-iteration.test.ts
+@@ -107 +107 @@ it("pays an actual physical Clue without consuming the Key discount", () => {
+-it.each(["tree", "duplicate", "norman", "trish", "statue", "key-deck", "key-peer"])("rejects unsupported %s before drawing or rolling", mutation => {
++it.each(["tree", "duplicate", "trish", "statue", "key-deck", "key-peer"])("rejects unsupported %s before drawing or rolling", mutation => {
+@@ -111 +110,0 @@ it.each(["tree", "duplicate", "norman", "trish", "statue", "key-deck", "key-peer
+- if (mutation === "norman") state.players[0]!.investigatorId = "norman_withers";

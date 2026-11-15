@@ -1,0 +1,7 @@
+diff --git a/docs/architecture/sword-key-great-hall-01.md b/docs/architecture/sword-key-great-hall-01.md
+index 259b31b..df1b47b 100644
+--- a/docs/architecture/sword-key-great-hall-01.md
++++ b/docs/architecture/sword-key-great-hall-01.md
+@@ -5 +5 @@ The scan-verified Great Hall 01 encounter admits the Silver Key owner holding th
+-Norman, Trish and additional Artifacts remain guarded for this combination. This implementation depends on the existing dirty engine and room-test foundations; the exact integration deltas are already applied and recorded in the accompanying patches. Do not reapply them. Verification covers the combined working tree, not an isolated checkout.
++Norman is supported with his once-round Sanity substitution, including the optional Clue payment; Trish and additional Artifacts remain guarded for this combination. The engine tests use his physical starting Spell. The room test substitutes investigator identity and confirms a private reroll after reconnect, not durable restoration or the complete Gate lifecycle. This implementation depends on the existing dirty engine and room-test foundations; the exact integration deltas are already applied and recorded in the accompanying patches. Do not reapply them. Verification covers the combined working tree, not an isolated checkout.
