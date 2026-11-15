@@ -1,0 +1,9 @@
+# Norman without Silver Key in City 03
+
+City of the Great Race 03 has Lore -1; success closes the encountered Gate before Will, which awards one physical Clue on success. Failure allows spending one Clue to avoid losing two Sanity and gaining Paranoia. Norman's once-round Sanity substitution is available for either a reroll or that payment. His existing private Other World checkpoint binds the original tree, Gate, player, decisions, resources and content through both tests and the cost. Exact-tree admission does not broaden other cards or unrelated possessions. A colocated peer Trish remains unsupported for this combination.
+
+The scoped change depends on the already dirty engine and room-test foundations. The accompanying patches record only this iteration's already-applied changes and must not be applied again. Verification covers the combined working tree, not a clean checkout. Reconnect tests exercise a live room and internal snapshot validation, not durable storage.
+
+Exact already-applied deltas: `docs/superpowers/patches/2026-11-15-norman-nonkey-world03-{index,substitution,room}.patch`. Never reapply them. RED initially returned `ENCOUNTER_UNSUPPORTED`; reviewer found accidental peer Trish admission, which was separately reproduced and guarded before draw and continuation. Engine tests cover payment, Sanity reroll, Gate recycling, physical Clue reward and cost, changed tree, corruption and branches. Room coverage uses an injected state and investigator substitution; it does not prove real starting possessions or durable restoration.
+
+Verification on the combined workspace: lint/typecheck 5/5, serial turbo test 8/8 (server 649), build 5/5, targeted two-client room 1/1, Chrome Playwright default 7/7, Norman 4/4, Spell 2/2. Some tasks used Turbo cache. Sandbox lint stalled; the identical elevated run passed.
