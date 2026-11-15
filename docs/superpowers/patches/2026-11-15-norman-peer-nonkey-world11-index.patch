@@ -1,0 +1,8 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index 3f931d3..86c03f8 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3155 +3154,0 @@ function resolveOtherWorldEncounterImpl(state: GameState, playerId: string, gate
+-    if (cardId === "encounter_other_world_11" && otherWorldPeerTrishPresent(state, playerId)) return failure("ENCOUNTER_UNSUPPORTED", "Peer Trish is not supported for this Norman encounter.");
+@@ -4014 +4012,0 @@ function executeCommandImpl(
+-  if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && state.pendingLocationEncounter.cardId === "encounter_other_world_11" && state.players.some(player => player.id === state.pendingLocationEncounter?.playerId && player.investigatorId === "norman_withers" && !player.artifactIds?.includes(silverKeyId)) && otherWorldPeerTrishPresent(state, state.pendingLocationEncounter.playerId)) return failure("ENCOUNTER_UNSUPPORTED", "Peer Trish is not supported for this Norman encounter.");
