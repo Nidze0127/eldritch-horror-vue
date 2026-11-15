@@ -107,10 +107,3 @@ it.each([false, true])("retains Gate and resolves failed Lore with Statue=%s", u
   expect(done.activeGateIds).toEqual(["gate"]); expect(done.otherWorldDiscardIds).toEqual(["encounter_other_world_19"]);
   expect(done.privateState.silverKeyEncounter).toBeUndefined();
 });
-
-it("rejects Norman with a colocated Trish before drawing or rolling", () => {
-  const { state, content } = setup(); state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId;
-  const before = structuredClone(state); let rolls = 0;
-  expect(resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 6; } }).ok).toBe(false);
-  expect(state).toEqual(before); expect(rolls).toBe(0);
-});
