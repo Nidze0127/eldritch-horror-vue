@@ -1,0 +1,5 @@
+# Norman, Sword and Silver Key in Other World 19
+
+This iteration supports Norman holding Sword of Saint Jerome and Silver Key in the exact validated City of the Great Race 19 encounter, optionally with Grotesque Statue. A colocated Trish and other unsupported Artifact combinations remain rejected. The successful Influence branch gains two physical Clues before Lore; Lore can close the original Gate. The failure branch resolves the printed Delay choice and possible Condition and Sanity loss. Existing validated checkpoint, physical-resource, source and Gate guards remain in force.
+
+The accompanying patch files record changes already applied to pre-existing dirty files. They depend on the earlier uncommitted working-tree foundations and must not be applied again to this workspace. Tests and checks were run against that combined working tree, not a clean checkout. The multiplayer test injects a JSON snapshot and changes investigator identity in its fixture; it does not establish durable persistence or production starting possessions. Complete removal of checkpoint provenance remains a known trusted-boundary limitation.

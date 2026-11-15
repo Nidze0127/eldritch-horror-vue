@@ -1,0 +1,9 @@
+diff --git a/packages/engine/test/sword-key-world19-iteration.test.ts b/packages/engine/test/sword-key-world19-iteration.test.ts
+index 3555b56..91c4869 100644
+--- a/packages/engine/test/sword-key-world19-iteration.test.ts
++++ b/packages/engine/test/sword-key-world19-iteration.test.ts
+@@ -64 +64 @@ it("allows the Statue to prevent the failed Influence loss on Other World 19", (
+-it.each(["norman", "trish", "foreign", "duplicate", "tree"])("rejects unsupported %s before drawing", field => {
++it.each(["trish", "foreign", "duplicate", "tree"])("rejects unsupported %s before drawing", field => {
+@@ -71 +70,0 @@ it.each(["norman", "trish", "foreign", "duplicate", "tree"])("rejects unsupporte
+-  if (field === "norman") state.players[0]!.investigatorId = "norman_withers";
