@@ -1,0 +1,8 @@
+--- a/packages/engine/test/sword-key-great-hall01-iteration.test.ts
++++ b/packages/engine/test/sword-key-great-hall01-iteration.test.ts
+@@ -107 +107 @@
+-it.each(["tree", "duplicate", "trish", "statue", "key-deck", "key-peer"])("rejects unsupported %s before drawing or rolling", mutation => {
++it.each(["tree", "duplicate", "self-trish", "statue", "key-deck", "key-peer"])("rejects unsupported %s before drawing or rolling", mutation => {
+@@ -111 +111 @@
+- if (mutation === "trish") { state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
++ if (mutation === "self-trish") state.players[0]!.investigatorId = "trish_scarborough";
