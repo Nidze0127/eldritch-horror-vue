@@ -1,0 +1,17 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index da6caa8..2337cf3 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3006,2 +3006,5 @@ function validateEncounterDoomInstructions(state: GameState, instructions: reado
+ // The card's complete printed tree is checked both on draw and continuation.
++const swordWorld01: unknown = { kind: "test", skill: "observation", modifier: -1,
++  pass: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, { kind: "test", skill: "lore", modifier: 0, pass: { kind: "choice", options: [{ kind: "effects", effects: [{ kind: "clues", amount: 1 }] }, { kind: "effects", effects: [{ kind: "spell", amount: 1 }] }] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -2 }] } }] },
++  fail: { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "sanity", amount: -3 }] } } };
+ const statueWorld14: unknown = { kind: "optional", cost: [{ kind: "clues", amount: -1 }],
+@@ -3088,2 +3091,6 @@ function swordKeyWorldIsValid(state: GameState, holder: EnginePlayer, player: En
+   const cards = content.otherWorldEncounters?.filter(card => card.id === cardId) ?? [];
++  if (cardId === "encounter_other_world_01") return holder.id === player.id && player.investigatorId !== "norman_withers" && !otherWorldTrishPresent(state, player.id)
++    && !state.players.some(candidate => candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated && candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId))
++    && artifactCluesAreValid(state, content) && hasUniqueSword(state, holder, content) && !!holder.artifactIds?.includes(silverKeyId) && !!silverKeyStateBinding(state, content)
++    && cards.length === 1 && exactEncounterTree(cards[0]?.sections.initial, swordWorld01);
+   const expected = cardId === "encounter_other_world_19" ? statueWorld19 : cardId === "encounter_other_world_06" ? statueWorld06 : cardId === "encounter_other_world_12" ? statueWorld12 : cardId === "encounter_other_world_05" ? statueWorld05 : cardId === "encounter_other_world_18" ? statueWorld18 : cardId === "encounter_other_world_23" ? statueWorld23 : cardId === "encounter_other_world_21" ? statueWorld21 : cardId === "encounter_other_world_15" ? statueWorld15 : cardId === "encounter_other_world_17" ? statueWorld17 : cardId === "encounter_other_world_09" ? statueWorld09 : cardId === "encounter_other_world_07" ? statueWorld07 : cardId === "encounter_other_world_08" ? statueWorld08 : cardId === "encounter_other_world_04" ? statueWorld04 : cardId === "encounter_other_world_10" ? statueWorld10 : cardId === "encounter_other_world_02" ? statueWorld02 : cardId === "encounter_other_world_03" ? statueWorld03 : cardId === "encounter_other_world_14" ? statueWorld14 : cardId === "encounter_other_world_11" ? statueWorld11 : cardId === "encounter_other_world_16" ? statueWorld16 : cardId === "encounter_other_world_13" ? statueWorld13 : undefined;
