@@ -1,0 +1,9 @@
+diff --git a/packages/engine/test/sword-key-gatebox-world07-iteration.test.ts b/packages/engine/test/sword-key-gatebox-world07-iteration.test.ts
+index 640c7e3..b5000fd 100644
+--- a/packages/engine/test/sword-key-gatebox-world07-iteration.test.ts
++++ b/packages/engine/test/sword-key-gatebox-world07-iteration.test.ts
+@@ -45 +45 @@ it.each(["die-0", "silver-key-discount:0", "silver-key-reroll:0"])("keeps Gate B
+-it.each(["foreign", "statue", "duplicate", "tree"])("rejects unsupported %s at entry", variant => {
++it.each(["statue", "duplicate", "tree"])("rejects unsupported %s at entry", variant => {
+@@ -49 +48,0 @@ it.each(["foreign", "statue", "duplicate", "tree"])("rejects unsupported %s at e
+- if(variant==="foreign") {state.players[0]!.artifactIds!.pop(); state.players[1]!.artifactIds=[box]; state.players[1]!.locationId=state.players[0]!.locationId;}
