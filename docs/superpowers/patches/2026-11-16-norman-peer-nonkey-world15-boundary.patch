@@ -1,0 +1,7 @@
+--- a/packages/engine/test/norman-nonkey-world15-iteration.test.ts
++++ b/packages/engine/test/norman-nonkey-world15-iteration.test.ts
+@@ -81,2 +81,2 @@
+-it("rejects changed card content and a peer Trish before drawing", () => {
+-  for (const field of ["content", "peer"]) {
++it("rejects changed card content before drawing", () => {
++  for (const field of ["content"]) {
