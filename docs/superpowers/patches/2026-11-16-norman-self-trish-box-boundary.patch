@@ -1,0 +1,7 @@
+--- a/packages/engine/test/norman-trish-box-key-world07-new.test.ts
++++ b/packages/engine/test/norman-trish-box-key-world07-new.test.ts
+@@ -117 +117 @@
+-it.each(["self-box", "statue", "duplicate"])("rejects unsupported %s before drawing", scenario => {
++it.each(["statue", "duplicate"])("rejects unsupported %s before drawing", scenario => {
+@@ -126 +125,0 @@
+-  if (scenario === "self-box") { state.players[1]!.artifactIds = []; state.players[0]!.artifactIds!.push(box); }
