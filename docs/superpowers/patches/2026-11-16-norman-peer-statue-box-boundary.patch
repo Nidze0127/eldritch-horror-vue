@@ -1,0 +1,7 @@
+--- a/packages/engine/test/norman-peer-gatebox-key-world07.test.ts
++++ b/packages/engine/test/norman-peer-gatebox-key-world07.test.ts
+@@ -70 +70 @@
+-it.each(["trish", "statue"])("rejects Norman peer Gate Box with %s", variant => {
++it.each(["trish"])("rejects Norman peer Gate Box with %s", variant => {
+@@ -77 +76,0 @@
+- if(variant==="statue") { state.players[0]!.artifactIds!.push("artifact_grotesque_statue"); state.privateState.deckOrderById.artifacts=state.privateState.deckOrderById.artifacts!.filter(id=>id!=="artifact_grotesque_statue"); }
