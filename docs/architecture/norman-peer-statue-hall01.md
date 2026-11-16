@@ -1,0 +1,7 @@
+# Norman, peer Trish and Statue in Great Hall 01
+
+Great Hall 01 now admits Norman holding the Silver Key and Grotesque Statue, optionally the Sword, when one eligible peer Trish is present. The exact encounter tree, unique physical Artifacts and Clues, usage ledger, Gate and private checkpoint remain validated. Trish's owner must consent before a two-die reroll spends Norman's Sanity or the Key discount. The Statue can subsequently use a remaining payment to prevent a printed Sanity loss. The encountered Gate closes before Lore on Observation success; the encounter is discarded once.
+
+The focused engine tests exercise consent and refusal, one or two actual dice, independent resource consumption, both Sanity-loss branches, physical Clue, Gate lifecycle, corruption and replay. A two-client room test exercises privacy, rejection of a foreign answer, reconnect and the Spell reward. Its fixture injects investigator and inventory state; it does not establish actual starting possessions or durable snapshot restoration. Complete removal of all checkpoint provenance signals remains a known limitation documented in `silver-key-checkpoint-evidence.md`.
+
+This iteration depends on the pre-existing uncommitted engine and server foundations. The exact changes to already-existing files are recorded in the accompanying `2026-11-16-norman-peer-statue-hall01-{index,boundary,server}.patch` files and are **already applied** to the working tree. Do not apply them again. Verification covers the combined working tree, not a clean checkout of this scoped commit.

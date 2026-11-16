@@ -1,0 +1,5 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3083 +3083 @@
+-    && (cardId !== "encounter_other_world_01" || (!otherWorldTrishPresent(state, player.id) || selfTrishWorldSupported(state, player.id, content) || player.investigatorId !== "norman_withers" && peerTrishWorldSupported(state, player.id, content)) && !!player.artifactIds?.every(id => id === statueId || id === silverKeyId || id === swordId && hasUniqueSword(state, player, content)))
++    && (cardId !== "encounter_other_world_01" || (!otherWorldTrishPresent(state, player.id) || selfTrishWorldSupported(state, player.id, content) || peerTrishWorldSupported(state, player.id, content)) && !!player.artifactIds?.every(id => id === statueId || id === silverKeyId || id === swordId && hasUniqueSword(state, player, content)))
