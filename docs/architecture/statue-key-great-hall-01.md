@@ -1,0 +1,7 @@
+# Great Hall 01: Silver Key and Grotesque Statue
+
+The Key owner can resolve the scan-verified Great Hall of Celaeno 01 while holding the unique Grotesque Statue. The exact encounter tree, physical Clues, Artifact inventory and Key checkpoint are validated before entry. The supported slice excludes Norman, Trish and additional Artifacts; those combinations retain their existing guards.
+
+Observation failure offers the printed Clue payment or three Sanity loss; Lore failure after Gate closure loses two Sanity. The existing Statue reaction may prevent either loss by spending a physical Clue or the available Key discount, or be declined. The physical Gate and encounter card retain their normal lifecycle, and the successful Lore branch yields the selected physical Clue or Spell. Tests exercise both loss branches, costs, exhausted discount, both rewards, corrupted state and duplicate content. A two-client reconnect test checks owner-only reaction and private state; its injected inventory and internal snapshot validation do not prove real starting inventory or persisted-snapshot restoration. Complete removal of all checkpoint provenance remains the documented limitation in `silver-key-checkpoint-evidence.md`.
+
+This iteration depends on the existing uncommitted engine and room test foundations. Its exact changes to those files are recorded as **already-applied** patches `docs/superpowers/patches/2026-11-16-statue-key-hall01-{index,room}.patch`; never reapply them. Checks cover the combined workspace, not an isolated checkout of this commit.
