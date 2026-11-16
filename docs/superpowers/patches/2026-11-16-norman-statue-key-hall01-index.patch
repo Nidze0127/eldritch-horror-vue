@@ -1,0 +1,7 @@
+diff --git a/packages/engine/src/index.ts b/packages/engine/src/index.ts
+index fd6a92f..91d87c6 100644
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3083 +3083 @@ function statueWorldIsValid(state: GameState, player: EnginePlayer, content: Gam
+-    && (cardId !== "encounter_other_world_01" || player.investigatorId !== "norman_withers" && !otherWorldTrishPresent(state, player.id) && !!player.artifactIds?.every(id => id === statueId || id === silverKeyId || id === swordId && hasUniqueSword(state, player, content)))
++    && (cardId !== "encounter_other_world_01" || !otherWorldTrishPresent(state, player.id) && !!player.artifactIds?.every(id => id === statueId || id === silverKeyId || id === swordId && hasUniqueSword(state, player, content)))

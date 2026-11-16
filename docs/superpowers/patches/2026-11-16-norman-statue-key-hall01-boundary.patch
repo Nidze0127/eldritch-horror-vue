@@ -1,0 +1,9 @@
+diff --git a/packages/engine/test/sword-statue-key-hall01-iteration.test.ts b/packages/engine/test/sword-statue-key-hall01-iteration.test.ts
+index 9d58811..2d043b6 100644
+--- a/packages/engine/test/sword-statue-key-hall01-iteration.test.ts
++++ b/packages/engine/test/sword-statue-key-hall01-iteration.test.ts
+@@ -57 +57 @@ it.each(["seal", "gate", "statue", "sword", "queue"])('rejects corrupted %s befo
+-it.each(["tree", "duplicate", "norman", "trish", "duplicate-sword", "foreign"])('rejects unsupported %s before a draw', field => {
++it.each(["tree", "duplicate", "trish", "duplicate-sword", "foreign"])('rejects unsupported %s before a draw', field => {
+@@ -61 +60,0 @@ it.each(["tree", "duplicate", "norman", "trish", "duplicate-sword", "foreign"])(
+- if (field === "norman") state.players[0]!.investigatorId = "norman_withers";
