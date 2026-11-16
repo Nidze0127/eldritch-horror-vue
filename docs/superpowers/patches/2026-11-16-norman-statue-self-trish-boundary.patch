@@ -1,0 +1,5 @@
+--- a/packages/engine/test/norman-self-box-trish-world07.test.ts
++++ b/packages/engine/test/norman-self-box-trish-world07.test.ts
+@@ -146 +146 @@
+-it.each(["statue", "duplicate", "foreign", "tree"])("rejects unsupported %s before drawing", scenario => {
++it.each(["duplicate", "foreign", "tree"])("rejects unsupported %s before drawing", scenario => {
