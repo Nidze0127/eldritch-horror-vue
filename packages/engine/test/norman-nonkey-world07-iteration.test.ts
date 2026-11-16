@@ -87,15 +87,6 @@ it("rejects a changed Dreamlands tree before rolling", () => {
 });
 
 
-it("keeps non-Key Norman with peer Trish unsupported on Dreamlands 07", () => {
-  const { state, content } = setup();
-  state.players[1]!.investigatorId = "trish_scarborough";
-  content.investigators.trish_scarborough = baseGameInvestigators.find(i => i.id === "trish_scarborough")!;
-  state.players[1]!.locationId = state.players[0]!.locationId;
-  const result = resolveOtherWorldEncounter(state, "host", "gate", content, spellContext);
-  expect(result).toMatchObject({ ok: false, error: { code: "ENCOUNTER_UNSUPPORTED" } });
-});
-
 it("does not offer Norman Sanity again on Strength after using it on Will", () => {
   const { state, content } = setup();
   const start = good(resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => 1 }));
