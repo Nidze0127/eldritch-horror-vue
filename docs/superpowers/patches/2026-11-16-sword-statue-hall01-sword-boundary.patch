@@ -1,0 +1,17 @@
+diff --git a/packages/engine/test/sword-key-great-hall01-iteration.test.ts b/packages/engine/test/sword-key-great-hall01-iteration.test.ts
+index 177fc48..c031419 100644
+--- a/packages/engine/test/sword-key-great-hall01-iteration.test.ts
++++ b/packages/engine/test/sword-key-great-hall01-iteration.test.ts
+@@ -104,11 +104,10 @@ it("pays an actual physical Clue without consuming the Key discount", () => {
+  const offer = good(choose(start, content, [], 1)); const done = good(choose(offer, content, ["accept"], 1));
+  expect(done.players[0]!.clues).toBe(0); expect(done.privateState.tokenPoolById.clue_discard).toEqual(["clue-0"]); expect(done.privateState.silverKey!.discountUsedRound).toBeUndefined();
+ });
+-it.each(["tree", "duplicate", "statue", "key-deck", "key-peer"])("rejects unsupported %s before drawing or rolling", mutation => {
++it.each(["tree", "duplicate", "key-deck", "key-peer"])("rejects unsupported %s before drawing or rolling", mutation => {
+  const { state, content } = fixture();
+  if (mutation === "tree") content.otherWorldEncounters = content.otherWorldEncounters!.map(c => c.id === card ? { ...c, sections: { initial: { kind: "effects", effects: [] } } } : c);
+  if (mutation === "duplicate") content.otherWorldEncounters = [...content.otherWorldEncounters!, content.otherWorldEncounters!.find(c => c.id === card)!];
+- if (mutation === "statue") { state.players[0]!.artifactIds!.push("artifact_grotesque_statue"); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== "artifact_grotesque_statue"); }
+  if (mutation === "key-deck" || mutation === "key-peer") {
+   state.players[0]!.artifactIds = state.players[0]!.artifactIds!.filter(id => id !== "artifact_the_silver_key");
+   if (mutation === "key-deck") state.privateState.deckOrderById.artifacts!.push("artifact_the_silver_key");
