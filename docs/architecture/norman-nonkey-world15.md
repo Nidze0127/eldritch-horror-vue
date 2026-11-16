@@ -1,0 +1,5 @@
+# Non-Key Norman on Yuggoth 15
+
+The verified card offers an optional one-Clue payment, followed by Lore: success closes the Gate, failure gains Hallucinations. Declining leads to Will: success closes the Gate, failure loses one Health. A Norman without Silver Key may pay one Sanity for the Clue cost or use his once-per-round substitution on the subsequent test; a physical Clue and declining remain separate choices. The exact authored tree, private encounter checkpoint and physical Gate and Clue bindings are retained. Peer Trish remains unsupported for this combination.
+
+The scoped change depends on pre-existing uncommitted foundations in index.ts, norman-clue-substitution.ts and the room tests. Its exact already-applied deltas are recorded in `docs/superpowers/patches/2026-11-16-norman-world15-{index,substitution,room}.patch`; never reapply them. Verification covers the combined working tree, not this commit in isolation. The socket fixture injects investigator/inventory state and does not establish durable snapshot persistence or real starting setup.

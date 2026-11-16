@@ -1,0 +1,9 @@
+diff --git a/packages/engine/src/norman-clue-substitution.ts b/packages/engine/src/norman-clue-substitution.ts
+index 1fe327a..c6b4217 100644
+--- a/packages/engine/src/norman-clue-substitution.ts
++++ b/packages/engine/src/norman-clue-substitution.ts
+@@ -45,3 +45,3 @@ function isKeyWorldTest(state: GameState, playerId: string): boolean {
+     && test.sourceEncounterDeck === "other_world" && test.sourceEncounterCardId === pending.cardId
+-    && (state.players.some(player => player.id === playerId && player.artifactIds?.includes("artifact_the_silver_key")) || pending.trishWorldCheckpointRequired === true && ["encounter_other_world_02", "encounter_other_world_14", "encounter_other_world_11", "encounter_other_world_03", "encounter_other_world_09"].includes(pending.cardId));
++    && (state.players.some(player => player.id === playerId && player.artifactIds?.includes("artifact_the_silver_key")) || pending.trishWorldCheckpointRequired === true && ["encounter_other_world_02", "encounter_other_world_14", "encounter_other_world_11", "encounter_other_world_03", "encounter_other_world_09", "encounter_other_world_15"].includes(pending.cardId));
+ }
