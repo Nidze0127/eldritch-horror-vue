@@ -1,0 +1,7 @@
+--- a/packages/engine/src/index.ts
++++ b/packages/engine/src/index.ts
+@@ -3129,3 +3129,3 @@
+   if (cardId === "encounter_other_world_07" && player.investigatorId === "norman_withers" && !player.artifactIds?.includes(silverKeyId) && otherWorldPeerTrishPresent(state, player.id)
+-    && state.players.some(holder => holder.locationId === player.locationId && !holder.defeated && !holder.eliminated && holder.artifactIds?.length)) return false;
++    && state.players.some(holder => holder.locationId === player.locationId && !holder.defeated && !holder.eliminated && holder.artifactIds?.some(id => id !== gateBoxId))) return false;
+   return !state.players.some(holder => holder.locationId === player.locationId && !holder.defeated && !holder.eliminated &&

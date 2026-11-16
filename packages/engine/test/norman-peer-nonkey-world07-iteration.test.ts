@@ -96,8 +96,8 @@ it.each(["allow", "decline"])("uses Norman Sanity once after peer %s", answer =>
 it("rejects additional colocated Artifacts for this unverified combination before drawing", () => {
   const { state, content } = setup();
   state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId;
-  state.players[1]!.artifactIds = ["artifact_gate_box"];
-  state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== "artifact_gate_box");
+  state.players[1]!.artifactIds = ["artifact_glass_of_mortlan"];
+  state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== "artifact_glass_of_mortlan");
   let rolls = 0;
   const result = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } });
   expect(result).toMatchObject({ ok: false, error: { code: "ENCOUNTER_UNSUPPORTED" } }); expect(rolls).toBe(0);
