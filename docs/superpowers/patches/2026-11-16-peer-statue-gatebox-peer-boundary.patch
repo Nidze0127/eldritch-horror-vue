@@ -1,0 +1,7 @@
+diff --git a/packages/engine/test/peer-gatebox-key-world07-iteration.test.ts b/packages/engine/test/peer-gatebox-key-world07-iteration.test.ts
+index b9ef18a..cbe1e67 100644
+--- a/packages/engine/test/peer-gatebox-key-world07-iteration.test.ts
++++ b/packages/engine/test/peer-gatebox-key-world07-iteration.test.ts
+@@ -70 +70 @@ it("refreshes the free Key reroll for Strength after Will", () => {
+-it.each(["norman", "trish", "statue"])("keeps peer Gate Box with %s outside this supported scenario", variant => {
++it.each(["norman", "trish"])("keeps peer Gate Box with %s outside this supported scenario", variant => {

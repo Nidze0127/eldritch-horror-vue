@@ -1,0 +1,5 @@
+--- a/packages/engine/test/sword-statue-key-gatebox-world07.test.ts
++++ b/packages/engine/test/sword-statue-key-gatebox-world07.test.ts
+@@ -67 +67 @@
+-it.each(["peer-box", "trish", "norman"])("keeps %s outside this combination", variant => {
++it.each(["trish", "norman"])("keeps %s outside this combination", variant => {

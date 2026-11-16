@@ -1,0 +1,7 @@
+# Peer Gate Box with Sword, Statue and Silver Key
+
+Dreamlands 07 supports a non-Norman Silver Key owner holding the Sword and Grotesque Statue when a living colocated investigator holds the unique Gate Box, without Trish. The Box contributes one die to both printed tests. Only the Box holder receives its Clue reward when that holder closes the Gate; the peer does not receive a reward when the Key owner closes it. Statue has no Sanity loss to prevent in this encounter. Existing validation of the precise instruction tree, physical sources, checkpoint and Gate lifecycle remains in force.
+
+The focused tests cover physical Clue payment and the Key choices, original dice pools, JSON restoration through the second test, both failure branches, Gate and card lifecycle, altered sources and checkpoint. A two-client reconnect test covers owner-only decisions and corrupted checkpoint rejection; its injected inventory does not prove real game setup or durable persistence. The known complete provenance-removal limitation remains documented in silver-key-checkpoint-evidence.md.
+
+This iteration depends on the existing dirty working-tree foundations. Its exact integration deltas are stored in the four 2026-11-16-peer-statue-gatebox-*.patch files under docs/superpowers/patches. They are already applied; never apply them again. Verification covers the combined working tree, not the scoped commit alone.
