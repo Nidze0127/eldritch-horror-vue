@@ -1,0 +1,5 @@
+# Sword, Statue, Silver Key and Gate Box in Dreamlands 07
+
+For the exact verified Dreamlands 07 tree, a non-Norman investigator without colocated Trish may hold the physically unique Sword, Grotesque Statue, Silver Key and Gate Box together. Gate Box adds one die to each test and awards its holder a Clue on closing the encountered Gate. The encounter causes no Sanity loss or Combat Encounter, so Statue and Sword do not trigger. The original physical Clue pool, Key payment ledger, Gate lifecycle and private encounter checkpoint remain authoritative. A peer-held Gate Box with Statue remains guarded.
+
+The engine test covers the printed outcomes, both test pools, physical and discounted Clue rerolls, checkpoint and source corruption, and unsupported combinations. The two-client reconnect test injects inventory to exercise privacy and continuation; it does not establish starting setup or persisted restoration. This iteration depends on pre-existing uncommitted foundations; the exact integration patches are already applied and must not be applied again. Verification covers the combined working tree.

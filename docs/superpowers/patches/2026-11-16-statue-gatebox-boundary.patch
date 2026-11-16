@@ -1,0 +1,5 @@
+--- a/packages/engine/test/sword-key-gatebox-world07-iteration.test.ts
++++ b/packages/engine/test/sword-key-gatebox-world07-iteration.test.ts
+@@ -45 +45 @@
+-it.each(["statue", "duplicate", "tree"])("rejects unsupported %s at entry", variant => {
++it.each(["duplicate", "tree"])("rejects unsupported %s at entry", variant => {
