@@ -1,0 +1,5 @@
+--- a/packages/engine/test/peer-gatebox-key-world07-iteration.test.ts
++++ b/packages/engine/test/peer-gatebox-key-world07-iteration.test.ts
+@@ -70 +70 @@
+-it.each(["norman", "trish"])("keeps peer Gate Box with %s outside this supported scenario", variant => {
++it.each(["trish"])("keeps peer Gate Box with %s outside this supported scenario", variant => {

@@ -1,0 +1,7 @@
+# Norman, Silver Key and a peer Gate Box in Dreamlands 07
+
+Norman may resolve Dreamlands 07 while holding Silver Key and Sword of Saint Jerome when a living colocated peer holds the unique Gate Box. The Box adds one die to both printed tests; the Key owner closes the Gate without granting the peer its Clue reward. Norman's Sanity substitution, a physical Clue and the Key's discount or free reroll remain distinct choices. The original held-Clue bonus remains in the first test's dice pool after payment. Norman with a self-held Box, Grotesque Statue or colocated Trish remains outside this slice.
+
+The engine tests cover both failures, the two dice pools, payment and rerolls, altered sources, Gate, queue and checkpoint, and restored decisions. The two-client reconnect test covers private owner choices, unauthorized commands, a missing checkpoint, Sanity payment and Gate closure. Its fixture injects identity and inventory; it does not prove starting setup or durable persistence. Complete removal of every Key provenance signal remains a known limitation described in silver-key-checkpoint-evidence.md.
+
+This iteration depends on pre-existing dirty working-tree foundations. Its exact integration deltas are stored as already-applied 2026-11-16-norman-peer-box-*.patch files under docs/superpowers/patches; never apply them again. Verification covers the combined working tree, not this scoped commit alone.
