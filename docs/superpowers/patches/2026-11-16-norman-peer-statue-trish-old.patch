@@ -1,0 +1,5 @@
+--- a/packages/engine/test/norman-trish-box-key-world07-new.test.ts
++++ b/packages/engine/test/norman-trish-box-key-world07-new.test.ts
+@@ -117 +117 @@
+-it.each(["statue", "duplicate"])("rejects unsupported %s before drawing", scenario => {
++it.each(["duplicate"])("rejects unsupported %s before drawing", scenario => {

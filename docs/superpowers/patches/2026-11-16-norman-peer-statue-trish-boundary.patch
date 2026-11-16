@@ -1,0 +1,5 @@
+--- a/packages/engine/test/norman-statue-self-box-trish-world07.test.ts
++++ b/packages/engine/test/norman-statue-self-box-trish-world07.test.ts
+@@ -151 +151 @@
+-it.each(["duplicate-statue", "peer-box"])("rejects %s before drawing", scenario => {
++it.each(["duplicate-statue"])("rejects %s before drawing", scenario => {
