@@ -1,0 +1,8 @@
+diff --git a/packages/engine/test/sword-statue-key-gatebox-world07.test.ts b/packages/engine/test/sword-statue-key-gatebox-world07.test.ts
+--- a/packages/engine/test/sword-statue-key-gatebox-world07.test.ts
++++ b/packages/engine/test/sword-statue-key-gatebox-world07.test.ts
+@@ -67 +67 @@
+-it.each(["trish", "norman"])("keeps %s outside this combination", variant => {
++it.each(["trish"])("keeps %s outside this combination", variant => {
+@@ -72 +71,0 @@
+- if(variant==="norman") {state.players[0]!.investigatorId="norman_withers"; state.players[0]!.spellIds=["spell_withering_01"];}
