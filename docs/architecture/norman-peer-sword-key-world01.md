@@ -1,0 +1,7 @@
+# Norman and peer Trish with Sword and Silver Key in Great Hall 01
+
+Great Hall 01 admits Norman holding the unique Sword and Silver Key with one eligible peer Trish. The existing exact instruction-tree, physical Clue, unique Artifact, usage-ledger, Gate and private checkpoint checks still apply. Peer consent precedes payment; declining permits only the first die. The Key discount remains independent of Norman's once-round Sanity payment, and a new Lore test after Gate closure requires fresh consent. Observation failure retains its printed Clue-or-Sanity choice; the successful Lore reward transfers the physical Spell once.
+
+Engine tests cover both consent outcomes, actual rerolled dice, physical Clue and discount payments, failed Observation, Gate closure, Spell reward, and corrupted continuation state. The two-client test covers private consent and reconnect; it injects investigator identity and inventory and does not prove real starting possessions or durable snapshot restoration. Complete removal of checkpoint provenance signals remains a known limitation.
+
+This iteration depends on pre-existing uncommitted engine and room-test foundations. The exact integration deltas are already applied and recorded in `docs/superpowers/patches/2026-11-16-norman-peer-world01-{index,room}.patch`; never apply them again. Verification covers the combined working tree, not an isolated checkout.
