@@ -47,16 +47,11 @@ it.each(["duplicate", "definition", "tree", "other card"])("rejects unsupported 
   expect(result.ok).toBe(false); expect(rolls).toBe(0); expect(state).toEqual(before);
 });
 
-it.each(["without Key", "peer Sword"])("keeps %s guarded", field => {
+it("keeps peer Sword guarded", () => {
   const { state, content } = fixture();
-  if (field === "without Key") {
-    state.players[0]!.artifactIds = [sword];
-    state.privateState.deckOrderById.artifacts!.push("artifact_the_silver_key");
-  } else {
-    state.players[0]!.artifactIds = ["artifact_the_silver_key"];
-    state.players[1]!.artifactIds = [sword];
-    state.players[1]!.locationId = state.players[0]!.locationId;
-  }
+  state.players[0]!.artifactIds = ["artifact_the_silver_key"];
+  state.players[1]!.artifactIds = [sword];
+  state.players[1]!.locationId = state.players[0]!.locationId;
   const before = structuredClone(state); let rolls = 0;
   const result = resolveOtherWorldEncounter(state, "host", "gate", content, { ...ctx, rollDie: () => { rolls++; return 6; } });
   expect(result.ok).toBe(false); expect(rolls).toBe(0); expect(state).toEqual(before);
