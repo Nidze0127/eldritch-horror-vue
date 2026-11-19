@@ -1,0 +1,7 @@
+# Dreamlands 21 with Sword and no Silver Key
+
+A non-Norman investigator with the unique Sword of Saint Jerome and no Silver Key can resolve the exact Dreamlands 21 tree without a colocated Trish or other Artifacts. The Sword affects Combat Encounters; this card has none. The printed Lore success gains two physical Clues and offers one Health to close the encountered Gate or become Delayed. Failure loses Health and tests Observation, then discards an Item on failure. The physical Sword may be discarded, with normal Artifact recycling.
+
+A separate `swordWorldCheckpointRequired` marker uses the existing private Other World seal without enabling Trish or Norman mechanics. The seal binds the source, card, queue, decision, physical inventory, Gate and content. A surviving Sword or Sword discard option also requires the seal. This detects inconsistent snapshots with surviving evidence; deleting every provenance signal is not authenticated. Norman, Trish and other Artifact interactions are not admitted by this slice.
+
+The two-client room test injects inventory and checks privacy, unauthorized decisions, internal snapshot validation and reconnect; it does not prove production persisted-snapshot restoration. This change depends on pre-existing dirty engine and room-test foundations. Exact integration deltas are stored as already-applied `docs/superpowers/patches/2026-11-19-nonkey-sword-world21-{index,room}.patch`; never reapply them. Checks cover the combined working tree, not a clean checkout without those foundations.

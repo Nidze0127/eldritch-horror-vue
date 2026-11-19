@@ -17,7 +17,9 @@ export function trishWorldCheckpointValid(state: GameState, content: GameContent
   const norman = pending?.deck === "other_world" && !state.privateState.silverKeyEncounter && state.players.some(player => player.id === pending.playerId && player.investigatorId === "norman_withers" && !player.artifactIds?.includes("artifact_the_silver_key"));
   const peer = pending?.trishPeer;
   const trishEvidence = (id: string | undefined) => id?.startsWith("trish-clue:") || id?.startsWith("trish-norman:");
-  const required = pending?.trishWorldCheckpointRequired === true || selfTrish || peerTrish || norman
+  const swordEvidence = pending?.deck === "other_world" && pending.cardId === "encounter_other_world_21" && !state.privateState.silverKeyEncounter
+    && (state.players.some(player => player.id === pending.playerId && player.artifactIds?.includes("artifact_sword_of_saint_jerome")) || state.pendingDecision?.optionIds.includes("artifact_sword_of_saint_jerome"));
+  const required = pending?.trishWorldCheckpointRequired === true || pending?.swordWorldCheckpointRequired === true || swordEvidence || selfTrish || peerTrish || norman
     || pending?.deck === "other_world" && !state.privateState.silverKeyEncounter && (peer !== undefined || state.pendingDecision?.optionIds.some(trishEvidence));
   if (!required && state.privateState.trishWorldEncounter === undefined) return true;
   return !!pending && pending.deck === "other_world" && !!state.pendingDecision && binding(state, content) === state.privateState.trishWorldEncounter;
@@ -26,7 +28,7 @@ export function trishWorldCheckpointValid(state: GameState, content: GameContent
 export function sealTrishWorldResult(result: CommandResult, content: GameContent): CommandResult {
   if (!result.ok) return result;
   const pending = result.state.pendingLocationEncounter;
-  if (pending?.trishWorldCheckpointRequired) result.state.privateState.trishWorldEncounter = binding(result.state, content);
+  if (pending?.trishWorldCheckpointRequired || pending?.swordWorldCheckpointRequired) result.state.privateState.trishWorldEncounter = binding(result.state, content);
   else delete result.state.privateState.trishWorldEncounter;
   return result;
 }
