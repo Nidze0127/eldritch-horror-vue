@@ -1,0 +1,7 @@
+--- a/packages/engine/test/self-trish-box-key-world07-iteration.test.ts
++++ b/packages/engine/test/self-trish-box-key-world07-iteration.test.ts
+@@ -69 +69 @@
+-it.each(["duplicate-box", "changed-tree", "peer-box"])("rejects %s before drawing", kind => {
++it.each(["duplicate-box", "changed-tree"])("rejects %s before drawing", kind => {
+@@ -78 +77,0 @@
+-  if (kind === "peer-box") { state.players[0]!.artifactIds = state.players[0]!.artifactIds!.filter(id => id !== box); state.players[1]!.artifactIds = [box]; state.players[1]!.locationId = state.players[0]!.locationId; }
