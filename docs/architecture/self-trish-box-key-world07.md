@@ -1,0 +1,7 @@
+# Trish, Gate Box and Silver Key in Dreamlands 07
+
+Trish may resolve the scan-verified Dreamlands 07 encounter while holding the unique Silver Key, Sword of Saint Jerome and Gate Box, with or without Grotesque Statue. The Box adds one die to each test and awards its holder a physical Clue when she closes the Gate. Trish's two-die reroll can use a physical Clue or the Key's available discount. Sword and Statue have no applicable effect in this encounter. The exact encounter tree, physical sources and Clues, Gate lifecycle and private checkpoint remain validated.
+
+Tests cover both payments, both printed failures, Gate and card lifecycle, JSON continuation, changed checkpoint, resources and Box, duplicate Box, changed tree and an unsupported peer-held Box. The two-client reconnect test checks private decision ownership and a missing checkpoint using an injected fixture; it does not establish starting possessions or persisted snapshot restoration. Complete removal of checkpoint provenance remains the limitation documented in `silver-key-checkpoint-evidence.md`.
+
+This change depends on pre-existing uncommitted engine and room-test foundations. The exact integration deltas in `docs/superpowers/patches/2026-11-19-self-trish-box-{index,room}.patch` are **already applied** and must not be applied again. Verification covers the combined workspace, not a standalone checkout of this scoped commit.
