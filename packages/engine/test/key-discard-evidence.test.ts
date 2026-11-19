@@ -28,4 +28,3 @@ it("requires the Key checkpoint when its physical discard option survives", () =
   ordinary.pendingDecision!.optionIds = [sword];
   expect(keyEncounterCheckpointValid(ordinary, content)).toBe(true);
 });
-
