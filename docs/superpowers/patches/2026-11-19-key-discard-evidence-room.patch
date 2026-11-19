@@ -10,5 +10,3 @@
 +      assert.ok(stripped.pendingDecision!.optionIds.includes(key));
 +      assert.throws(() => f.internal.applyEngineState(stripped), /Other World restoration rejected|Silver Key encounter/);
 +      assert.deepEqual(f.internal.toEngineState(), before);
-@@ -7616,0 +7626 @@
-+
