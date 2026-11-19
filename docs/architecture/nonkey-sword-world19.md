@@ -1,0 +1,7 @@
+# Non-Key Sword: City of the Great Race 19
+
+The unique Sword owner without Silver Key can resolve the exact City 19 encounter tree when Norman, Trish and other colocated Artifacts are absent and physical Clues are valid. The Sword has no noncombat effect. The success path gains two physical Clues before the Lore test; only Lore success closes the encountered Gate. The failure path uses the existing Delay-or-consequences interpretation of the card. The printed wording is “Gain a Paranoia Condition and lose 1 Sanity unless you become Delayed”; whether the exception applies to both consequences is not independently established by the scan alone.
+
+The private Sword checkpoint binds the encounter state, content, physical Clues and Gate through pending decisions. Surviving Sword evidence requires the checkpoint. Complete removal of all provenance signals remains the documented limitation; this is not authenticated persisted-state storage. The two-client reconnect test injects inventory and does not establish durable persistence.
+
+This change depends on the existing dirty `index.ts`, `trish-world-checkpoint.ts` and room-test foundations. The exact deltas are recorded as **already-applied**, reconstructed patches `docs/superpowers/patches/2026-11-19-nonkey-sword-world19-{index,checkpoint,room}.patch`. Never apply them again. All pass `git apply --reverse --check --unidiff-zero`; the scoped commit and validation depend on the combined working tree, not an isolated checkout.
