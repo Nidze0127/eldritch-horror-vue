@@ -22,7 +22,7 @@ export function encounterEvidenceIsReadable(state: GameState): boolean {
       && (peer.approved === undefined || typeof peer.approved === "string"));
 }
 function relevant(state: GameState, content: GameContent): boolean {
-  const keyOptions = state.pendingDecision?.optionIds?.some(id => id.startsWith("trish-key:") || id.startsWith("silver-key-reroll:") || id.startsWith("silver-key-discount:") || id === "artifact_grotesque_statue:silver-key" || id === "accept-silver-key" || id === "accept-silver-key-norman");
+  const keyOptions = state.pendingDecision?.optionIds?.some(id => id === silverKeyId || id.startsWith("trish-key:") || id.startsWith("silver-key-reroll:") || id.startsWith("silver-key-discount:") || id === "artifact_grotesque_statue:silver-key" || id === "accept-silver-key" || id === "accept-silver-key-norman");
   const keyStatueOffer = state.pendingLocationEncounter?.queue.some(node => node.kind === "damage_reaction" && node.offered?.kind === "statue" && node.offered.paymentModes?.includes("silver-key"));
   const peer = state.pendingLocationEncounter?.trishPeer;
   const keyConsent = peer?.requested?.startsWith("trish-key:") || peer?.approved?.startsWith("trish-key:") || peer?.approved?.startsWith("silver-key-discount:");

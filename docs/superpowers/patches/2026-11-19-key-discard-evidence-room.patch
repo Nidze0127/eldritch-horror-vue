@@ -1,0 +1,23 @@
+--- a/apps/server/test/SilverKeyOtherWorld.test.ts
++++ b/apps/server/test/SilverKeyOtherWorld.test.ts
+@@ -5371,6 +5371,15 @@
+       const bad = structuredClone(before); delete bad.privateState.silverKeyEncounter;
+       assert.throws(() => f.internal.applyEngineState(bad), /Other World restoration rejected|Silver Key encounter/);
+       assert.deepEqual(f.internal.toEngineState(), before);
++      const stripped = structuredClone(before);
++      stripped.players[0]!.artifactIds = [sword];
++      stripped.privateState.deckOrderById.artifacts!.push(key);
++      delete stripped.pendingLocationEncounter!.silverKeyCheckpointRequired;
++      delete stripped.privateState.silverKeyEncounter;
++      delete stripped.privateState.silverKey;
++      assert.ok(stripped.pendingDecision!.optionIds.includes(key));
++      assert.throws(() => f.internal.applyEngineState(stripped), /Other World restoration rejected|Silver Key encounter/);
++      assert.deepEqual(f.internal.toEngineState(), before);
+       f.internal.applyEngineState(JSON.parse(JSON.stringify(before)));
+       const token = f.host.reconnectionToken; f.host.reconnection.enabled = false; f.host.connection.close();
+       await eventually(() => !f.room.state.players.get(f.hostId)?.connected);
+@@ -7614,3 +7623,4 @@
+ 
+ 
+ 
++

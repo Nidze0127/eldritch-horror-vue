@@ -1,0 +1,5 @@
+# Silver Key discard checkpoint evidence
+
+A surviving physical Silver Key option in an encounter decision now requires the private Key checkpoint. Dreamlands 21 can offer the Key alongside the Sword as a terminal Item discard; removing the holder, usage, marker and seal while retaining that option is rejected before resolving even the other Item. The check uses the exact Key ID and does not infer Key provenance from an ordinary Item option. It does not authenticate a snapshot after every provenance signal is removed.
+
+The engine regression begins with the real Dreamlands 21 failure branch; the room regression checks the internal state boundary, owner privacy and reconnect with injected inventory. It does not establish production persisted-snapshot restoration. The room test was already dirty; its exact already-applied change is `docs/superpowers/patches/2026-11-19-key-discard-evidence-room.patch`. Never reapply it. Verification covers the combined workspace and depends on the pre-existing dirty foundations.
