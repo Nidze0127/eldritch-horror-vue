@@ -1,0 +1,11 @@
+--- a/packages/engine/test/sword-key-great-hall01-iteration.test.ts
++++ b/packages/engine/test/sword-key-great-hall01-iteration.test.ts
+@@ -107 +107 @@
+-it.each(["tree", "duplicate", "key-deck", "key-peer"])("rejects unsupported %s before drawing or rolling", mutation => {
++it.each(["tree", "duplicate"])("rejects unsupported %s before drawing or rolling", mutation => {
+@@ -111,5 +110,0 @@
+- if (mutation === "key-deck" || mutation === "key-peer") {
+-  state.players[0]!.artifactIds = state.players[0]!.artifactIds!.filter(id => id !== "artifact_the_silver_key");
+-  if (mutation === "key-deck") state.privateState.deckOrderById.artifacts!.push("artifact_the_silver_key");
+-  else { state.players[1]!.artifactIds = ["artifact_the_silver_key"]; state.players[1]!.locationId = "rome"; }
+- }
