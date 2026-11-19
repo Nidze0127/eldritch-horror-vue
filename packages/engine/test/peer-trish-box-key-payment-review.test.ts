@@ -23,15 +23,14 @@ it.each(["allow", "decline"])("resolves peer Trish Gate Box consent and Key disc
  const done = good(choose(strength, "host", [], pass)); expect(done.activeGateIds).toEqual([]); expect(done.privateState.deckOrderById.gates).toContain("gate"); expect(done.otherWorldDiscardIds).toEqual([card]); expect(done.players[1]!.clues).toBe(0);
 });
 
-it.each(["statue", "third-box"])("rejects unsupported %s at encounter start", field => {
+it("rejects a third holder of Gate Box at encounter start", () => {
  const { state, content } = keyWorldFixture();
- const sword = "artifact_sword_of_saint_jerome", box = "artifact_gate_box", statue = "artifact_grotesque_statue", card = "encounter_other_world_07";
+ const sword = "artifact_sword_of_saint_jerome", box = "artifact_gate_box", card = "encounter_other_world_07";
  state.players[0]!.artifactIds!.push(sword); state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.artifactIds = [box]; state.players[1]!.locationId = state.players[0]!.locationId;
  state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword && id !== box);
  state.privateState.deckOrderById["encounter:other_world"] = [card, ...content.otherWorldEncounterIds!.filter(id => id !== card)];
  content.conditions = [{ id: "condition_hallucinations_01", kind: "hallucinations", trait: "madness" }]; state.privateState.tokenPoolById["condition:hallucinations"] = ["condition_hallucinations_01"];
- if (field === "statue") { state.players[0]!.artifactIds!.push(statue); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== statue); }
- else { const third = structuredClone(state.players[1]!); third.id = "third"; third.investigatorId = "jim_culver"; state.players[1]!.artifactIds = []; state.players.push(third); state.privateState.tokenPoolById["held_clues:third"] = []; }
+ { const third = structuredClone(state.players[1]!); third.id = "third"; third.investigatorId = "jim_culver"; state.players[1]!.artifactIds = []; state.players.push(third); state.privateState.tokenPoolById["held_clues:third"] = []; }
  const before = structuredClone(state); let rolls = 0;
  const result = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } });
  expect(result.ok).toBe(false); if (!result.ok) expect(result.error.code).toBe("ENCOUNTER_UNSUPPORTED"); expect(rolls).toBe(0); expect(state).toEqual(before);

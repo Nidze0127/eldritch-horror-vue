@@ -1,0 +1,7 @@
+# Peer Trish, Gate Box and Statue in Dreamlands 07
+
+For the exact Dreamlands 07 encounter, a non-Norman Silver Key and Sword holder may also hold the unique Grotesque Statue while a living colocated peer Trish holds the unique Gate Box. The printed encounter has no Sanity loss or combat; Statue and Sword do not trigger. The Box adds one die to both tests and awards its holder a Clue only if that holder closes the Gate. Trish may allow two dice to be rerolled when an investigator on her space spends a Clue; the Key discount interaction follows the existing payment implementation ([official Reference Guide](https://images-cdn.fantasyflightgames.com/ffg_content/eldritch-horror/EH01%20Reference%20Guide.pdf)). The card tree, physical sources, Clue ledger, private checkpoints, Gate and encounter lifecycle remain validated.
+
+The engine tests cover physical Clue and Key discount with consent and refusal, both failure branches, refreshed Key reroll, source and checkpoint corruption. The two-client test reconnects during private consent using injected inventory and the internal restoration validator; it does not establish starting setup or durable persistence. Complete removal of all Key provenance remains indistinguishable in a mutable snapshot.
+
+This depends on existing dirty working-tree foundations. The exact deltas in `docs/superpowers/patches/2026-11-19-peer-trish-statue-box-{index,room}.patch` are already applied and must not be reapplied. Verification covers the combined working tree, not this commit alone.
