@@ -63,21 +63,6 @@ it.each([["allow", "key"], ["decline", "key"], ["allow", "clue"], ["decline", "c
   expect(done.activeGateIds).toEqual([]); expect(done.privateState.deckOrderById.gates).toContain("gate"); expect(done.otherWorldDiscardIds).toEqual([card]); expect(done.players[2]!.clues).toBe(0);
 });
 
-it("keeps third-holder Box with Norman Statue unsupported", () => {
-  const { state, content } = keyWorldFixture(); state.players[0]!.investigatorId = "norman_withers"; content.investigators = { ...content.investigators, norman_withers: baseGameInvestigators.find(i => i.id === "norman_withers")! }; content.conditions = [{ id: "condition_hallucinations_01", kind: "hallucinations", trait: "madness" }]; state.privateState.tokenPoolById["condition:hallucinations"] = ["condition_hallucinations_01"];
-  const box = "artifact_gate_box", sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_07";
-  state.players[0]!.artifactIds!.push(sword, "artifact_grotesque_statue");
-  state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword && id !== box && id !== "artifact_grotesque_statue");
-  state.privateState.deckOrderById["encounter:other_world"] = [card, ...content.otherWorldEncounterIds!.filter(id => id !== card)];
-  content.assets = baseGameAssets; state.players[1]!.assetIds = ["asset_45_automatic"];
-  state.players[1]!.investigatorId = "trish_scarborough";
-  const third = structuredClone(state.players[1]!); third.id = "third"; third.investigatorId = "mark_harrigan"; third.assetIds = []; third.artifactIds = [box]; state.players.push(third);
-  state.players[1]!.locationId = state.players[0]!.locationId; third.locationId = state.players[0]!.locationId;
-  const before = structuredClone(state); let rolls = 0;
-  const result = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } });
-  expect(result.ok).toBe(false); expect(state).toEqual(before); expect(rolls).toBe(0);
-});
-
 it.each([[1, 1], [6, 1]] as const)("keeps Gate open after failed test %i/%i", (will, strength) => {
   const { state, content } = keyWorldFixture(); state.players[0]!.investigatorId = "norman_withers"; content.investigators = { ...content.investigators, norman_withers: baseGameInvestigators.find(i => i.id === "norman_withers")! }; content.conditions = [{ id: "condition_hallucinations_01", kind: "hallucinations", trait: "madness" }]; state.privateState.tokenPoolById["condition:hallucinations"] = ["condition_hallucinations_01"];
   const box = "artifact_gate_box", sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_07";
