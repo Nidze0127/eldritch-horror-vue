@@ -1,0 +1,7 @@
+# Norman, peer Trish and a third investigator's Gate Box
+
+In Dreamlands 07, Norman holding Silver Key and the Sword of Saint Jerome can resolve the encounter while a living colocated peer Trish and a different living colocated investigator holding the unique Gate Box are present. Gate Box adds one die to each test; its holder receives no Clue when Norman closes the Gate. Trish's consent remains private, and Norman's physical Clue, Key discount and Sanity substitution remain separate payment choices. This admission does not extend to Norman holding Grotesque Statue with a third Box holder.
+
+The engine tests cover consent and refusal, all three payments, both dice pools, closure and card recycling, and rejection of altered holder, Gate or checkpoint before payment. A three-client room test covers private consent, unauthorized commands and reconnection; its fixture assigns inventory directly and checks the internal state boundary, not durable snapshot restoration. Complete removal of every Key provenance signal remains the limitation documented in `silver-key-checkpoint-evidence.md`.
+
+This iteration depends on pre-existing dirty working-tree foundations. The exact integration deltas are already applied and recorded in `docs/superpowers/patches/2026-11-19-third-box-index.patch` and `docs/superpowers/patches/2026-11-19-third-box-room.patch`. Never reapply them. Verification covers the combined working tree rather than an isolated checkout of this commit.
