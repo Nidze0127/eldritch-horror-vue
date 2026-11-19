@@ -1,0 +1,7 @@
+# Peer Trish, Statue and third-party Gate Box in Dreamlands 07
+
+A non-Norman Silver Key and Sword owner holding the unique Grotesque Statue can resolve the exact Dreamlands 07 encounter with a living colocated peer Trish and a different living colocated holder of the unique Gate Box. The Box adds one die to each test; its holder does not gain a Clue when another investigator closes the Gate. Trish consent, physical Clue payment and the Key discount remain distinct. Statue's Sanity prevention is dormant because this encounter causes no Sanity loss. Sword's combat bonus does not apply.
+
+The exact encounter tree, physical sources, Gate and checkpoint remain validated. Engine coverage exercises consent and refusal, both payments, failed tests, closure, JSON continuation, altered sources and checkpoints. A three-client reconnect test checks private consent, unauthorized commands and missing checkpoint using injected inventory; it does not establish setup or durable snapshot restoration. Complete removal of every Key provenance signal remains the limitation described in silver-key-checkpoint-evidence.md.
+
+This iteration depends on pre-existing dirty working-tree foundations. Its exact integration deltas are stored as already-applied 2026-11-19-peer-statue-third-box patches in docs/superpowers/patches; never apply them again. Verification covers the combined working tree, not the scoped commit alone.

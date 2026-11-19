@@ -1,0 +1,8 @@
+--- a/packages/engine/test/peer-trish-third-box-world07.test.ts
++++ b/packages/engine/test/peer-trish-third-box-world07.test.ts
+@@ -20,5 +20,2 @@
+   expect(state).toEqual(before); expect(rolls).toBe(0);
+-  const withStatue = structuredClone(state); withStatue.players[0]!.artifactIds!.push("artifact_grotesque_statue");
+-  withStatue.privateState.deckOrderById.artifacts = withStatue.privateState.deckOrderById.artifacts!.filter(id => id !== "artifact_grotesque_statue");
+-  expect(resolveOtherWorldEncounter(withStatue, "host", "gate", content, ctx)).toMatchObject({ ok: false, error: { code: "ENCOUNTER_UNSUPPORTED" } });
+   const choice = resolveOtherWorldEncounter(state, "host", "gate", content, ctx);
