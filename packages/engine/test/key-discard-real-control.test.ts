@@ -54,5 +54,3 @@ it("rejects surviving Key discard evidence before consuming randomness", () => {
   expect(offer).toEqual(before);
   expect({ rolls, shuffles }).toEqual(calls);
 });
-
-
