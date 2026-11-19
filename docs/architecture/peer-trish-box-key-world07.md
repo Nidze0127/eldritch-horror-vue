@@ -1,0 +1,9 @@
+# Peer Trish with Gate Box in Dreamlands 07
+
+For the exact Dreamlands 07 encounter, a non-Norman investigator holding Silver Key and Sword may resolve the encounter while a living colocated Trish holds the unique Gate Box, without a Statue. The Box adds one die to both tests; Trish decides whether to allow her second die reroll. The closing investigator is not the Box holder, so Trish receives no Box Clue. The physical Clue, Key discount and free reroll are distinct costs and abilities.
+
+Engine tests cover consent and refusal, Clue payment, both failure branches, dice pools, Gate and card lifecycle, and corrupted checkpoint, card tree, Gate and source. A real two-client test reconnects Trish during private consent and checks rejected checkpoint restoration. Fixtures inject inventory; they do not establish starting setup or durable persistence. Complete removal of Key provenance signals remains unresolved.
+
+This iteration depends on pre-existing dirty working-tree foundations. The exact deltas in `docs/superpowers/patches/2026-11-17-peer-trish-box-{index,room}.patch` are already applied and must not be applied again. Verification covers the combined working tree, not a standalone checkout of this commit.
+
+The baseline saved before this iteration rejects the scenario with `ENCOUNTER_UNSUPPORTED`; the restored implementation passes 25 focused tests. Independent review checked the printed cards and requested Key-discount consent/decline and unsupported Statue/third-holder boundaries, which are covered. Full sequential lint and typecheck, serial test (681 server tests), build, targeted two-client reconnect and Playwright local Chrome default (7), Norman (4), and Spell (2) passed. The default Playwright browser was unavailable, so the existing local Chrome configurations were used. The additional boundary assertions were checked separately after the full suite.
