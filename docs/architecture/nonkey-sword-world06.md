@@ -1,0 +1,7 @@
+# Non-Key Sword: The Past 06
+
+A non-Norman investigator holding the unique Sword of Saint Jerome can resolve the exact authored Other World 06 tree without the Silver Key, Trish, or another co-located Artifact. The Sword has no non-combat effect. On Lore success the encountered Gate closes before the optional Delay for a Spell; failure proceeds to Will and possible Sanity loss. Physical Clue rerolls and Spell supply use their existing rules.
+
+The private Sword encounter checkpoint binds the source, Gate, queued instructions, decision and content through the Spell choice. Surviving Sword evidence requires the checkpoint; complete removal of all provenance signals remains indistinguishable from a legitimate non-Sword state. Engine tests cover both branches, physical Clue spending, Spell choice and failed shuffle rollback, and corrupted continuation. A two-client room test exercises private choices, unauthorized commands and reconnect using injected state; it does not establish durable snapshot restoration.
+
+This iteration depends on the existing dirty engine and room test foundations. The exact already-applied deltas are `docs/superpowers/patches/2026-11-19-nonkey-sword-world06-index.patch` `docs/superpowers/patches/2026-11-19-nonkey-sword-world06-room.patch` and `docs/superpowers/patches/2026-11-19-nonkey-sword-world06-checkpoint.patch`; never reapply them. Verification covers the combined working tree, not a standalone checkout of this commit.

@@ -1,0 +1,7 @@
+diff --git a/packages/engine/src/trish-world-checkpoint.ts b/packages/engine/src/trish-world-checkpoint.ts
+index dc9579b..3c4698c 100644
+--- a/packages/engine/src/trish-world-checkpoint.ts
++++ b/packages/engine/src/trish-world-checkpoint.ts
+@@ -20 +20 @@ export function trishWorldCheckpointValid(state: GameState, content: GameContent
+-  const swordEvidence = pending?.deck === "other_world" && (pending.cardId === "encounter_other_world_21" || pending.cardId === "encounter_other_world_18" || pending.cardId === "encounter_other_world_23" || pending.cardId === "encounter_other_world_02" || pending.cardId === "encounter_other_world_04") && !state.privateState.silverKeyEncounter
++  const swordEvidence = pending?.deck === "other_world" && (pending.cardId === "encounter_other_world_21" || pending.cardId === "encounter_other_world_18" || pending.cardId === "encounter_other_world_23" || pending.cardId === "encounter_other_world_02" || pending.cardId === "encounter_other_world_04" || pending.cardId === "encounter_other_world_06") && !state.privateState.silverKeyEncounter
