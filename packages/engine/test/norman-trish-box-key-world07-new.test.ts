@@ -114,7 +114,7 @@ it("refreshes the free Key reroll for Strength after Will", () => {
  expect(strength.state.activeTest!.skill).toBe("strength"); expect(strength.state.pendingDecision!.optionIds).toContain("silver-key-reroll:0");
 });
 
-it.each(["self-box", "statue", "duplicate"])("rejects unsupported %s before drawing", scenario => {
+it.each(["duplicate"])("rejects unsupported %s before drawing", scenario => {
   const { state, content } = keyWorldFixture(); state.players[0]!.investigatorId = "norman_withers"; content.investigators = { ...content.investigators, norman_withers: baseGameInvestigators.find(i => i.id === "norman_withers")! }; content.conditions = [{ id: "condition_hallucinations_01", kind: "hallucinations", trait: "madness" }]; state.privateState.tokenPoolById["condition:hallucinations"] = ["condition_hallucinations_01"];
   const box = "artifact_gate_box", sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_07";
   state.players[0]!.artifactIds!.push(sword);
@@ -123,7 +123,6 @@ it.each(["self-box", "statue", "duplicate"])("rejects unsupported %s before draw
   content.assets = baseGameAssets; state.players[1]!.assetIds = ["asset_45_automatic"];
   state.players[1]!.artifactIds = [box]; state.players[1]!.investigatorId = "trish_scarborough";
   state.players[1]!.locationId = state.players[0]!.locationId;
-  if (scenario === "self-box") { state.players[1]!.artifactIds = []; state.players[0]!.artifactIds!.push(box); }
   if (scenario === "statue") { state.players[0]!.artifactIds!.push("artifact_grotesque_statue"); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== "artifact_grotesque_statue"); }
   if (scenario === "duplicate") state.players[0]!.artifactIds!.push(box);
   const before = structuredClone(state); let rolls = 0;

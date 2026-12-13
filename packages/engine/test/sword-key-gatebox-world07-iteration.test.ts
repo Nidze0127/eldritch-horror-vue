@@ -42,11 +42,10 @@ it.each(["die-0", "silver-key-discount:0", "silver-key-reroll:0"])("keeps Gate B
  if(option==="die-0") expect(next.state.privateState.tokenPoolById.clue_discard).toContain("clue-0");
 });
 
-it.each(["foreign", "statue", "duplicate", "tree"])("rejects unsupported %s at entry", variant => {
+it.each(["duplicate", "tree"])("rejects unsupported %s at entry", variant => {
  const {state,content}=keyWorldFixture(); const sword="artifact_sword_of_saint_jerome",box="artifact_gate_box",card="encounter_other_world_07";
  state.players[0]!.artifactIds!.push(sword,box); state.privateState.deckOrderById.artifacts=state.privateState.deckOrderById.artifacts!.filter(id=>id!==sword&&id!==box);
  state.privateState.deckOrderById["encounter:other_world"]=[card,...content.otherWorldEncounterIds!.filter(id=>id!==card)];
- if(variant==="foreign") {state.players[0]!.artifactIds!.pop(); state.players[1]!.artifactIds=[box]; state.players[1]!.locationId=state.players[0]!.locationId;}
  if(variant==="statue") {state.players[0]!.artifactIds!.push("artifact_grotesque_statue"); state.privateState.deckOrderById.artifacts=state.privateState.deckOrderById.artifacts!.filter(id=>id!=="artifact_grotesque_statue");}
  if(variant==="duplicate") state.privateState.deckOrderById.artifacts!.push(box);
  if(variant==="tree") content.otherWorldEncounters=content.otherWorldEncounters!.map(c=>c.id===card?{...c,sections:{initial:{kind:"effects",effects:[]}}}:c);

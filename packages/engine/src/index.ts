@@ -1,3 +1,42 @@
+import { sealTrishWorldResult, trishWorldCheckpointValid } from "./trish-world-checkpoint.js";
+import { otherWorldTrishPresent, otherWorldTrishUnsupported } from "./other-world-trish.js";
+import { otherWorldClueCost } from "./other-world-clue-cost.js";
+import { keyEncounterCheckpointValid, sealKeyEncounterResult } from "./silver-key-encounter.js";
+import { keyConditionSourceValid, keyConditionCheckpointValid, sealKeyConditionResult } from "./silver-key-condition.js";
+import { keyPatrollingCheckpointValid, sealKeyPatrollingResult } from "./silver-key-patrolling.js";
+import { keyArrestsCheckpointValid, sealKeyArrestsResult } from "./silver-key-arrests.js";
+import { keyInformationCheckpointValid, sealKeyInformationResult } from "./silver-key-information.js";
+import { keyRestCheckpointValid, sealKeyRestResult } from "./silver-key-rest.js";
+import { keyTomeCheckpointValid, sealKeyTomeResult } from "./silver-key-tome.js";
+import { keySpellCheckpointValid, sealKeySpellResult } from "./silver-key-spell.js";
+import { keyAcquireSourcePresent, keyAcquireDicePool, keyAcquireTrishUnsupported, keyAcquireCheckpointValid, sealKeyAcquireResult } from "./silver-key-acquire.js";
+import { silverKeyUsageIsValid, silverKeyId, silverKeyStateBinding } from "./silver-key.js";
+import { consumeCluePayment, quoteCluePayment } from "./clue-payment.js";
+import { glassId, hasGlassDefinition, hasUniqueGlass, countSpellSuccesses, glassBindingIsValid, sealGlassResult } from "./glass-of-mortlan.js";
+import { gateBoxSupplyIsValid, gateBoxId, hasGateBoxDefinition, hasUniqueGateBox, gateBoxBindingIsValid, sealGateBoxResult, otherWorldGateBoxBonus } from "./gate-box.js";
+import { lightningId, hasLightningDefinition, hasUniqueLightning, combatWeaponSource, combatItemBonuses, beginLightningAction, resumeLightningAction, type LightningActionCheckpoint } from "./lightning-gun.js";
+import { swordId, hasSwordDefinition, hasUniqueSword } from "./sword.js";
+import { pallidMaskId, hasPallidMaskDefinition, hasUniquePallidMask, monstersBlockEncounterSelection } from "./pallid-mask.js";
+import { returnDefeatedMonster } from "./monster-defeat-return.js";
+import { advancePatrolling, validatePatrollingState, patrollingId, isPatrolling, type PatrollingCheckpoint } from "./patrolling.js";
+import { bankruptcyId, refillAssetReserve } from "./reserve.js";
+import { advanceAllForNothing, validateAllForNothing, allForNothingId, type AllForNothingCheckpoint } from "./all-for-nothing.js";
+import { advanceArrests, arrestsId, validateArrestsState, type ArrestsCheckpoint } from "./arrests.js";
+import { advanceTreacherousMagic, type TreacherousMagicCheckpoint } from "./treacherous-magic.js";
+import { advanceNightmares, type NightmaresCheckpoint } from "./haunting-nightmares.js";
+import { advanceBurdenGreed, type BurdenGreedCheckpoint } from "./burden-greed.js";
+import { resolveNoPeace } from "./no-peace.js";
+import { buyingInformationId, validateBuyingInformation } from "./buying-information.js";
+import { charterId, charterOptions, charterResumeValid, finishCharter } from "./charter-gain.js";
+import { wirelessId, exactWireless, wirelessOptions, wirelessResumeValid, finishWireless } from "./wireless-gain.js";
+import { transferHeldClues } from "./held-clues.js";
+import { deliveryId, exactDelivery, deliveryResumeValid, finishDelivery } from "./delivery-gain.js";
+import { sanctuaryId, purchaseSupplyValid, sanctuaryResumeValid, advanceSanctuaryPurchase, finishSanctuaryChoice, type PurchaseGainCheckpoint } from "./sanctuary-gain.js";
+import { artifactPhysicalIds, artifactSupplyIsValid, recycleArtifacts } from "./artifact-lifecycle.js";
+import { validateItemRewards, reserveItemRewardIds, gainEncounterItem, recycleEncounterAssets } from "./encounter-item-rewards.js";
+import { hasStatueDefinition, artifactCluesAreValid, uniqueStatue, statueId } from "./statue.js";
+import type { BoardCombatCheckpoint } from "./board-combat.js";
+import { mythosPreventionSources, offerMythosPrevention, boundMythosPrevention, consumePrevention, isPreventionSelection, type MythosLossCheckpoint } from "./mythos-prevention.js";
 import { namedAmbushStats } from "./named-ambush.js";
 import { validateLocationState, removeLocationEncounterCard, finishLocationEncounterCard } from "./location-state.js";
 export { validateLocationState } from "./location-state.js";
@@ -16,13 +55,23 @@ import { resolveNormanAction, withNormanActionRandomTransaction } from "./norman
 import { withOtherWorldRandomTransaction } from "./other-world-random.js";
 import { initializeResearchDeck, validateResearchSetupCatalog, withResearchSetupRandomTransaction, type ResearchSetupCard } from "./research-setup.js";
 export * from "./research-setup.js";
-import { initializeExpeditionDeck, validateExpeditionSetupCatalog, withExpeditionSetupRandomTransaction, type ExpeditionSetupCard } from "./expeditions.js";
+import { initializeExpeditionDeck, validateExpeditionState, validateExpeditionSetupCatalog, withExpeditionSetupRandomTransaction, type ExpeditionSetupCard } from "./expeditions.js";
 export * from "./expeditions.js";
 import { beginSpellCast, finishSpellCastTest, resolveSpellCastDecision, validateSpellCastingState, withSpellRandomTransaction } from "./spell-casting.js";
 import { validateSpellTestApplicability } from "./spell-test-assets.js";
 import { grantStartingSpells, validateStartingSpells, withStartingSpellRandomTransaction } from "./starting-spells.js";
-import { canUseNormanTestReroll, spendNormanTestReroll, validateInvestigatorAbilityUsage, validateNormanAcquireRerollState, normanAcquireInteractionUnsupported, withNormanAcquireRandomTransaction } from "./norman-clue-substitution.js";
+import { normanHasSubstitutionAvailable, canUseNormanTestReroll, spendNormanTestReroll, validateInvestigatorAbilityUsage, validateNormanAcquireRerollState, normanAcquireInteractionUnsupported, withNormanAcquireRandomTransaction } from "./norman-clue-substitution.js";
 export * from "./norman-clue-substitution.js";
+export { trishWorldCheckpointValid } from "./trish-world-checkpoint.js";
+export { keyEncounterCheckpointValid } from "./silver-key-encounter.js";
+export { keyConditionCheckpointValid } from "./silver-key-condition.js";
+export { keyPatrollingCheckpointValid } from "./silver-key-patrolling.js";
+export { keyArrestsCheckpointValid } from "./silver-key-arrests.js";
+export { keyInformationCheckpointValid } from "./silver-key-information.js";
+export { keyRestCheckpointValid } from "./silver-key-rest.js";
+export { keyTomeCheckpointValid } from "./silver-key-tome.js";
+export { keySpellCheckpointValid } from "./silver-key-spell.js";
+export { keyAcquireCheckpointValid } from "./silver-key-acquire.js";
 export * from "./spell-casting.js";
 import type {
   GameCommand,
@@ -44,11 +93,12 @@ import { calculateDicePool, countTestSuccesses } from "./skill-tests.js";
 import { loseResource, recoverResource } from "./resources.js";
 import { buildArtifactDeck, buildGateStack, buildLocationEncounterDecks, locationEncounterDeckIds, buildMonsterPool, buildMythosDeck, type AncientSetup, type LocationEncounterDeckId, type EncounterDeckId, type ResearchEncounterDeckId, type MythosColor } from "./setup.js";
 import { bindResearchInstruction } from "./research-instructions.js";
-import { encounterItemAssetIds, encounterItemsAreConserved, encounterDamagePreventions, physicalAssetIsUnique, nonCombatEncounterAuraBonus, supportsEncounterAssets } from "./encounter-assets.js";
+import { encounterItemAssetIds, encounterItemPossessionIds, encounterItemsAreConserved, encounterArtifactSupplyIsValid, encounterDamagePreventions, preventionId, preventionSourceIsValid, physicalAssetIsUnique, nonCombatEncounterAuraBonus, supportsEncounterAssets, supportsEncounterArtifacts } from "./encounter-assets.js";
 import { resolveStandardCombat, type CombatCheck } from "./combat.js";
 import { conditionSuccessThreshold, publicConditionId, resolveBoonBaneGain } from "./conditions.js";
 import { createSpellInventory, gainSpell, publicSpellId, spellEffectIsUnsupported, validateSpellInventory } from "./spells.js";
 import { advanceOmenTrack, omenTrack } from "./omen.js";
+import { hasNonterminalSpell } from "./encounter-spell-boundary.js";
 import { parseLocationEncounterInstruction, encounterInstructionLabel, type LocationEncounterInstruction, type LocationEncounterEffect } from "./encounter-instructions.js";
 export * from "./setup.js";
 export * from "./skill-tests.js";
@@ -153,6 +203,33 @@ export interface EnginePlayer {
 }
 
 export interface PrivateGameState {
+  purchaseGain?: PurchaseGainCheckpoint;
+  usedStatueIds?: string[];
+  silverKey?: import("./silver-key.js").PrivateSilverKeyUsage;
+  silverKeyAcquire?: string;
+  silverKeySpell?: string;
+  silverKeyTome?: string;
+  silverKeyRest?: string;
+  silverKeyArrests?: string;
+  silverKeyEncounter?: string;
+  trishWorldEncounter?: string;
+  silverKeyCondition?: string;
+  silverKeyPatrolling?: string;
+  silverKeyInformation?: string;
+  boardCombat?: BoardCombatCheckpoint;
+  lightningAction?: LightningActionCheckpoint;
+  fromBadToWorseLoss?: MythosLossCheckpoint;
+  tideOfDespairLoss?: MythosLossCheckpoint;
+  heatWaveLoss?: MythosLossCheckpoint;
+  burdenGreed?: BurdenGreedCheckpoint;
+  allForNothing?: AllForNothingCheckpoint;
+  arrests?: ArrestsCheckpoint;
+  patrolling?: PatrollingCheckpoint;
+  treacherousMagic?: TreacherousMagicCheckpoint;
+  nightmares?: NightmaresCheckpoint;
+  unexpectedBetrayalLoss?: MythosLossCheckpoint & { allyAssetId: string };
+  tornAsunderLoss?: MythosLossCheckpoint;
+  bloodFlowsLoss?: MythosLossCheckpoint & { monsterInstanceId: string; monsterId: string; originalHealthLoss: number; investigatorCount: number };
   expeditionDraw?: { cardId: string; playerId: string; locationId: import("@eldritch/protocol").ExpeditionLocationId };
   /** Snapshot capability marker is independent of the removable usage ledger. */
   investigatorAbilityUsageVersion?: 1;
@@ -189,6 +266,7 @@ export interface MonsterCombatDefinition {
 }
 
 export interface GameState {
+  artifactDiscardIds?: string[];
   expeditionDiscardIds?: string[];
   otherWorldDiscardIds?: string[];
   researchDiscardIds?: string[];
@@ -196,7 +274,8 @@ export interface GameState {
   activeExpeditionLocationId?: import("@eldritch/protocol").ExpeditionLocationId;
   /** Private continuation: every Rest trigger resolves at most once before one action is charged. */
   pendingRest?: { playerId: string; remainingAssetIds: string[]; testingAssetId?: string };
-  pendingLocationEncounter?: { playerId: string; cardId: string; deck: EncounterDeckId; queue: LocationEncounterInstruction[]; dice: number[]; successes: number; gateId?: string; gateLocationId?: LocationId; gateClosed?: boolean; researchMarkerBinding?: { markerId: string; clueId: string }; cardRemovedFromDeck?: true };
+  pendingLocationEncounter?: { swordWorldCheckpointRequired?: true; trishWorldCheckpointRequired?: true; trishPeer?: { version: 1; peerId: string; requested?: string; approved?: string }; silverKeyCheckpointRequired?: true; ambushCombat?: { schemaVersion: 1; monsterId: string; profile: string; source: string; stage: "will" | "horror" | "before_strength" | "strength" | "result"; binding?: string }; playerId: string; cardId: string; deck: EncounterDeckId; queue: LocationEncounterInstruction[]; dice: number[]; successes: number; gateId?: string; gateLocationId?: LocationId; gateClosed?: boolean; gateBoxBinding?: string; researchMarkerBinding?: { markerId: string; clueId: string }; cardRemovedFromDeck?: true };
+  boxedInvestigatorIds?: InvestigatorId[];
   defeatedInvestigators?: { investigatorId: InvestigatorId; locationId: LocationId; cause: "health" | "sanity"; assetIds: string[]; artifactIds?: string[]; clues: number; travelTickets: TravelTicketType[] }[];
   pendingDefeat?: { playerId: string; cityIds: LocationId[]; causes: ("health" | "sanity")[] };
   pendingMythosDamage?: { cardId: string; remainingPlayerIds: string[]; healthLoss: number };
@@ -217,6 +296,8 @@ export interface GameState {
   leadInvestigatorId?: string;
   ancientOneId?: AncientOneId;
   currentMythosCardId?: string;
+  ongoingMythosCardIds?: string[];
+  mythosDiscardIds?: string[];
   currentMythosIconIndex?: number;
   lastLocationEncounterCardId?: string;
   currentLocationEncounterCardId?: string;
@@ -284,7 +365,12 @@ export type AssetEngineEffect =
   | { type: "rest_recover_additional_sanity"; amount: 1 }
   | { type: "rest_health_or_discard_cursed"; amount: 1 }
   | { type: "rest_test_gain_artifact"; skill: "observation"; modifier: -2 }
-  | { type: "on_gain_recover_all_and_discard" };
+  | { type: "on_gain_move_and_discard"; amount: 2 }
+  | { type: "on_gain_give_clues_and_discard" }
+  | { type: "on_gain_give_items_and_discard" }
+  | { type: "on_gain_discard_condition_and_discard" }
+  | { type: "on_gain_recover_all_and_discard" }
+  | { type: "on_gain_retreat_doom_and_discard"; amount: 1 };
 
 /** Only verified, atomic reverse effects; supplied by the server, never public content. */
 export type ConditionBackEffect =
@@ -298,7 +384,7 @@ export interface GameContent {
   expeditionEncounters?: readonly ExpeditionSetupCard[];
   privateSpellCastingRules?: import("./spell-casting.js").PrivateSpellCastingRules;
   spells?: readonly import("./spells.js").SpellDefinition[];
-  artifacts?: readonly { id: string; engineEffects?: readonly ({ type: "action_lore_spend_sanity_gain_clues"; amount: 2 } | { type: "action_lore_spend_sanity_improve_skill" })[] }[];
+  artifacts?: readonly { id: string; traits?: readonly string[]; engineEffects?: readonly ({ type: "clue_discount_and_other_world_reroll"; clueDiscount: 1; rerollDice: 1 } | { type: "spell_sixes_and_sanity_prevention"; successes: 2; sanity: 1 } | { type: "other_world_aura_and_closure_clue"; dice: 1; clues: 1 } | { type: "combat_bonus_and_space_damage"; strength: 6; healthLoss: 1 } | { type: "combat_bonus_and_defeat_recovery"; will: 2; strength: 5; sanityRecovery: 1 } | { type: "encounter_selection_ignore_monsters" } | { type: "action_lore_spend_sanity_gain_clues"; amount: 2 } | { type: "action_lore_spend_sanity_improve_skill" } | { type: "action_lore_spend_sanity_gain_spells"; amount: 2 } | { type: "action_phase_spend_sanity_extra_action"; sanityCost: 1; amount: 1 } | { type: "on_gain_from_deck_clues"; amount: 5 } | { type: "once_round_spend_clue_prevent_sanity"; clueCost: 1 })[] }[];
   researchEncounters?: readonly { id: string; deck: ResearchEncounterDeckId; sections: Readonly<Record<string, unknown>> }[];
   researchEncounterSetup?: readonly ResearchSetupCard[];
   otherWorldEncounters?: readonly { id: string; deck: "other_world"; sections: Readonly<Record<string, unknown>> }[];
@@ -310,7 +396,7 @@ export interface GameContent {
   conditions?: readonly { id: string; kind: string; trait?: "deal" | "injury" | "madness" | "restriction" | "bane" | "boon"; backEffect?: ConditionBackEffect }[];
   monsters?: readonly MonsterCombatDefinition[];
   ancientOnes?: Readonly<Partial<Record<AncientOneId, AncientSetup>>>;
-  mythosCards?: readonly { id: string; color: MythosColor; icons?: readonly { type: string }[]; effect?: { type: "lead_gain_condition"; kind: "blessed" } | { type: "move_omen_counterclockwise_then_advance_doom_for_gates" } | { type: "lead_choose_omen_without_doom" } | { type: "each_investigator_choose_world_fights_back" } | { type: "lead_gain_ally_asset" } | { type: "each_investigator_trade_debt_for_condition" } | { type: "discard_matching_gates_and_advance_doom" } | { type: "doom_two_unless_lead_gains_dark_pact" } | { type: "spawn_monster_on_each_cultist_space" } | { type: "roll_each_investigator_for_bermuda_triangle" } | { type: "group_discard_gate_then_advance_doom_if_nonmatching" } | { type: "torn_asunder" } | { type: "each_investigator_choose_heat_wave" } | { type: "lead_discard_monster_lose_toughness_health" } | { type: "each_investigator_tide_of_despair" } | { type: "each_investigator_with_ally_betrayed" } | { type: "each_investigator_from_bad_to_worse" } }[];
+  mythosCards?: readonly { id: string; color: MythosColor; kind?: "event" | "ongoing" | "rumor"; icons?: readonly { type: string }[]; effect?: { type: "patrolling_the_border" } | { type: "reserve_bankruptcy" } | { type: "prevent_rest_discard_on_reckoning" } | { type: "lead_gain_condition"; kind: "blessed" } | { type: "move_omen_counterclockwise_then_advance_doom_for_gates" } | { type: "lead_choose_omen_without_doom" } | { type: "each_investigator_choose_world_fights_back" } | { type: "lead_gain_ally_asset" } | { type: "each_investigator_trade_debt_for_condition" } | { type: "discard_matching_gates_and_advance_doom" } | { type: "doom_two_unless_lead_gains_dark_pact" } | { type: "spawn_monster_on_each_cultist_space" } | { type: "roll_each_investigator_for_bermuda_triangle" } | { type: "group_discard_gate_then_advance_doom_if_nonmatching" } | { type: "torn_asunder" } | { type: "each_investigator_choose_heat_wave" } | { type: "lead_discard_monster_lose_toughness_health" } | { type: "each_investigator_tide_of_despair" } | { type: "each_investigator_with_ally_betrayed" } | { type: "each_investigator_from_bad_to_worse" } | { type: "spawn_two_monsters_on_active_expedition" } | { type: "lead_test_influence_gain_clues" } | { type: "discard_defeated_possessions_then_lead_cursed" } | { type: "each_investigator_burden_of_greed" } | { type: "each_investigator_haunting_nightmares" } | { type: "each_investigator_treacherous_magic" } | { type: "each_city_weapon_investigator_arrests" } | { type: "group_pay_clues_or_return_solved_mystery" } }[];
   referenceCards?: readonly { playerCount: number; spawnClues: number; monsterSurge?: number; spawnGates?: number }[];
   map: GameMap;
   investigators: Readonly<Partial<Record<InvestigatorId, InvestigatorSetup>>>;
@@ -329,7 +415,7 @@ export type RuleErrorCode =
   | "CONDITION_ACTION_INVALID" | "CONDITION_RESTRICTED"
   | "CONDITION_CONTENT_MISSING" | "CONDITION_UNAVAILABLE" | "CONDITION_NOT_HELD" | "CONDITION_EFFECT_UNSUPPORTED"
   | "RECKONING_UNSUPPORTED"
-  | "INVALID_COMBAT" | "MONSTER_CONTENT_MISSING" | "MONSTER_EFFECT_UNSUPPORTED" | "MONSTER_UNAVAILABLE"
+  | "INVALID_COMBAT" | "MONSTER_CONTENT_MISSING" | "MONSTER_EFFECT_UNSUPPORTED" | "MONSTER_UNAVAILABLE" | "MONSTER_RANDOM_INPUT_INVALID"
   | "GATE_UNAVAILABLE" | "GATE_CONTENT_MISSING"
   | "REFERENCE_CARD_MISSING"
   | "CLUE_CONTENT_MISSING" | "CLUE_UNAVAILABLE"
@@ -361,6 +447,7 @@ export type RuleErrorCode =
   | "DESTINATION_NOT_ADJACENT"
   | "TRAVEL_TICKET_REQUIRED"
   | "REST_BLOCKED_BY_MONSTER"
+  | "REST_BLOCKED_BY_MYTHOS"
   | "CITY_REQUIRED"
   | "ROUTE_TYPE_REQUIRED"
   | "TRAVEL_TICKET_LIMIT"
@@ -391,6 +478,7 @@ export function createLobby(playerIds: string[]): GameState {
     boardClues: [],
     reserveAssetIds: [],
     assetDiscardIds: [],
+    artifactDiscardIds: [],
     mysteryProgress: 0,
     mysteryTarget: 0,
     completedMysteryIds: [],
@@ -424,6 +512,8 @@ export function projectStateForPlayer(state: GameState, viewerPlayerId?: string)
   const { privateState: _privateState, pendingLocationEncounter: _pendingLocationEncounter, pendingRest: _pendingRest, pendingDecision, ...publicState } = state;
   return {
     ...publicState,
+    ongoingMythosCardIds: [...(state.ongoingMythosCardIds ?? [])],
+    mythosDiscardIds: [...(state.mythosDiscardIds ?? [])],
     otherWorldDiscardIds: [...(publicState.otherWorldDiscardIds ?? [])],
     researchDiscardIds: [...(publicState.researchDiscardIds ?? [])],
     locationDiscardIdsByDeck: Object.fromEntries(Object.entries(publicState.locationDiscardIdsByDeck ?? {}).map(([deck, ids]) => [deck, [...ids]])),
@@ -451,6 +541,7 @@ export function projectStateForPlayer(state: GameState, viewerPlayerId?: string)
     boardClues: publicState.boardClues?.map(clue => ({ ...clue })),
     reserveAssetIds: [...publicState.reserveAssetIds],
     assetDiscardIds: [...publicState.assetDiscardIds],
+    artifactDiscardIds: [...(publicState.artifactDiscardIds ?? [])],
     completedMysteryIds: [...publicState.completedMysteryIds],
     activeTest: publicState.activeTest ? { ...publicState.activeTest, sourceConditionId: undefined, dice: [...publicState.activeTest.dice], usedRerollAssetIds: publicState.activeTest.usedRerollAssetIds?.slice() } : undefined,
     pendingDecision: pendingDecision
@@ -642,8 +733,8 @@ function targetForMystery(content: GameContent, mysteryId: string, investigatorC
   return target ? mysteryTargetValue(target, investigatorCount) : undefined;
 }
 
-/** Internal named transfer only. No public grant command or printed Artifact effects. */
-export function gainNamedArtifact(state: GameState, playerId: string, artifactId: string, content: GameContent): CommandResult {
+/** Pure preflight: offering an optional reward must not search or consume RNG. */
+function validateNamedArtifactGain(state: GameState, playerId: string, artifactId: string, content: GameContent): CommandResult | undefined {
   if (state.gameResult) return failure("GAME_ENDED", "The game has ended.");
   if (state.phase === "lobby") return failure("WRONG_PHASE", "Artifacts cannot be gained before setup.");
   const player = state.players.find(player => player.id === playerId);
@@ -652,14 +743,44 @@ export function gainNamedArtifact(state: GameState, playerId: string, artifactId
   if (!supportedArtifact(artifactId, content)) return failure("ARTIFACT_EFFECT_UNSUPPORTED", "This Artifact's printed gain/effects are not supported.");
   const catalog = content.artifacts?.map(card => card.id);
   const deck = state.privateState.deckOrderById.artifacts;
-  const physical = [...(deck ?? []), ...state.players.flatMap(player => player.artifactIds ?? []), ...(state.defeatedInvestigators ?? []).flatMap(player => player.artifactIds ?? [])];
+  const physical = artifactPhysicalIds(state);
   if (!catalog || !deck || new Set(catalog).size !== catalog.length || new Set(physical).size !== physical.length || physical.some(id => !catalog.includes(id)) || physical.length !== catalog.length) return failure("ARTIFACT_CONTENT_MISSING", "The physical Artifact supply is inconsistent.");
-  if (!deck.includes(artifactId)) return failure("ARTIFACT_UNAVAILABLE", "The named Artifact is not in the supply.");
-  const next = structuredClone(state);
-  next.privateState.deckOrderById.artifacts = deck.filter(id => id !== artifactId);
+  if (artifactId === statueId && (deck.includes(artifactId) || !deck.length && state.artifactDiscardIds?.includes(artifactId))) return validateArtifactClues(state, content, playerId);
+  return undefined;
+}
+
+/** Internal named search, followed by the printed post-search shuffle (Reference Guide p6). */
+export function gainNamedArtifact(state: GameState, playerId: string, artifactId: string, content: GameContent, context?: EngineContext): CommandResult {
+  const invalid = validateNamedArtifactGain(state, playerId, artifactId, content);
+  if (invalid) return invalid;
+  let next = structuredClone(state);
+  if (!recycleArtifacts(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Artifact recycling requires valid shuffle input.");
+  const deck = next.privateState.deckOrderById.artifacts!;
+  const fromDeck = deck.includes(artifactId);
+  const found = fromDeck || !!next.artifactDiscardIds?.includes(artifactId);
+  const remaining = deck.filter(id => id !== artifactId);
+  try {
+    if (remaining.length > 1) {
+      if (!context) return failure("RANDOM_INPUT_REQUIRED", "Named Artifact search requires shuffle input.");
+      next.privateState.deckOrderById.artifacts = buildArtifactDeck(remaining, items => context.shuffle(items));
+    } else next.privateState.deckOrderById.artifacts = remaining;
+  } catch {
+    return failure("RANDOM_INPUT_REQUIRED", "Named Artifact search requires valid shuffle input.");
+  }
+  if (found && !fromDeck) next.artifactDiscardIds = next.artifactDiscardIds!.filter(id => id !== artifactId);
+  if (!recycleArtifacts(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Artifact recycling requires valid shuffle input.");
+  if (!found) return success(next, []);
   const recipient = next.players.find(player => player.id === playerId)!;
   recipient.artifactIds = [...(recipient.artifactIds ?? []), artifactId];
-  return success(next, [{ type: "ARTIFACT_GAINED", playerId, artifactId }]);
+  const events: GameEvent[] = [{ type: "ARTIFACT_GAINED", playerId, artifactId }];
+  if (artifactId === statueId && fromDeck) {
+    if (!context) return failure("RANDOM_INPUT_REQUIRED", "Statue acquisition requires Clue draw input.");
+    const gained = gainCluesFromPool(next, playerId, 5, content, context);
+    if (!gained.ok) return gained;
+    next = gained.state; events.push(...gained.events);
+  }
+  next.stateVersion = state.stateVersion;
+  return success(next, events);
 }
 
 export function applyMysteryProgress(state: GameState, amount: number, content: GameContent): CommandResult {
@@ -818,7 +939,7 @@ export function openGateFromStack(state: GameState, content: GameContent, contex
 export function spawnClueFromPool(state: GameState, content: GameContent, context: EngineContext, atLocationId?: LocationId): CommandResult {
   if (state.gameResult) return failure("GAME_ENDED", "The game has ended.");
   if (state.phase === "lobby") return failure("WRONG_PHASE", "Clues cannot spawn before setup.");
-  if (atLocationId && !content.map.locationTypes[atLocationId]) return failure("CLUE_CONTENT_MISSING", "The specified Clue space is not on the board.");
+  if (atLocationId && (!Object.hasOwn(content.map.locationTypes, atLocationId) || !content.map.locationTypes[atLocationId])) return failure("CLUE_CONTENT_MISSING", "The specified Clue space is not on the board.");
   const pool = state.privateState.tokenPoolById.clues;
   const discard = state.privateState.tokenPoolById.clue_discard ?? [];
   if (!pool) return failure("CLUE_CONTENT_MISSING", "The Clue pool is not initialized.");
@@ -828,7 +949,7 @@ export function spawnClueFromPool(state: GameState, content: GameContent, contex
   const token = content.clues?.find(clue => clue.id === clueId);
   if (!token) return failure("CLUE_CONTENT_MISSING", "The drawn Clue is missing from the token catalog.");
   const locationId = atLocationId ?? token.locationId;
-  if (!content.map.locationTypes[locationId]) return failure("CLUE_CONTENT_MISSING", "The Clue's printed space is not on the board.");
+  if (!Object.hasOwn(content.map.locationTypes, locationId) || !content.map.locationTypes[locationId]) return failure("CLUE_CONTENT_MISSING", "The Clue's printed space is not on the board.");
   const id = context.createId();
   if (state.boardClues?.some(clue => clue.id === id)) return failure("CLUE_CONTENT_MISSING", "The Clue marker ID is already in use.");
   const next = structuredClone(state);
@@ -933,8 +1054,37 @@ export function resolveMythosSpawnGates(state: GameState, content: GameContent, 
   return success(next, events);
 }
 
+const strangeSightingsId = "mythos_green_10";
+function isStrangeSightings(card: NonNullable<GameContent["mythosCards"]>[number]): boolean {
+  return card.id === strangeSightingsId && card.color === "green" && card.kind === "ongoing"
+    && card.effect?.type === "prevent_rest_discard_on_reckoning"
+    && card.icons?.map(icon => icon.type).join(",") === "advance_omen,monster_surge,spawn_clues";
+}
+function isBankruptcy(card: NonNullable<GameContent["mythosCards"]>[number]): boolean {
+  return card.id === bankruptcyId && card.color === "green" && card.kind === "ongoing"
+    && card.effect?.type === "reserve_bankruptcy" && Object.keys(card.effect).length === 1
+    && card.icons?.map(icon => icon.type).join(",") === "advance_omen,monster_surge,spawn_clues";
+}
+
+/** Validate only revealed physical zones; setup-excluded cards are not assumed to be in the deck. */
+function validateMythosZones(state: GameState, content: GameContent): ReturnType<typeof failure> | undefined {
+  const ongoing = state.ongoingMythosCardIds ?? [];
+  const discarded = state.mythosDiscardIds ?? [];
+  if (!Array.isArray(ongoing) || !Array.isArray(discarded)) return failure("MYTHOS_CONTENT_MISSING", "Invalid Mythos physical zones.");
+  const ids = [...ongoing, ...discarded, ...(state.currentMythosCardId ? [state.currentMythosCardId] : []), ...(state.privateState.deckOrderById.mythos ?? [])];
+  if (ids.some(id => typeof id !== "string") || new Set(ids).size !== ids.length) return failure("MYTHOS_CONTENT_MISSING", "Mythos physical identities overlap.");
+  for (const id of ongoing) {
+    const card = content.mythosCards?.find(card => card.id === id);
+    if (!card || !isStrangeSightings(card) && !isBankruptcy(card) && !isPatrolling(card)) return failure("RECKONING_UNSUPPORTED", "An Ongoing Mythos source is not executable.");
+  }
+  if (discarded.some(id => !content.mythosCards?.some(card => card.id === id))) return failure("MYTHOS_CONTENT_MISSING", "A discarded Mythos card is missing.");
+  return undefined;
+}
+
 /** Internal yellow Reckoning slice; refuses every effect category not yet executable. */
-export function resolveMythosReckoning(state: GameState, content: GameContent, context: EngineContext): CommandResult {
+export function resolveMythosReckoning(state: GameState, content: GameContent, context: EngineContext, firstSourceId?: string): CommandResult {
+  const invalidZones = validateMythosZones(state, content);
+  if (invalidZones) return invalidZones;
   if (state.gameResult) return failure("GAME_ENDED", "The game has ended.");
   if (state.phase !== "mythos" || !state.currentMythosCardId || state.pendingDecision || state.activeTest || state.pendingDefeat) {
     return failure("WRONG_PHASE", "A revealed Mythos card is required for Reckoning.");
@@ -955,22 +1105,70 @@ export function resolveMythosReckoning(state: GameState, content: GameContent, c
   const leadIndex = state.players.findIndex(player => player.id === state.leadInvestigatorId);
   if (leadIndex < 0) return failure("PLAYER_NOT_FOUND", "The Lead Investigator is missing.");
   const ordered = [...state.players.slice(leadIndex), ...state.players.slice(0, leadIndex)].filter(player => !player.defeated && !player.eliminated);
+  const conditionTriggers = new Map<string, string[]>();
   for (const player of ordered) {
     if (player.assetIds.length) return failure("RECKONING_UNSUPPORTED", "Possession Reckoning effects are not executable yet.");
     const held = player.conditionIds ?? [];
-    if (held.length > 1) return failure("RECKONING_UNSUPPORTED", "Multiple Conditions require investigator-selected Reckoning order.");
+    if (new Set(held).size !== held.length) return failure("CONDITION_CONTENT_MISSING", "Duplicate held Condition identity.");
+    const triggers: string[] = [];
+    let detainedCount = 0;
     for (const id of held) {
-      const condition = content.conditions?.find(candidate => candidate.id === id);
-      if (!condition) return failure("CONDITION_CONTENT_MISSING", "A held Condition is missing from content.");
+      const matches = content.conditions?.filter(candidate => candidate.id === id) ?? [];
+      const condition = matches[0];
+      if (!condition || matches.length !== 1) return failure("CONDITION_CONTENT_MISSING", "A held Condition is missing or ambiguous in content.");
+      if (id.startsWith("condition_detained_") && condition.kind !== "detained") return failure("CONDITION_CONTENT_MISSING", "Detained front identity and kind disagree.");
+      if (condition.kind === "detained") {
+        // The verified Detained front has no Reckoning icon; its encounter flip is a separate trigger.
+        const physical = [...state.players.flatMap(p => p.conditionIds ?? []), ...Object.entries(state.privateState.tokenPoolById).filter(([key]) => key.startsWith("condition:")).flatMap(([, pool]) => pool)];
+        if (!/^condition_detained_0[1-3]$/.test(id) || ++detainedCount > 1 || physical.filter(copy => copy === id).length !== 1) {
+          return failure("CONDITION_CONTENT_MISSING", "The nontriggering Detained front is not a unique canonical copy.");
+        }
+        continue;
+      }
       if (condition.kind !== "blessed" && condition.kind !== "cursed") {
         return failure("RECKONING_UNSUPPORTED", "A held Condition's Reckoning is not executable yet.");
       }
+      triggers.push(id);
     }
+    if (triggers.length > 1) return failure("RECKONING_UNSUPPORTED", "Multiple Condition triggers require investigator-selected Reckoning order.");
+    conditionTriggers.set(player.id, triggers);
   }
   let next = structuredClone(state);
   const events: GameEvent[] = [];
+  const sources = [...(next.ongoingMythosCardIds ?? [])];
+  if (firstSourceId && !sources.includes(firstSourceId)) return failure("MYTHOS_CONTENT_MISSING", "The selected Ongoing source is no longer retained.");
+  if (sources.length > 1 && !firstSourceId) {
+    next.pendingDecision = { id: context.createId(), kind: "choose_mythos_reckoning", playerId: state.leadInvestigatorId,
+      visibility: "public", prompt: "Choose the Ongoing Mythos card to resolve first.", optionIds: sources,
+      optionLabels: { [strangeSightingsId]: "Strange Sightings", [bankruptcyId]: "Driven to Bankruptcy", [patrollingId]: "Patrolling the Border" },
+      minSelections: 1, maxSelections: 1, continuation: "mythos_reckoning_order" };
+    return success(next, []);
+  }
+  const sourceOrder = firstSourceId ? [firstSourceId] : sources;
+  for (const cardId of sourceOrder) {
+    if (cardId === patrollingId) {
+      const resolved = continuePatrolling(next, content, context, "reckoning");
+      if (!resolved.ok) return resolved;
+      resolved.state.stateVersion = state.stateVersion + 1;
+      return { ...resolved, events: [...events, ...resolved.events] };
+    }
+    next.ongoingMythosCardIds = next.ongoingMythosCardIds!.filter(id => id !== cardId);
+    next.mythosDiscardIds = [...(next.mythosDiscardIds ?? []), cardId];
+    events.push({ type: "MYTHOS_CARD_DISCARDED", cardId });
+    if (cardId === bankruptcyId) {
+      if (!next.privateState.deckOrderById.assets) return failure("ASSET_CONTENT_MISSING", "The Asset deck is not initialized.");
+      if (!refillAssetReserve(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Bankruptcy refill requires valid Asset shuffle input.");
+      events.push({ type: "RESERVE_REFILLED", assetIds: [...next.reserveAssetIds] });
+    }
+  }
+  if (next.ongoingMythosCardIds?.length) {
+    const resolved = resolveMythosReckoning(next, content, context);
+    if (!resolved.ok) return resolved;
+    resolved.state.stateVersion = state.stateVersion + 1;
+    return { ...resolved, events: [...events, ...resolved.events] };
+  }
   for (const player of ordered) {
-    const cardId = player.conditionIds?.[0];
+    const cardId = conditionTriggers.get(player.id)?.[0];
     if (!cardId) continue;
     const resolved = resolveConditionReckoning(next, player.id, cardId, content, context);
     if (!resolved.ok) return resolved;
@@ -1021,7 +1219,7 @@ export function resolveBoardClueEffect(state: GameState, markerId: string, effec
   if (!marker) return failure("CLUE_UNAVAILABLE", "The encountered Clue is no longer on the board.");
   const physical = state.privateState.tokenPoolById[`board_clue:${markerId}`];
   if (!physical || physical.length !== 1 || !content.clues?.some(clue => clue.id === physical[0])) return failure("CLUE_CONTENT_MISSING", "The encountered physical Clue is unavailable.");
-  if (effect.kind === "relocate" && !content.map.locationTypes[effect.locationId]) return failure("CLUE_CONTENT_MISSING", "The destination is not on the board.");
+  if (effect.kind === "relocate" && (!Object.hasOwn(content.map.locationTypes, effect.locationId) || !content.map.locationTypes[effect.locationId])) return failure("CLUE_CONTENT_MISSING", "The destination is not on the board.");
   const next = structuredClone(state);
   if (effect.kind === "relocate") {
     next.boardClues!.find(clue => clue.id === markerId)!.locationId = effect.locationId;
@@ -1101,10 +1299,10 @@ function resolveCounterclockwiseOmenCard(state: GameState, content: GameContent)
   return success(next, events);
 }
 
-export function resolveCombatEncounter(state: GameState, playerId: string, monsterInstanceId: string, content: GameContent, context: EngineContext): CommandResult {
+export function resolveCombatEncounter(state: GameState, playerId: string, monsterInstanceId: string, content: GameContent, context: EngineContext, advanceEncounter = false): CommandResult {
   if (spellEffectIsUnsupported(state, playerId, "combat", content)) return failure("SPELL_EFFECT_UNSUPPORTED", "Spell combat effects are not implemented.");
   if (state.gameResult) return failure("GAME_ENDED", "The game has ended.");
-  if (state.phase !== "encounter" || state.activePlayerId !== playerId || state.pendingDecision || state.pendingDefeat || state.activeTest) {
+  if (state.phase !== "encounter" || state.activePlayerId !== playerId || state.pendingDecision || state.pendingDefeat || state.activeTest || state.privateState.boardCombat) {
     return failure("WRONG_PHASE", "Combat is unavailable during this resolution.");
   }
   const player = state.players.find(candidate => candidate.id === playerId);
@@ -1122,45 +1320,149 @@ export function resolveCombatEncounter(state: GameState, playerId: string, monst
   }
   // Possession combat bonuses and abilities must be typed before this transition can be
   // exposed as a general client command. Never silently ignore a carried Asset.
-  if (player.assetIds.length) return failure("MONSTER_EFFECT_UNSUPPORTED", "Combat effects on possessions are not executable yet.");
+  if (!boardCombatAssetsSupported(state, player, content, true)) return failure("MONSTER_EFFECT_UNSUPPORTED", "Combat effects on possessions are not executable yet.");
   const investigator = content.investigators[player.investigatorId];
   if (!investigator) return failure("INVESTIGATOR_CONTENT_MISSING", "Investigator skills are missing.");
   const toughness = monster.toughness.base + monster.toughness.perInvestigator * state.players.filter(candidate => !candidate.defeated && !candidate.eliminated).length;
-  const combat = resolveStandardCombat({
-    will: investigator.skills.will,
-    strength: investigator.skills.strength,
-    willImprovement: player.skillImprovements.will,
-    strengthImprovement: player.skillImprovements.strength,
+  const input = {
+    will: investigator.skills.will, strength: investigator.skills.strength,
+    willItemBonuses: combatItemBonuses(state, player, content, "will"),
+    strengthItemBonuses: combatItemBonuses(state, player, content, "strength"),
+    willImprovement: player.skillImprovements.will, strengthImprovement: player.skillImprovements.strength,
     successThreshold: conditionSuccessThreshold(player.conditionIds ?? []),
-    currentHealth: player.health ?? 0,
-    currentSanity: player.sanity ?? 0,
-    monsterDamage: instance.damage,
-    monsterToughness: toughness,
-    horrorCheck: monster.horrorCheck,
-    damageCheck: monster.damageCheck,
-  }, context.rollDie);
+    currentHealth: player.health ?? 0, currentSanity: player.sanity ?? 0,
+    monsterDamage: instance.damage, monsterToughness: toughness,
+    horrorCheck: monster.horrorCheck, damageCheck: monster.damageCheck,
+  };
+  const result = resolveStandardCombat({ ...input, damageCheck: null }, context.rollDie);
+  // Prevention reduces the full effect, before resources cap the actual loss.
+  result.sanityLost = input.horrorCheck ? Math.max(0, input.horrorCheck.damage - result.horrorTest!.successes) : 0;
   const next = structuredClone(state);
-  const target = next.monsters!.find(candidate => candidate.id === monsterInstanceId)!;
-  target.damage += combat.monsterHealthLost;
-  const events: GameEvent[] = [{
-    type: "COMBAT_RESOLVED", playerId, monsterInstanceId,
-    horrorDice: combat.horrorTest?.dice ?? [], strengthDice: combat.strengthTest?.dice ?? [],
-    sanityLost: combat.sanityLost, healthLost: combat.healthLost, monsterHealthLost: combat.monsterHealthLost,
-  }];
-  if (combat.monsterDefeated) {
-    next.monsters = next.monsters!.filter(candidate => candidate.id !== monsterInstanceId);
-    next.monsterLocationIds = [...new Set(next.monsters.map(candidate => candidate.locationId))];
-    if (monster.type === "normal" && !instance.setAside) {
-      next.privateState.tokenPoolById.monsters = [...(next.privateState.tokenPoolById.monsters ?? []), instance.monsterId];
-    }
-    events.push({ type: "MONSTER_DEFEATED", monsterInstanceId, monsterId: monster.id });
+  next.privateState.boardCombat = {
+    playerId, instance: structuredClone(instance), input, result, stage: "horror", sanityLost: 0, advanceEncounter,
+    binding: boardCombatBinding(state, playerId, content),
+    loss: { cardId: instance.id, playerId, healthLoss: 0, sanityLoss: result.sanityLost, clueLoss: 0, declinedAssetIds: [] },
+  };
+  return continueBoardCombat(next, content, context);
+}
+
+/** Only exact implemented discard-prevention Items may cross the existing Asset boundary. */
+function boardCombatAssetsSupported(state: GameState, player: EnginePlayer, content: GameContent, allowSilverKey = false): boolean {
+  // Board combat has no shared-test reroll checkpoint. The Key's applicable
+  // payment here is the explicit Statue reaction; encounter test guards remain.
+  const key = allowSilverKey && player.artifactIds?.includes(silverKeyId);
+  const withoutKey = key ? { ...player, artifactIds: player.artifactIds!.filter(id => id !== silverKeyId) } : player;
+  return (!key || !!silverKeyStateBinding(state, content)) && supportsEncounterArtifacts(state, withoutKey, content, []) && player.assetIds.every(id => {
+    const asset = content.assets.find(candidate => candidate.id === id);
+    const resource = id === "asset_whiskey" ? "sanity" : id === "asset_bandages" ? "health" : undefined;
+    return resource && physicalAssetIsUnique(state, id) && asset?.nonCombatEncounterSupport === `${resource}_prevention`
+      && asset.engineEffects.length === 1 && asset.engineEffects.every(effect =>
+        (effect.type === "discard_prevent_health_loss" || effect.type === "discard_prevent_sanity_loss")
+        && effect.type === `discard_prevent_${resource}_loss` && effect.amount === 2);
+  });
+}
+
+function boardCombatBinding(state: GameState, playerId: string, content: GameContent): string {
+  const player = state.players.find(player => player.id === playerId);
+  return JSON.stringify({ phase: state.phase, activePlayerId: state.activePlayerId, turn: state.turnNumber,
+    player: player && { id: player.id, investigatorId: player.investigatorId, locationId: player.locationId,
+      health: player.health, sanity: player.sanity, defeated: player.defeated, eliminated: player.eliminated,
+      improvements: player.skillImprovements, conditions: player.conditionIds },
+    investigator: player?.investigatorId && content.investigators[player.investigatorId],
+    living: state.players.filter(player => !player.defeated && !player.eliminated).map(player => player.id),
+    monsters: content.monsters,
+    sword: player && combatWeaponSource(state, player, content),
+  });
+}
+
+function validBoardCombat(state: GameState, content: GameContent): boolean {
+  const pending = state.privateState.boardCombat;
+  if (!pending || state.phase !== "encounter" || state.activePlayerId !== pending.playerId || state.pendingDefeat || state.activeTest
+    || state.gameResult || pending.binding !== boardCombatBinding(state, pending.playerId, content)) return false;
+  const instances = state.monsters?.filter(monster => monster.id === pending.instance.id) ?? [];
+  const player = state.players.find(player => player.id === pending.playerId);
+  return instances.length === 1 && JSON.stringify(instances[0]) === JSON.stringify(pending.instance)
+    && !!player && JSON.stringify(pending.input.willItemBonuses ?? []) === JSON.stringify(combatItemBonuses(state, player, content, "will"))
+    && JSON.stringify(pending.input.strengthItemBonuses ?? []) === JSON.stringify(combatItemBonuses(state, player, content, "strength"))
+    && boardCombatAssetsSupported(state, player, content, true)
+    && !spellEffectIsUnsupported(state, pending.playerId, "combat", content)
+    && pending.loss.playerId === pending.playerId && pending.loss.cardId === pending.instance.id
+    && pending.loss.clueLoss === 0 && Number.isInteger(pending.loss.healthLoss) && Number.isInteger(pending.loss.sanityLoss)
+    && pending.loss.healthLoss >= 0 && pending.loss.sanityLoss >= 0
+    && (pending.stage === "horror" ? pending.loss.healthLoss === 0 && pending.loss.sanityLoss <= pending.result.sanityLost
+      : pending.stage === "strength" && pending.loss.sanityLoss === 0 && pending.loss.healthLoss <= pending.result.healthLost);
+}
+
+function completeBoardCombat(state: GameState, events: GameEvent[], pending: BoardCombatCheckpoint): CommandResult {
+  state.privateState.boardCombat = undefined;
+  if (!pending.advanceEncounter) return success(state, events);
+  state.encounteredMonsterInstanceIds = [...(state.encounteredMonsterInstanceIds ?? []), pending.instance.id];
+  if (state.pendingDefeat || state.gameResult) return success(state, events);
+  const player = state.players.find(player => player.id === pending.playerId);
+  const remaining = state.monsters?.filter(monster => monster.locationId === player?.locationId) ?? [];
+  if (remaining.length && remaining.every(monster => state.encounteredMonsterInstanceIds?.includes(monster.id))) {
+    const advanced = advanceEncounterInvestigator(state, pending.playerId);
+    if (!advanced.ok) return advanced;
+    advanced.state.stateVersion = state.stateVersion;
+    return success(advanced.state, [...events, ...advanced.events]);
   }
-  if (combat.healthLost || combat.sanityLost) {
-    const damaged = damageInvestigator(next, playerId, combat.healthLost, combat.sanityLost, content);
+  return success(state, events);
+}
+
+function continueBoardCombat(state: GameState, content: GameContent, context: EngineContext): CommandResult {
+  if (!validBoardCombat(state, content)) return failure("INVALID_COMBAT", "The pending combat no longer matches its original state.");
+  const next = structuredClone(state);
+  const pending = next.privateState.boardCombat!;
+  const sources = mythosPreventionSources(next, pending.loss, content);
+  if (sources.some(source => !preventionSourceIsValid(next, source, content))) return failure("INVALID_COMBAT", "A prevention Asset is not unique.");
+  if (sources[0]) {
+    next.pendingDecision = { ...offerMythosPrevention(next, pending.loss, sources[0], content, context, "Combat", "combat_damage_prevention"), continuation: "combat_damage_prevention" };
+    return success(next, []);
+  }
+  const events: GameEvent[] = [];
+  if (pending.stage === "horror") {
+    const loss = pending.loss.sanityLoss;
+    // Clear before defeat handling; a defeat can never resume or roll Strength.
+    next.privateState.boardCombat = undefined;
+    const damaged = loss ? damageInvestigator(next, pending.playerId, 0, loss, content) : { ok: true as const, state: next, events: [] as GameEvent[] };
     if (!damaged.ok) return damaged;
-    return success(damaged.state, [...events, ...damaged.events]);
+    pending.sanityLost = Math.min(pending.input.currentSanity, loss);
+    if (damaged.state.pendingDefeat || damaged.state.gameResult) {
+      events.push({ type: "COMBAT_RESOLVED", playerId: pending.playerId, monsterInstanceId: pending.instance.id,
+        horrorDice: pending.result.horrorTest?.dice ?? [], strengthDice: [], sanityLost: pending.sanityLost, healthLost: 0, monsterHealthLost: 0 });
+      return completeBoardCombat(damaged.state, [...events, ...damaged.events], pending);
+    }
+    const horrorTest = pending.result.horrorTest;
+    pending.input.currentSanity = damaged.state.players.find(player => player.id === pending.playerId)!.sanity!;
+    pending.result = resolveStandardCombat({ ...pending.input, horrorCheck: null }, context.rollDie);
+    pending.result.healthLost = pending.input.damageCheck ? Math.max(0, pending.input.damageCheck.damage - pending.result.strengthTest!.successes) : 0;
+    pending.result.horrorTest = horrorTest;
+    pending.stage = "strength";
+    pending.loss = { cardId: pending.instance.id, playerId: pending.playerId, healthLoss: pending.result.healthLost, sanityLoss: 0, clueLoss: 0, declinedAssetIds: [] };
+    damaged.state.privateState.boardCombat = pending;
+    pending.binding = boardCombatBinding(damaged.state, pending.playerId, content);
+    const continued = continueBoardCombat(damaged.state, content, context);
+    return continued.ok ? { ...continued, events: [...damaged.events, ...continued.events] } : continued;
   }
-  return success(next, events);
+  const result = pending.result;
+  const target = next.monsters!.find(monster => monster.id === pending.instance.id)!;
+  target.damage += result.monsterHealthLost;
+  events.push({ type: "COMBAT_RESOLVED", playerId: pending.playerId, monsterInstanceId: pending.instance.id,
+    horrorDice: result.horrorTest?.dice ?? [], strengthDice: result.strengthTest?.dice ?? [],
+    sanityLost: pending.sanityLost, healthLost: Math.min(pending.input.currentHealth, pending.loss.healthLoss), monsterHealthLost: result.monsterHealthLost });
+  if (result.monsterDefeated) {
+    next.monsters = next.monsters!.filter(monster => monster.id !== target.id);
+    next.monsterLocationIds = [...new Set(next.monsters.map(monster => monster.locationId))];
+    const definition = content.monsters!.find(monster => monster.id === target.monsterId)!;
+    const returnError = returnDefeatedMonster(next, target, definition.type, context);
+    if (returnError) return failure("MONSTER_RANDOM_INPUT_INVALID", returnError);
+    events.push({ type: "MONSTER_DEFEATED", monsterInstanceId: target.id, monsterId: target.monsterId });
+  }
+  next.privateState.boardCombat = undefined;
+  const damaged = pending.loss.healthLoss ? damageInvestigator(next, pending.playerId, pending.loss.healthLoss, 0, content) : { ok: true as const, state: next, events: [] as GameEvent[] };
+  if (!damaged.ok) return damaged;
+  if (result.monsterDefeated) recoverSwordSanity(damaged.state, pending.playerId, content, damaged.events);
+  return completeBoardCombat(damaged.state, [...events, ...damaged.events], pending);
 }
 
 /** Called only after all Mythos card effects finish; no client phase-skip command. */
@@ -1168,7 +1470,7 @@ export function openReplacementWindow(state: GameState, content?: GameContent): 
   if (state.phase !== "mythos" || state.pendingDefeat || state.pendingDecision || state.currentMythosCardId || state.gameResult) return failure("WRONG_PHASE", "Mythos effects must finish first.");
   const next = structuredClone(state);
   next.replacementWindow = true;
-  const used = new Set([...next.players.map(p => p.investigatorId), ...(next.defeatedInvestigators ?? []).map(p => p.investigatorId)]);
+  const used = new Set([...next.players.map(p => p.investigatorId), ...(next.defeatedInvestigators ?? []).map(p => p.investigatorId), ...(next.boxedInvestigatorIds ?? [])]);
   const available = content ? Object.keys(content.investigators).filter(id => !used.has(id as InvestigatorId)) : [];
   if (content && !available.length) for (const player of next.players) if (player.defeated) player.eliminated = true;
   if (next.players.every(player => player.eliminated)) {
@@ -1180,6 +1482,8 @@ export function openReplacementWindow(state: GameState, content?: GameContent): 
 
 /** Draws the top private card and resolves its first printed icon atomically. */
 export function drawMythosCard(state: GameState, content: GameContent, context?: EngineContext): CommandResult {
+  const invalidZones = validateMythosZones(state, content);
+  if (invalidZones) return invalidZones;
   if (state.players.some(player => spellEffectIsUnsupported(state, player.id, "health_loss", content) || spellEffectIsUnsupported(state, player.id, "sanity_loss", content))) return failure("SPELL_EFFECT_UNSUPPORTED", "Spell Mythos reactions are not implemented.");
   if (state.gameResult) return failure("GAME_ENDED", "The game has ended.");
   if (state.phase !== "mythos" || state.pendingDecision || state.activeTest || state.pendingDefeat || state.replacementWindow) {
@@ -1217,6 +1521,8 @@ export function drawMythosCard(state: GameState, content: GameContent, context?:
 
 /** Resolve exactly one verified printed icon; card text is never skipped. */
 export function advanceMythosIcon(state: GameState, content: GameContent, context: EngineContext): CommandResult {
+  const invalidZones = validateMythosZones(state, content);
+  if (invalidZones) return invalidZones;
   if (state.players.some(player => spellEffectIsUnsupported(state, player.id, "health_loss", content) || spellEffectIsUnsupported(state, player.id, "sanity_loss", content))) return failure("SPELL_EFFECT_UNSUPPORTED", "Spell Mythos reactions are not implemented.");
   if (state.phase !== "mythos") return failure("WRONG_PHASE", "Mythos icons resolve only during Mythos.");
   if (!state.currentMythosCardId) return drawMythosCard(state, content, context);
@@ -1225,6 +1531,41 @@ export function advanceMythosIcon(state: GameState, content: GameContent, contex
   const icon = card.icons[state.currentMythosIconIndex ?? 0];
   if (!icon) {
     if (!card.effect || !state.leadInvestigatorId || state.pendingDecision || state.pendingDefeat || state.activeTest) return failure("MYTHOS_EFFECT_UNSUPPORTED", "The revealed card's printed text is not executable yet.");
+    if (card.effect.type === "patrolling_the_border") return continuePatrolling(state, content, context, "entry");
+    if (card.effect.type === "prevent_rest_discard_on_reckoning" || card.effect.type === "reserve_bankruptcy") {
+      if ((!isStrangeSightings(card) && !isBankruptcy(card)) || state.currentMythosIconIndex !== card.icons.length) return failure("MYTHOS_CONTENT_MISSING", "Invalid Ongoing Mythos activation.");
+      const next = structuredClone(state);
+      const events: GameEvent[] = [];
+      if (isBankruptcy(card)) {
+        if (!next.privateState.deckOrderById.assets) return failure("ASSET_CONTENT_MISSING", "The Asset deck is not initialized.");
+        for (const assetId of next.reserveAssetIds) events.push({ type: "RESERVE_ASSET_DISCARDED", assetId });
+        next.assetDiscardIds.push(...next.reserveAssetIds);
+        next.reserveAssetIds = [];
+        if (!recycleEncounterAssets(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Bankruptcy discard requires valid Asset shuffle input.");
+      }
+      next.ongoingMythosCardIds = [...(next.ongoingMythosCardIds ?? []), card.id];
+      return finishMythosEvent(state, next, [...events, { type: "MYTHOS_CARD_ACTIVATED", cardId: card.id }], content);
+    }
+    if (card.effect.type === "group_pay_clues_or_return_solved_mystery") return continueAllForNothing(state, content, context);
+    if (card.effect.type === "each_city_weapon_investigator_arrests") return continueArrests(state, content, context);
+    if (card.effect.type === "each_investigator_treacherous_magic") return continueTreacherousMagic(state, content, context);
+    if (card.effect.type === "each_investigator_haunting_nightmares") return continueNightmares(state, content, context);
+    if (card.effect.type === "each_investigator_burden_of_greed") return continueBurdenGreed(state, content, context);
+    if (card.effect.type === "discard_defeated_possessions_then_lead_cursed") {
+      const resolved = resolveNoPeace(state, content, context);
+      if (!resolved.ok) return resolved;
+      return finishMythosEvent(state, resolved.state, resolved.events, content);
+    }
+    if (card.effect.type === "lead_test_influence_gain_clues") {
+      const invalid = validateBuyingInformation(state, content);
+      if (invalid) return invalid;
+      const next = structuredClone(state);
+      const player = next.players.find(player => player.id === next.leadInvestigatorId)!;
+      const events = beginSkillTest(next, player, { skill: "influence", modifier: 0, continuation: "mythos_buying_information",
+        sourceMythosCardId: buyingInformationId, otherBonuses: [nonCombatEncounterAuraBonus(next, player, content)] }, content, context);
+      if (!next.pendingDecision) return finishBuyingInformation(state, next, events, content, context);
+      return success(next, events);
+    }
     if (card.effect.type === "lead_choose_omen_without_doom") {
       if (state.omen === undefined || !Number.isInteger(state.omen) || state.omen < 0 || state.omen >= omenTrack.length) return failure("OMEN_CONTENT_MISSING", "The current Omen space is unavailable.");
       const next = structuredClone(state);
@@ -1276,6 +1617,25 @@ export function advanceMythosIcon(state: GameState, content: GameContent, contex
       };
       return success(next, []);
     }
+    if (card.effect.type === "spawn_two_monsters_on_active_expedition") {
+      return withExpeditionSetupRandomTransaction(context, () => {
+        if (state.currentMythosIconIndex !== card.icons!.length) return failure("MYTHOS_CONTENT_MISSING", "Ancient Guardians requires completed printed icons.");
+        const invalid = validateExpeditionState(state, content);
+        if (invalid || !state.activeExpeditionLocationId || !state.privateState.deckOrderById["encounter:expedition"]) {
+          return failure("EXPEDITION_CONTENT_MISSING", invalid ?? "The Active Expedition is not initialized.");
+        }
+        if (!Array.isArray(state.privateState.tokenPoolById.monsters)) return failure("MONSTER_CONTENT_MISSING", "The Monster cup is not initialized.");
+        let next = structuredClone(state);
+        const events: GameEvent[] = [];
+        for (let count = 0; count < 2 && next.privateState.tokenPoolById.monsters!.length; count++) {
+          const spawned = spawnMonsterFromCup(next, state.activeExpeditionLocationId, content, context);
+          if (!spawned.ok) return spawned;
+          next = spawned.state;
+          events.push(...spawned.events);
+        }
+        return finishMythosEvent(state, next, events, content);
+      });
+    }
     if (card.effect.type === "spawn_monster_on_each_cultist_space") {
       const resolved = resolveCallingTheElderThings(state, content, context);
       if (!resolved.ok) return resolved;
@@ -1302,7 +1662,7 @@ export function advanceMythosIcon(state: GameState, content: GameContent, contex
       };
       return success(next, []);
     }
-    if (card.effect.type === "torn_asunder") return resolveTornAsunder(state, content);
+    if (card.effect.type === "torn_asunder") return resolveTornAsunder(state, content, context);
     if (card.effect.type === "lead_discard_monster_lose_toughness_health") {
       const eligible = (state.monsters ?? []).filter(instance => content.monsters?.some(monster => monster.id === instance.monsterId && monster.type === "normal" && monster.toughness !== "ancient_one"));
       if ((state.monsters ?? []).some(instance => !content.monsters?.some(monster => monster.id === instance.monsterId))) {
@@ -1345,7 +1705,7 @@ export function advanceMythosIcon(state: GameState, content: GameContent, contex
       next.pendingDecision = unexpectedBetrayalDecision(next, affected[0]!, content, context);
       return success(next, []);
     }
-    if (card.effect.type === "each_investigator_from_bad_to_worse") return resolveFromBadToWorse(state, content);
+    if (card.effect.type === "each_investigator_from_bad_to_worse") return resolveFromBadToWorse(state, content, context);
     const resolved = card.effect.type === "lead_gain_condition"
       ? gainCondition(state, state.leadInvestigatorId, card.effect.kind, content, context)
       : resolveCounterclockwiseOmenCard(state, content);
@@ -1388,15 +1748,43 @@ function continueTideOfDespair(state: GameState, content: GameContent, context?:
     || card?.effect?.type !== "each_investigator_tide_of_despair" || state.currentMythosIconIndex !== card.icons?.length) {
     return failure("MYTHOS_CONTENT_MISSING", "The remaining choices are no longer attached to Tide of Despair.");
   }
-  const next = structuredClone(state);
+  let next = structuredClone(state);
+  const events: GameEvent[] = [];
+  const loss = next.privateState.tideOfDespairLoss;
+  if (loss) {
+    const player = next.players.find(candidate => candidate.id === loss.playerId);
+    if (loss.cardId !== pending.cardId || !player || player.defeated || player.eliminated || loss.offered
+      || loss.clueLoss !== 0 || ![loss.healthLoss, loss.sanityLoss].every(value => Number.isInteger(value) && value >= 0 && value <= 2)
+      || pending.remainingPlayerIds.includes(loss.playerId)) {
+      return failure("MYTHOS_CONTENT_MISSING", "The pending loss no longer matches Tide of Despair.");
+    }
+    const sources = mythosPreventionSources(next, loss, content);
+    if (sources.some(source => !preventionSourceIsValid(next, source, content))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
+    if (sources[0]) {
+      if (!context) return failure("RANDOM_INPUT_REQUIRED", "Damage prevention requires a server decision identity.");
+      next.pendingDecision = offerMythosPrevention(next, loss, sources[0], content, context, "Tide of Despair");
+      next.stateVersion = state.stateVersion;
+      return success(next, events);
+    }
+    if (next.ancientOneId !== "azathoth" && (player.health! <= loss.healthLoss || player.sanity! <= loss.sanityLoss) && (next.doom ?? 0) <= 1) {
+      return failure("AWAKENING_UNSUPPORTED", "Ancient One awakening is not implemented yet.");
+    }
+    const damaged = damageInvestigator(next, player.id, loss.healthLoss, loss.sanityLoss, content);
+    if (!damaged.ok) return damaged;
+    next = damaged.state;
+    next.stateVersion = state.stateVersion;
+    events.push(...damaged.events);
+    next.privateState.tideOfDespairLoss = undefined;
+    if (next.pendingDefeat || next.gameResult) return success(next, events);
+  }
   const following = next.pendingTideOfDespair!.remainingPlayerIds.shift();
   if (following) {
     if (!context) return failure("RANDOM_INPUT_REQUIRED", "The next Tide of Despair choice requires a server-generated ID.");
     next.pendingDecision = tideOfDespairDecision(next, following, content, context);
-    return success(next, []);
+    return success(next, events);
   }
   next.pendingTideOfDespair = undefined;
-  return finishMythosEvent(state, next, [], content);
+  return finishMythosEvent(state, next, events, content);
 }
 
 function allyAssetsHeld(state: GameState, playerId: string, content: GameContent): string[] {
@@ -1420,15 +1808,48 @@ function continueUnexpectedBetrayal(state: GameState, content: GameContent, cont
     || card?.effect?.type !== "each_investigator_with_ally_betrayed" || state.currentMythosIconIndex !== card.icons?.length) {
     return failure("MYTHOS_CONTENT_MISSING", "The remaining choices are no longer attached to Unexpected Betrayal.");
   }
-  const next = structuredClone(state);
+  let next = structuredClone(state);
+  const events: GameEvent[] = [];
+  const loss = next.privateState.unexpectedBetrayalLoss;
+  if (loss) {
+    const player = next.players.find(candidate => candidate.id === loss.playerId);
+    if (loss.cardId !== pending.cardId || !player || player.defeated || player.eliminated || loss.offered
+      || loss.clueLoss !== 0 || loss.sanityLoss !== 0 || !Number.isInteger(loss.healthLoss) || loss.healthLoss < 0 || loss.healthLoss > 3
+      || pending.remainingPlayerIds.includes(loss.playerId)
+      || !allyAssetsHeld(next, player.id, content).includes(loss.allyAssetId) || !physicalAssetIsUnique(next, loss.allyAssetId)) {
+      return failure("MYTHOS_CONTENT_MISSING", "The pending loss or selected Ally no longer matches Unexpected Betrayal.");
+    }
+    const sources = mythosPreventionSources(next, loss, content);
+    if (sources.some(source => !preventionSourceIsValid(next, source, content))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
+    if (sources[0]) {
+      if (!context) return failure("RANDOM_INPUT_REQUIRED", "Damage prevention requires a server decision identity.");
+      next.pendingDecision = offerMythosPrevention(next, loss, sources[0], content, context, "Unexpected Betrayal");
+      next.stateVersion = state.stateVersion;
+      return success(next, events);
+    }
+    if (next.ancientOneId !== "azathoth" && player.health! <= loss.healthLoss && (next.doom ?? 0) <= 1) {
+      return failure("AWAKENING_UNSUPPORTED", "Ancient One awakening is not implemented yet.");
+    }
+    const damaged = damageInvestigator(next, player.id, loss.healthLoss, 0, content);
+    if (!damaged.ok) return damaged;
+    next = damaged.state;
+    next.stateVersion = state.stateVersion;
+    events.push(...damaged.events);
+    const damagedPlayer = next.players.find(candidate => candidate.id === loss.playerId)!;
+    damagedPlayer.assetIds.splice(damagedPlayer.assetIds.indexOf(loss.allyAssetId), 1);
+    next.assetDiscardIds.push(loss.allyAssetId);
+    events.push({ type: "ASSET_DISCARDED", playerId: loss.playerId, assetId: loss.allyAssetId, reason: "mythos" });
+    next.privateState.unexpectedBetrayalLoss = undefined;
+    if (next.pendingDefeat || next.gameResult) return success(next, events);
+  }
   const following = next.pendingUnexpectedBetrayal!.remainingPlayerIds.shift();
   if (following) {
     if (!context) return failure("RANDOM_INPUT_REQUIRED", "The next Unexpected Betrayal choice requires a server-generated ID.");
     next.pendingDecision = unexpectedBetrayalDecision(next, following, content, context);
-    return success(next, []);
+    return success(next, events);
   }
   next.pendingUnexpectedBetrayal = undefined;
-  return finishMythosEvent(state, next, [], content);
+  return finishMythosEvent(state, next, events, content);
 }
 
 function continueHeatWave(state: GameState, content: GameContent, context?: EngineContext): CommandResult {
@@ -1438,18 +1859,46 @@ function continueHeatWave(state: GameState, content: GameContent, context?: Engi
     || card?.effect?.type !== "each_investigator_choose_heat_wave" || state.currentMythosIconIndex !== card.icons?.length) {
     return failure("MYTHOS_CONTENT_MISSING", "The remaining choices are no longer attached to Heat Wave.");
   }
-  const next = structuredClone(state);
+  let next = structuredClone(state);
+  const events: GameEvent[] = [];
+  const loss = next.privateState.heatWaveLoss;
+  if (loss) {
+    const player = next.players.find(candidate => candidate.id === loss.playerId);
+    if (loss.cardId !== pending.cardId || !player || player.defeated || player.eliminated || loss.offered
+      || loss.clueLoss !== 0 || loss.sanityLoss !== 0 || !Number.isInteger(loss.healthLoss) || loss.healthLoss < 0 || loss.healthLoss > 3
+      || pending.remainingPlayerIds.includes(loss.playerId)) {
+      return failure("MYTHOS_CONTENT_MISSING", "The pending loss no longer matches Heat Wave.");
+    }
+    const sources = mythosPreventionSources(next, loss, content);
+    if (sources.some(source => !preventionSourceIsValid(next, source, content))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
+    if (sources[0]) {
+      if (!context) return failure("RANDOM_INPUT_REQUIRED", "Damage prevention requires a server decision identity.");
+      next.pendingDecision = offerMythosPrevention(next, loss, sources[0], content, context, "Heat Wave");
+      next.stateVersion = state.stateVersion;
+      return success(next, events);
+    }
+    if (next.ancientOneId !== "azathoth" && (player.health! <= loss.healthLoss || player.sanity! <= loss.sanityLoss) && (next.doom ?? 0) <= 1) {
+      return failure("AWAKENING_UNSUPPORTED", "Ancient One awakening is not implemented yet.");
+    }
+    const damaged = damageInvestigator(next, player.id, loss.healthLoss, loss.sanityLoss, content);
+    if (!damaged.ok) return damaged;
+    next = damaged.state;
+    next.stateVersion = state.stateVersion;
+    events.push(...damaged.events);
+    next.privateState.heatWaveLoss = undefined;
+    if (next.pendingDefeat || next.gameResult) return success(next, events);
+  }
   const following = next.pendingHeatWave!.remainingPlayerIds.shift();
   if (following) {
     if (!context) return failure("RANDOM_INPUT_REQUIRED", "The next Heat Wave choice requires a server-generated ID.");
     next.pendingDecision = heatWaveDecision(next, following, context);
-    return success(next, []);
+    return success(next, events);
   }
   next.pendingHeatWave = undefined;
-  return finishMythosEvent(state, next, [], content);
+  return finishMythosEvent(state, next, events, content);
 }
 
-function resolveTornAsunder(state: GameState, content: GameContent): CommandResult {
+function resolveTornAsunder(state: GameState, content: GameContent, context?: EngineContext): CommandResult {
   if (state.omen === undefined || !Number.isInteger(state.omen) || state.omen < 0 || state.omen >= omenTrack.length
     || state.doom === undefined || !state.ancientOneId) return failure("OMEN_CONTENT_MISSING", "Omen, Doom, or Ancient One setup is missing.");
   const activeGates = (state.activeGateIds ?? []).map(id => content.gates?.find(gate => gate.id === id));
@@ -1470,25 +1919,88 @@ function resolveTornAsunder(state: GameState, content: GameContent): CommandResu
   }
   const next = structuredClone(state);
   next.pendingMythosDamage = { cardId: state.currentMythosCardId!, remainingPlayerIds: ordered, healthLoss };
-  return continueMythosDamage(next, content);
+  return continueMythosDamage(next, content, context);
 }
 
-function continueMythosDamage(state: GameState, content: GameContent): CommandResult {
+function validBloodFlowsLoss(state: GameState): boolean {
+  const loss = state.privateState.bloodFlowsLoss;
+  const player = state.players.find(candidate => candidate.id === loss?.playerId);
+  return !!loss && !!player && !player.defeated && !player.eliminated && !!player.investigatorId
+    && loss.playerId === state.leadInvestigatorId && loss.cardId === state.currentMythosCardId
+    && Number.isInteger(loss.investigatorCount) && loss.investigatorCount > 0 && loss.investigatorCount <= state.players.length
+    && Number.isInteger(loss.originalHealthLoss) && loss.originalHealthLoss >= 0
+    && Number.isInteger(loss.healthLoss) && loss.healthLoss >= 0 && loss.healthLoss <= loss.originalHealthLoss
+    && loss.sanityLoss === 0 && loss.clueLoss === 0
+    && !state.monsters?.some(instance => instance.id === loss.monsterInstanceId);
+}
+
+function continueBloodFlows(state: GameState, content: GameContent, context?: EngineContext): CommandResult {
+  const card = content.mythosCards?.find(candidate => candidate.id === state.currentMythosCardId);
+  const loss = state.privateState.bloodFlowsLoss;
+  const monster = content.monsters?.find(candidate => candidate.id === loss?.monsterId);
+  if (state.phase !== "mythos" || state.pendingDefeat || state.pendingDecision || !validBloodFlowsLoss(state)
+    || !loss || loss.offered || card?.effect?.type !== "lead_discard_monster_lose_toughness_health" || state.currentMythosIconIndex !== card.icons?.length
+    || monster?.type !== "normal" || monster.toughness === "ancient_one"
+    || loss.originalHealthLoss !== monster.toughness.base + monster.toughness.perInvestigator * loss.investigatorCount) {
+    return failure("MYTHOS_CONTENT_MISSING", "The pending loss no longer matches Blood Flows.");
+  }
+  const next = structuredClone(state);
+  const pending = next.privateState.bloodFlowsLoss!;
+  const sources = mythosPreventionSources(next, pending, content);
+  if (sources.some(source => !preventionSourceIsValid(next, source, content))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
+  if (sources[0]) {
+    if (!context) return failure("RANDOM_INPUT_REQUIRED", "Damage prevention requires a server decision identity.");
+    next.pendingDecision = offerMythosPrevention(next, pending, sources[0], content, context, "Blood Flows");
+    return success(next, []);
+  }
+  const damaged = damageInvestigator(next, pending.playerId, pending.healthLoss, 0, content);
+  if (!damaged.ok) return damaged;
+  damaged.state.stateVersion = state.stateVersion;
+  damaged.state.privateState.bloodFlowsLoss = undefined;
+  if (damaged.state.pendingDefeat || damaged.state.gameResult) return success(damaged.state, damaged.events);
+  return finishMythosEvent(state, damaged.state, damaged.events, content);
+}
+
+function validTornAsunderLoss(state: GameState, loss: MythosLossCheckpoint): boolean {
+  const pending = state.pendingMythosDamage;
+  const player = state.players.find(candidate => candidate.id === loss.playerId);
+  return !!pending && loss.cardId === pending.cardId && !!player && !player.defeated && !player.eliminated
+    && Number.isInteger(pending.healthLoss) && pending.healthLoss > 0
+    && Number.isInteger(loss.healthLoss) && loss.healthLoss >= 0 && loss.healthLoss <= pending.healthLoss
+    && loss.sanityLoss === 0 && loss.clueLoss === 0 && !pending.remainingPlayerIds.includes(loss.playerId);
+}
+
+function continueMythosDamage(state: GameState, content: GameContent, context?: EngineContext): CommandResult {
   const pending = state.pendingMythosDamage;
   const card = content.mythosCards?.find(candidate => candidate.id === state.currentMythosCardId);
-  if (state.phase !== "mythos" || state.pendingDefeat || !pending || pending.cardId !== state.currentMythosCardId
+  if (state.phase !== "mythos" || state.pendingDefeat || state.pendingDecision || !pending || pending.cardId !== state.currentMythosCardId
     || card?.effect?.type !== "torn_asunder" || state.currentMythosIconIndex !== card.icons?.length) {
     return failure("MYTHOS_CONTENT_MISSING", "The remaining damage is no longer attached to Torn Asunder.");
   }
   let next = structuredClone(state);
   const events: GameEvent[] = [];
-  while (next.pendingMythosDamage?.remainingPlayerIds.length) {
-    const playerId = next.pendingMythosDamage.remainingPlayerIds.shift()!;
-    const damaged = damageInvestigator(next, playerId, pending.healthLoss, 0, content);
+  while (next.privateState.tornAsunderLoss || next.pendingMythosDamage?.remainingPlayerIds.length) {
+    if (!next.privateState.tornAsunderLoss) {
+      const playerId = next.pendingMythosDamage!.remainingPlayerIds.shift()!;
+      next.privateState.tornAsunderLoss = { cardId: pending.cardId, playerId, healthLoss: pending.healthLoss,
+        sanityLoss: 0, clueLoss: 0, declinedAssetIds: [] };
+    }
+    const loss = next.privateState.tornAsunderLoss;
+    if (!validTornAsunderLoss(next, loss) || loss.offered) return failure("MYTHOS_CONTENT_MISSING", "The pending loss no longer matches Torn Asunder.");
+    const sources = mythosPreventionSources(next, loss, content);
+    if (sources.some(source => !preventionSourceIsValid(next, source, content))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
+    if (sources[0]) {
+      if (!context) return failure("RANDOM_INPUT_REQUIRED", "Damage prevention requires a server decision identity.");
+      next.pendingDecision = offerMythosPrevention(next, loss, sources[0], content, context, "Torn Asunder");
+      next.stateVersion = state.stateVersion;
+      return success(next, events);
+    }
+    const damaged = damageInvestigator(next, loss.playerId, loss.healthLoss, 0, content);
     if (!damaged.ok) return damaged;
     next = damaged.state;
     next.stateVersion = state.stateVersion;
     events.push(...damaged.events);
+    next.privateState.tornAsunderLoss = undefined;
     if (next.pendingDefeat || next.gameResult) return success(next, events);
   }
   next.pendingMythosDamage = undefined;
@@ -1505,7 +2017,7 @@ function fromBadToWorseLosses(player: EnginePlayer, content: GameContent): { hea
   };
 }
 
-function resolveFromBadToWorse(state: GameState, content: GameContent): CommandResult {
+function resolveFromBadToWorse(state: GameState, content: GameContent, context: EngineContext): CommandResult {
   if (state.doom === undefined || !state.ancientOneId) return failure("OMEN_CONTENT_MISSING", "Doom or Ancient One setup is missing.");
   const ordered = mythosInvestigatorOrder(state);
   const affected = ordered.map(id => state.players.find(player => player.id === id)!);
@@ -1521,12 +2033,17 @@ function resolveFromBadToWorse(state: GameState, content: GameContent): CommandR
     player.health! <= losses[index]!.health || player.sanity! <= losses[index]!.sanity).length >= state.doom) {
     return failure("AWAKENING_UNSUPPORTED", "Ancient One awakening is not implemented yet.");
   }
+  for (const [index, player] of affected.entries()) {
+    const loss = losses[index]!;
+    const sources = mythosPreventionSources(state, { cardId: state.currentMythosCardId!, playerId: player.id, healthLoss: loss.health, sanityLoss: loss.sanity, clueLoss: loss.clues, declinedAssetIds: [] }, content);
+    if (sources.some(source => !preventionSourceIsValid(state, source, content))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
+  }
   const next = structuredClone(state);
   next.pendingFromBadToWorse = { cardId: state.currentMythosCardId!, remainingPlayerIds: ordered };
-  return continueFromBadToWorse(next, content);
+  return continueFromBadToWorse(next, content, context);
 }
 
-function continueFromBadToWorse(state: GameState, content: GameContent): CommandResult {
+function continueFromBadToWorse(state: GameState, content: GameContent, context?: EngineContext): CommandResult {
   const pending = state.pendingFromBadToWorse;
   const card = content.mythosCards?.find(candidate => candidate.id === state.currentMythosCardId);
   if (state.phase !== "mythos" || state.pendingDefeat || !pending || pending.cardId !== state.currentMythosCardId
@@ -1535,26 +2052,44 @@ function continueFromBadToWorse(state: GameState, content: GameContent): Command
   }
   let next = structuredClone(state);
   const events: GameEvent[] = [];
-  while (next.pendingFromBadToWorse?.remainingPlayerIds.length) {
-    const playerId = next.pendingFromBadToWorse.remainingPlayerIds.shift()!;
-    const player = next.players.find(candidate => candidate.id === playerId);
-    if (!player || player.defeated || player.eliminated) continue;
-    const losses = fromBadToWorseLosses(player, content);
-    if (!losses) return failure("CONDITION_CONTENT_MISSING", "A held Condition lacks a verified trait.");
-    if (next.ancientOneId !== "azathoth" && (player.health! <= losses.health || player.sanity! <= losses.sanity) && (next.doom ?? 0) <= 1) {
+  while (next.privateState.fromBadToWorseLoss || next.pendingFromBadToWorse?.remainingPlayerIds.length) {
+    let loss = next.privateState.fromBadToWorseLoss;
+    if (!loss) {
+      const playerId = next.pendingFromBadToWorse!.remainingPlayerIds.shift()!;
+      const player = next.players.find(candidate => candidate.id === playerId);
+      if (!player || player.defeated || player.eliminated) continue;
+      const losses = fromBadToWorseLosses(player, content);
+      if (!losses) return failure("CONDITION_CONTENT_MISSING", "A held Condition lacks a verified trait.");
+      loss = next.privateState.fromBadToWorseLoss = { cardId: pending.cardId, playerId, healthLoss: losses.health, sanityLoss: losses.sanity, clueLoss: losses.clues, declinedAssetIds: [] };
+    }
+    const player = next.players.find(candidate => candidate.id === loss.playerId);
+    if (loss.cardId !== pending.cardId || !player || player.defeated || player.eliminated || loss.offered
+      || ![loss.healthLoss, loss.sanityLoss, loss.clueLoss].every(value => Number.isInteger(value) && value >= 0)) {
+      return failure("MYTHOS_CONTENT_MISSING", "The pending loss no longer matches its Mythos investigator.");
+    }
+    const sources = mythosPreventionSources(next, loss, content);
+    if (sources.some(source => !preventionSourceIsValid(next, source, content))) return failure("MYTHOS_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
+    if (sources[0]) {
+      if (!context) return failure("RANDOM_INPUT_REQUIRED", "Damage prevention requires a server decision identity.");
+      next.pendingDecision = offerMythosPrevention(next, loss, sources[0], content, context);
+      next.stateVersion = state.stateVersion;
+      return success(next, events);
+    }
+    if (next.ancientOneId !== "azathoth" && (player.health! <= loss.healthLoss || player.sanity! <= loss.sanityLoss) && (next.doom ?? 0) <= 1) {
       return failure("AWAKENING_UNSUPPORTED", "Ancient One awakening is not implemented yet.");
     }
-    const damaged = damageInvestigator(next, playerId, losses.health, losses.sanity, content);
+    const damaged = damageInvestigator(next, player.id, loss.healthLoss, loss.sanityLoss, content);
     if (!damaged.ok) return damaged;
     next = damaged.state;
     next.stateVersion = state.stateVersion;
     events.push(...damaged.events);
-    const discarded = Math.min(player.clues, losses.clues);
+    const discarded = Math.min(player.clues, loss.clueLoss);
     if (discarded) {
-      if (!discardHeldClues(next, playerId, discarded)) return failure("CLUE_CONTENT_MISSING", "The physical Clues to discard are unavailable.");
-      next.players.find(candidate => candidate.id === playerId)!.clues -= discarded;
-      events.push({ type: "CLUES_DISCARDED", playerId, amount: discarded });
+      if (!discardHeldClues(next, player.id, discarded)) return failure("CLUE_CONTENT_MISSING", "The physical Clues to discard are unavailable.");
+      next.players.find(candidate => candidate.id === player.id)!.clues -= discarded;
+      events.push({ type: "CLUES_DISCARDED", playerId: player.id, amount: discarded });
     }
+    next.privateState.fromBadToWorseLoss = undefined;
     if (next.pendingDefeat || next.gameResult) return success(next, events);
   }
   next.pendingFromBadToWorse = undefined;
@@ -1652,13 +2187,18 @@ function gainAllyAssetFromDeck(state: GameState, playerId: string, content: Game
   if ([...deck, ...state.assetDiscardIds].some(id => !content.assets.some(asset => asset.id === id && asset.traits))) {
     return failure("ASSET_CONTENT_MISSING", "An Asset in the deck or discard pile lacks trait content.");
   }
-  const deckIndex = deck.findIndex(isAlly);
-  const discardIndex = state.assetDiscardIds.findIndex(isAlly);
   const next = structuredClone(state);
+  if (!recycleEncounterAssets(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Rally recycling requires valid Asset shuffle input.");
+  // Empty decks recycle immediately, before the bottom-first trait search.
+  const searchDeck = next.privateState.deckOrderById.assets!;
+  const bottomIndex = [...searchDeck].reverse().findIndex(isAlly);
+  const deckIndex = bottomIndex < 0 ? -1 : searchDeck.length - 1 - bottomIndex;
+  const discardIndex = next.assetDiscardIds.findIndex(isAlly);
   const assetId = deckIndex >= 0 ? next.privateState.deckOrderById.assets!.splice(deckIndex, 1)[0]
     : discardIndex >= 0 ? next.assetDiscardIds.splice(discardIndex, 1)[0] : undefined;
-  if (!assetId) return success(next, []);
   next.privateState.deckOrderById.assets = context.shuffle(next.privateState.deckOrderById.assets!);
+  if (!recycleEncounterAssets(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Rally recycling requires valid Asset shuffle input.");
+  if (!assetId) return success(next, []);
   next.players.find(player => player.id === playerId)!.assetIds.push(assetId);
   return success(next, [{ type: "ASSET_GAINED", playerId, assetId, source: "mythos" }]);
 }
@@ -1696,7 +2236,79 @@ function debtTradeDecision(state: GameState, playerId: string, content: GameCont
   };
 }
 
+function finishBuyingInformation(previous: GameState, next: GameState, events: GameEvent[], content: GameContent, context: EngineContext): CommandResult {
+  const test = next.activeTest!;
+  next.activeTest = undefined;
+  events.push({ type: "TEST_RESOLVED", testId: test.id, playerId: test.playerId, successes: test.successes, continuation: test.continuation });
+  if (test.successes > 0) {
+    const gained = gainCluesFromPool(next, test.playerId, test.successes, content, context);
+    if (!gained.ok) return gained;
+    next = gained.state; events.push(...gained.events);
+  }
+  return finishMythosEvent(previous, next, events, content);
+}
+
+function continueAllForNothing(state: GameState, content: GameContent, context?: EngineContext, decision?: PendingDecision, selections?: readonly string[]): CommandResult {
+  if (!context) return failure("RANDOM_INPUT_REQUIRED", "All For Nothing requires server randomness.");
+  const result = advanceAllForNothing(state, content, context, decision, selections);
+  if (!result.ok || result.state.privateState.allForNothing || result.state.gameResult) return result;
+  return finishMythosEvent(state, result.state, result.events, content);
+}
+
+function continuePatrolling(state: GameState, content: GameContent, context: EngineContext | undefined, mode: "entry" | "reckoning", decision?: PendingDecision, selections?: readonly string[], finishedTest = false): CommandResult {
+  if (!context) return failure("RANDOM_INPUT_REQUIRED", "Patrolling requires server randomness.");
+  const result = advancePatrolling(state, content, context, beginSkillTest, mode, decision, selections, finishedTest);
+  if (!result.ok) return result;
+  if (result.state.privateState.patrolling) { result.state.stateVersion = state.stateVersion + 1; return result; }
+  const next = result.state;
+  const events = [...result.events];
+  if (mode === "entry") {
+    next.ongoingMythosCardIds = [...(next.ongoingMythosCardIds ?? []), patrollingId];
+    return finishMythosEvent(state, next, [...events, { type: "MYTHOS_CARD_ACTIVATED", cardId: patrollingId }], content);
+  }
+  next.ongoingMythosCardIds = next.ongoingMythosCardIds!.filter(id => id !== patrollingId);
+  next.mythosDiscardIds = [...(next.mythosDiscardIds ?? []), patrollingId];
+  events.push({ type: "MYTHOS_CARD_DISCARDED", cardId: patrollingId });
+  const resolved = resolveMythosReckoning(next, content, context);
+  if (!resolved.ok) return resolved;
+  resolved.state.stateVersion = state.stateVersion + 1;
+  return { ...resolved, events: [...events, ...resolved.events] };
+}
+
+function continueArrests(state: GameState, content: GameContent, context?: EngineContext, decision?: PendingDecision, selections?: readonly string[], finishedTest = false): CommandResult {
+  if (!context) return failure("RANDOM_INPUT_REQUIRED", "Arrests requires server randomness.");
+  const result = advanceArrests(state, content, context, beginSkillTest, decision, selections, finishedTest);
+  if (!result.ok || result.state.privateState.arrests || result.state.gameResult) return result;
+  return finishMythosEvent(state, result.state, result.events, content);
+}
+
+function continueTreacherousMagic(state: GameState, content: GameContent, context?: EngineContext, decision?: PendingDecision, selections?: readonly string[]): CommandResult {
+  if (!context) return failure("RANDOM_INPUT_REQUIRED", "Treacherous Magic requires server randomness.");
+  const result = advanceTreacherousMagic(state, content, context, decision, selections);
+  if (!result.ok || result.state.privateState.treacherousMagic || result.state.gameResult) return result;
+  return finishMythosEvent(state, result.state, result.events, content);
+}
+
+
+function continueNightmares(state: GameState, content: GameContent, context?: EngineContext, decision?: PendingDecision, selections?: readonly string[]): CommandResult {
+  if (!context) return failure("RANDOM_INPUT_REQUIRED", "Haunting Nightmares requires server randomness.");
+  const result = advanceNightmares(state, content, context, decision, selections);
+  if (!result.ok || result.state.privateState.nightmares || result.state.gameResult) return result;
+  return finishMythosEvent(state, result.state, result.events, content);
+}
+
+function continueBurdenGreed(state: GameState, content: GameContent, context?: EngineContext, decision?: PendingDecision, selections?: readonly string[]): CommandResult {
+  if (!context) return failure("RANDOM_INPUT_REQUIRED", "Burden of Greed requires server-generated decisions and shuffle input.");
+  const resolved = advanceBurdenGreed(state, content, context, decision, selections);
+  if (!resolved.ok || resolved.state.privateState.burdenGreed || resolved.state.gameResult) return resolved;
+  return finishMythosEvent(state, resolved.state, resolved.events, content);
+}
+
 function finishMythosEvent(previous: GameState, resolved: GameState, events: GameEvent[], content: GameContent): CommandResult {
+  if (resolved.currentMythosCardId && !resolved.ongoingMythosCardIds?.includes(resolved.currentMythosCardId)) {
+    resolved.mythosDiscardIds = [...(resolved.mythosDiscardIds ?? []), resolved.currentMythosCardId];
+    events = [...events, { type: "MYTHOS_CARD_DISCARDED", cardId: resolved.currentMythosCardId }];
+  }
   resolved.currentMythosCardId = undefined;
   resolved.currentMythosIconIndex = undefined;
   resolved.stateVersion = previous.stateVersion;
@@ -1747,7 +2359,7 @@ const regionalEncounterDeckByCity: Readonly<Partial<Record<LocationId, LocationE
 export function legalLocationEncounterDecks(state: GameState, playerId: string, content: GameContent): LocationEncounterDeckId[] {
   if (state.phase !== "encounter" || state.activePlayerId !== playerId || state.pendingDecision || state.pendingDefeat || state.activeTest) return [];
   const player = state.players.find(candidate => candidate.id === playerId);
-  if (!player?.locationId || player.defeated || player.eliminated || state.monsters?.some(monster => monster.locationId === player.locationId)) return [];
+  if (!player?.locationId || player.defeated || player.eliminated || monstersBlockEncounterSelection(state, player, content)) return [];
   const spaceType = content.map.locationTypes[player.locationId];
   if (!spaceType) return [];
   const regional = regionalEncounterDeckByCity[player.locationId];
@@ -1774,7 +2386,7 @@ export function advanceEncounterInvestigator(state: GameState, playerId: string)
 }
 
 function applyLocationEncounterEffects(
-  state: GameState, playerId: string, effects: LocationEncounterEffect[], content: GameContent, context: EngineContext,
+  state: GameState, playerId: string, effects: LocationEncounterEffect[], content: GameContent, context: EngineContext, terminalKeyPayment = false,
 ): CommandResult {
   let next = structuredClone(state);
   next.activeTest = undefined;
@@ -1798,7 +2410,7 @@ function applyLocationEncounterEffects(
     }
     if (effect.kind === "close_encountered_gate") {
       const pending = next.pendingLocationEncounter;
-      if (pending?.deck !== "other_world" || pending.playerId !== playerId || !pending.gateId || pending.gateClosed || !otherWorldBindingIsValid(next, content)) return failure("ENCOUNTER_CONTENT_MISSING", "Gate closure requires the original bound Other World encounter.");
+      if (pending?.deck !== "other_world" || pending.playerId !== playerId || !pending.gateId || pending.gateClosed || !otherWorldBindingIsValid(next, content, terminalKeyPayment)) return failure("ENCOUNTER_CONTENT_MISSING", "Gate closure requires the original bound Other World encounter.");
       next.activeGateIds = next.activeGateIds!.filter(id => id !== pending.gateId);
       next.discardedGateIds = [...(next.discardedGateIds ?? []), pending.gateId];
       if (next.privateState.deckOrderById.gates?.length === 0) {
@@ -1806,9 +2418,18 @@ function applyLocationEncounterEffects(
         next.discardedGateIds = [];
       }
       pending.gateClosed = true;
+      if (validateOtherWorldState(next, content)) return failure("ENCOUNTER_CONTENT_MISSING", "Gate closure must conserve the original physical Gate supply.");
       events.push({ type: "GATE_CLOSED", playerId, gateId: pending.gateId });
+      if (hasUniqueGateBox(next, player, content)) {
+        const reward = gainCluesFromPool(next, playerId, 1, content, context);
+        if (!reward.ok) return reward;
+        const invalidReward = validateArtifactClues(reward.state, content, playerId);
+        if (invalidReward) return invalidReward;
+        next = reward.state; events.push(...reward.events);
+      }
       continue;
     }
+    if (effect.kind === "asset") return failure("ENCOUNTER_CONTENT_MISSING", "Item rewards require the terminal encounter queue.");
     if ("amount" in effect && effect.amount === 0) continue;
     if (effect.kind === "ambush_horror") {
       const loss = Math.max(0, effect.damage - (next.pendingLocationEncounter?.successes ?? 0));
@@ -1824,8 +2445,8 @@ function applyLocationEncounterEffects(
       if (next.doom! < 20) { next.doom = next.doom! + 1; events.push({ type: "DOOM_RETREATED", amount: 1, doom: next.doom }); }
       continue;
     }
-    if (effect.kind === "discard_item_assets") {
-      if (encounterItemAssetIds(player, content).length) return failure("ENCOUNTER_CONTENT_MISSING", "Choose the Item Asset to discard first.");
+    if (effect.kind === "discard_item_assets" || effect.kind === "discard_item_possession") {
+      if ((effect.kind === "discard_item_possession" ? encounterItemPossessionIds(player, content) : encounterItemAssetIds(player, content)).length) return failure("ENCOUNTER_CONTENT_MISSING", "Choose the Item Asset to discard first.");
       continue;
     }
     if (effect.kind === "discard_encountered_clue") {
@@ -1840,16 +2461,13 @@ function applyLocationEncounterEffects(
       next = moved.state; events.push(...moved.events); continue;
     }
     if (effect.kind === "spell") {
-      const gained = gainSpell(next, playerId, { type: "kind", kind: "mists_of_releh" }, content, context);
+      const gained = gainSpell(next, playerId, "id" in effect ? { type: "kind", kind: "mists_of_releh" } : { type: "random" }, content, context);
       if (!gained.ok) return gained;
       next = gained.state; events.push(...gained.events); continue;
     }
     if (effect.kind === "artifact") {
-      const gained = gainNamedArtifact(next, playerId, effect.id, content);
-      if (gained.ok === false) {
-        if (gained.error.code === "ARTIFACT_UNAVAILABLE") continue;
-        return gained;
-      }
+      const gained = gainNamedArtifact(next, playerId, effect.id, content, context);
+      if (!gained.ok) return gained;
       next = gained.state;
       events.push(...gained.events);
       continue;
@@ -1966,6 +2584,7 @@ function applyLocationEncounterEffects(
 
 function canPayEncounterCost(state: GameState, player: EnginePlayer, cost: LocationEncounterEffect[], content: GameContent): boolean {
   if (cost.length === 1 && cost[0]?.kind === "discard_item_assets" && cost[0].amount === 1) return encounterItemsAreConserved(state, player, content) && encounterItemAssetIds(player, content).length > 0;
+  if (cost.length === 1 && cost[0]?.kind === "discard_item_possession") return encounterItemsAreConserved(state, player, content) && encounterArtifactSupplyIsValid(state, content) && encounterItemPossessionIds(player, content).length > 0;
   const total = (kind: "clues" | "health" | "sanity") => cost.reduce((sum, effect) => sum + (effect.kind === kind ? -effect.amount : 0), 0);
   if (total("clues") > player.clues || total("health") >= (player.health ?? 0) || total("sanity") >= (player.sanity ?? 0)) return false;
   return cost.every(effect => {
@@ -2018,18 +2637,42 @@ function validateInjurySupply(state: GameState, content: GameContent): CommandRe
   return undefined;
 }
 
-function validateEncounterDynamicInstructions(state: GameState, nodes: readonly LocationEncounterInstruction[], content: GameContent): CommandResult | undefined {
+function validateEncounterDynamicInstructions(state: GameState, nodes: readonly LocationEncounterInstruction[], content: GameContent, checkItems = true): CommandResult | undefined {
+  if (checkItems && state.pendingLocationEncounter?.deck === "other_world"
+    && nodes.some((node, index) => hasNonterminalSpell(node, index < nodes.length - 1))) return failure("ENCOUNTER_UNSUPPORTED", "Other World Spell gains with a continuation are not supported.");
+  const invalidItems = checkItems ? validateItemRewards(state, nodes, content) : undefined;
+  if (invalidItems) return failure("ASSET_CONTENT_MISSING", invalidItems);
+  const actor = state.players.find(player => player.id === state.pendingLocationEncounter?.playerId);
+  if (actor && !supportsEncounterArtifacts(state, actor, content, nodes, true)) return failure("ARTIFACT_EFFECT_UNSUPPORTED", "Held Artifacts are unsupported or physically inconsistent for the remaining encounter.");
   for (const node of nodes) {
+    if (state.pendingLocationEncounter?.deck === "other_world" && actor
+      && (node.kind === "effects" && node.effects.some(effect => effect.kind === "clues")
+        || node.kind === "optional" && node.cost.some(effect => effect.kind === "clues"))) {
+      const invalid = validateArtifactClues(state, content, actor.id);
+      if (invalid) return invalid;
+    }
+    if (node.kind === "effects" && node.effects.some(effect => effect.kind === "close_encountered_gate") && actor && hasUniqueGateBox(state, actor, content)) {
+      const invalid = validateArtifactClues(state, content, actor.id);
+      if (invalid) return invalid;
+    }
+    if ((node.kind === "ambush" || node.kind === "ambush_result") && actor && !supportsEncounterAssets(state, actor, content, node)) return failure("MONSTER_EFFECT_UNSUPPORTED", "Ambush possession effects are unsupported.");
+    if (node.kind === "effects") {
+      for (const effect of node.effects) {
+        if (effect.kind !== "artifact") continue;
+        const ownerId = state.pendingLocationEncounter?.playerId ?? state.activePlayerId;
+        if (!ownerId) return failure("PLAYER_NOT_FOUND", "The encounter investigator is missing.");
+        const invalid = validateNamedArtifactGain(state, ownerId, effect.id, content);
+        if (invalid) return invalid;
+      }
+    }
     if (node.kind === "effects" && node.effects.some(effect => effect.kind === "spell")) {
-      if (!content.spells?.some(spell => spell.kind === "mists_of_releh")) return failure("SPELL_CONTENT_MISSING", "The named Spell catalog is unavailable.");
+      if (!content.spells || node.effects.some(effect => effect.kind === "spell" && "id" in effect) && !content.spells.some(spell => spell.kind === "mists_of_releh")) return failure("SPELL_CONTENT_MISSING", "The Spell catalog is unavailable.");
       const invalid = validateSpellInventory(state, content.spells);
       if (invalid) return failure("SPELL_INVENTORY_INVALID", invalid);
     }
     if ((node.kind === "ambush" || node.kind === "ambush_result") && node.monsterId === "monster_cultist") {
       const stats = namedAmbushStats(state, content, node.monsterId);
       if (!stats || node.kind === "ambush_result" && (node.damage !== stats.damageCheck.damage || node.toughness !== stats.toughness)) return failure("MONSTER_CONTENT_MISSING", "The Cultist profile is missing or unsupported.");
-      const player = state.players.find(candidate => candidate.id === state.pendingLocationEncounter?.playerId);
-      if (player && (player.artifactIds?.length || !supportsEncounterAssets(state, player, content, node))) return failure("MONSTER_EFFECT_UNSUPPORTED", "Cultist ambush possession effects are unsupported.");
     }
     if (node.kind === "effects" && node.effects.some(effect => effect.kind === "condition" && ["injury", "back_injury", "leg_injury"].includes(effect.condition))) {
       const invalid = validateInjurySupply(state, content);
@@ -2051,15 +2694,15 @@ function validateEncounterDynamicInstructions(state: GameState, nodes: readonly 
     }
     const children = node.kind === "test" ? [node.pass, node.fail] : node.kind === "sequence" ? node.steps : node.kind === "choice" ? node.options
       : node.kind === "optional" ? [node.reward, ...(node.decline ? [node.decline] : [])] : node.kind === "ambush" || node.kind === "ambush_result" ? [node.defeated, node.notDefeated] : [];
-    const invalid = validateEncounterDynamicInstructions(state, children, content);
+    const invalid = validateEncounterDynamicInstructions(state, children, content, false);
     if (invalid) return invalid;
   }
   return undefined;
 }
 
 /** Resume the printed instruction queue from server-only canonical state. */
-function continueLocationEncounter(state: GameState, content: GameContent, context: EngineContext, events: GameEvent[] = []): CommandResult {
-  if (state.pendingLocationEncounter?.deck === "other_world" && !otherWorldBindingIsValid(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The bound Gate or Other World deck changed.");
+function continueLocationEncounter(state: GameState, content: GameContent, context: EngineContext, events: GameEvent[] = [], terminalKeyDiscard = false): CommandResult {
+  if (state.pendingLocationEncounter?.deck === "other_world" && !terminalKeyDiscard && !otherWorldBindingIsValid(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The bound Gate or Other World deck changed.");
   const invalidDoom = validateEncounterDoomInstructions(state, state.pendingLocationEncounter?.queue ?? []);
   if (invalidDoom) return invalidDoom;
   const invalidDynamic = validateEncounterDynamicInstructions(state, state.pendingLocationEncounter?.queue ?? [], content);
@@ -2076,21 +2719,17 @@ function continueLocationEncounter(state: GameState, content: GameContent, conte
     const node = pending.queue[0]!;
     const player = next.players.find(candidate => candidate.id === pending.playerId);
     if (!player) return failure("PLAYER_NOT_FOUND", "The encounter investigator is missing.");
-    if (player.defeated || player.eliminated || next.gameResult) { pending.queue = []; break; }
+    if (player.defeated || player.eliminated || next.gameResult) { pending.queue = []; pending.ambushCombat = undefined; break; }
+    if (!validAmbushSource(next, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The combat source changed.");
     if (node.kind === "damage_reaction") {
       const source = encounterDamagePreventions(next, player, content).find(candidate =>
         (candidate.resource === "health" ? node.healthLoss : node.sanityLoss) > 0
-        && !node.declinedPlayerIds.includes(candidate.playerId) && !node.declinedAssetIds?.includes(candidate.assetId));
+        && !node.declinedPlayerIds.includes(candidate.playerId) && !node.declinedAssetIds?.includes(preventionId(candidate)));
       if (source) {
-        if (!physicalAssetIsUnique(next, source.assetId)) return failure("ENCOUNTER_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
-        const name = content.assets.find(asset => asset.id === source.assetId)?.name ?? source.assetId;
-        const loss = source.resource === "health" ? node.healthLoss : node.sanityLoss;
-        const resourceLabel = source.resource === "health" ? "Health" : "Sanity";
-        const options: [string, string][] = [[source.assetId, `Discard ${name}: prevent ${Math.min(source.amount, loss)} ${resourceLabel} loss`]];
-        if (loss > 1) options.push([`${source.assetId}:prevent-1`, `Discard ${name}: prevent 1 ${resourceLabel} loss`]);
-        options.push(["skip", "Decline prevention"]);
-        createEncounterChoice(next, context, `${player.investigatorId?.replaceAll("_", " ") ?? player.id} would lose ${node.healthLoss} Health and ${node.sanityLoss} Sanity. You may discard ${name} to prevent up to ${source.amount} ${resourceLabel} loss.`, options);
-        next.pendingDecision!.playerId = source.playerId;
+        if (!preventionSourceIsValid(next, source, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The prevention Asset identity is inconsistent.");
+        const loss: MythosLossCheckpoint = { cardId: pending.cardId, playerId: player.id, healthLoss: node.healthLoss, sanityLoss: node.sanityLoss, clueLoss: 0, declinedAssetIds: node.declinedAssetIds ?? [] };
+        next.pendingDecision = { ...offerMythosPrevention(next, loss, source, content, context, "Encounter", "location_encounter_choice"), continuation: "location_encounter_choice" };
+        node.offered = loss.offered;
         next.stateVersion = state.stateVersion;
         return success(next, events);
       }
@@ -2103,19 +2742,22 @@ function continueLocationEncounter(state: GameState, content: GameContent, conte
     if (node.kind === "ambush") {
       const monster = namedAmbushStats(next, content, node.monsterId);
       if (!monster) return failure("MONSTER_CONTENT_MISSING", "The named Monster's combat statistics are unavailable.");
-      if (player.assetIds.length || player.artifactIds?.length) return failure("MONSTER_EFFECT_UNSUPPORTED", "Ambush possession bonuses are not supported.");
+      if (!supportsEncounterAssets(next, player, content, node)) return failure("MONSTER_EFFECT_UNSUPPORTED", "Ambush possession bonuses are not supported.");
       const result: LocationEncounterInstruction = { kind: "ambush_result", monsterId: node.monsterId, damage: monster.damageCheck.damage, toughness: monster.toughness, defeated: node.defeated, notDefeated: node.notDefeated };
+      pending.ambushCombat = { schemaVersion: 1, monsterId: node.monsterId, profile: JSON.stringify(monster), source: combatWeaponSource(next, player, content), stage: monster.horrorCheck ? "will" : "before_strength" };
       const tests: LocationEncounterInstruction[] = [];
       if (monster.horrorCheck) {
         const horror: LocationEncounterInstruction = { kind: "effects", effects: [{ kind: "ambush_horror", damage: monster.horrorCheck.damage }] };
-        tests.push({ kind: "test", skill: "will", modifier: monster.horrorCheck.modifier, pass: horror, fail: horror });
+        tests.push({ kind: "test", combatStage: "will", skill: "will", modifier: monster.horrorCheck.modifier, pass: horror, fail: horror });
       }
       if (monster.beforeStrengthSanityLoss) tests.push({ kind: "effects", effects: [{ kind: "sanity", amount: -monster.beforeStrengthSanityLoss }] });
-      tests.push({ kind: "test", skill: "strength", modifier: monster.damageCheck.modifier, pass: result, fail: result });
+      tests.push({ kind: "test", combatStage: "strength", skill: "strength", modifier: monster.damageCheck.modifier, pass: result, fail: result });
       pending.queue.splice(0, 1, ...tests);
       continue;
     }
     if (node.kind === "ambush_result") {
+      const combat = pending.ambushCombat;
+      if (!combat || combat.stage !== "result" || combat.monsterId !== node.monsterId) return failure("ENCOUNTER_CONTENT_MISSING", "Invalid ambush result scope.");
       const loss = Math.max(0, node.damage - pending.successes);
       if (loss >= (player.health ?? 0) && (next.doom ?? 0) <= 1 && next.ancientOneId !== "azathoth") return failure("AWAKENING_UNSUPPORTED", "Ambush defeat requires unsupported awakening.");
       const defeated = pending.successes >= node.toughness;
@@ -2124,6 +2766,8 @@ function continueLocationEncounter(state: GameState, content: GameContent, conte
       const damaged = damageInvestigator(next, player.id, loss, 0, content);
       if (!damaged.ok) return damaged;
       next = damaged.state; events.push(...damaged.events);
+      if (defeated) recoverSwordSanity(next, player.id, content, events);
+      if (next.pendingLocationEncounter) next.pendingLocationEncounter.ambushCombat = undefined;
       continue;
     }
     if (node.kind === "sequence") { pending.queue.splice(0, 1, ...node.steps); continue; }
@@ -2133,6 +2777,18 @@ function continueLocationEncounter(state: GameState, content: GameContent, conte
       return success(next, events);
     }
     if (node.kind === "optional") {
+      const nominalClues = otherWorldClueCost(next, node.cost);
+      if (nominalClues && (player.artifactIds?.includes(silverKeyId) || pending.trishWorldCheckpointRequired && player.investigatorId === "norman_withers")) {
+        const payments = (["clues", "norman", "silver-key", "silver-key-norman"] as const).filter(mode => quoteCluePayment(next, player.id, nominalClues, mode, content));
+        if (payments.length) {
+          createEncounterChoice(next, context, "You may pay the printed Clue cost.", [
+            ...payments.map(mode => [mode === "clues" ? "accept" : `accept-${mode}`, mode === "clues" ? `Spend ${nominalClues} Clue(s)` : mode === "norman" ? `Spend 1 Sanity and ${nominalClues - 1} Clue(s)` : mode === "silver-key" ? `Use Silver Key; spend ${nominalClues - 1} Clue(s)` : `Use Silver Key; spend 1 Sanity and ${nominalClues - 2} Clue(s)`] as [string, string]),
+            ["skip", "Decline"],
+          ]);
+          next.stateVersion = state.stateVersion;
+          return success(next, events);
+        }
+      }
       if (!canPayEncounterCost(next, player, node.cost, content)) {
         if (node.decline) pending.queue.splice(0, 1, node.decline);
         else pending.queue.shift();
@@ -2141,13 +2797,14 @@ function continueLocationEncounter(state: GameState, content: GameContent, conte
       if (node.reward.kind === "effects") {
         for (const effect of node.reward.effects) {
           if (effect.kind !== "artifact") continue;
-          const probe = gainNamedArtifact(next, player.id, effect.id, content);
-          if (probe.ok === false && probe.error.code !== "ARTIFACT_UNAVAILABLE") return probe;
+          const invalid = validateNamedArtifactGain(next, player.id, effect.id, content);
+          if (invalid) return invalid;
         }
       }
-      if (node.cost.length === 1 && node.cost[0]?.kind === "discard_item_assets") {
-        createEncounterChoice(next, context, "Discard one of your Item Assets to pay, or decline.", [
-          ...encounterItemAssetIds(player, content).map(id => [id, `Discard ${content.assets.find(card => card.id === id)?.name ?? id}; then ${encounterInstructionLabel(node.reward)}`] as [string, string]),
+      if (node.cost.length === 1 && (node.cost[0]?.kind === "discard_item_assets" || node.cost[0]?.kind === "discard_item_possession")) {
+        const items = node.cost[0].kind === "discard_item_possession" ? encounterItemPossessionIds(player, content) : encounterItemAssetIds(player, content);
+        createEncounterChoice(next, context, "Discard one of your Items to pay, or decline.", [
+          ...items.map(id => [id, `Discard ${content.assets.find(card => card.id === id)?.name ?? id.replace(/^artifact_/, "").replaceAll("_", " ")}; then ${encounterInstructionLabel(node.reward)}`] as [string, string]),
           ["skip", node.decline ? `Decline: ${encounterInstructionLabel(node.decline)}` : "Decline"],
         ]);
         next.stateVersion = state.stateVersion;
@@ -2162,13 +2819,20 @@ function continueLocationEncounter(state: GameState, content: GameContent, conte
     if (node.kind === "test") {
       const investigator = player.investigatorId && content.investigators[player.investigatorId];
       if (!investigator) return failure("INVESTIGATOR_CONTENT_MISSING", "Investigator skills are unavailable.");
+      if (node.combatStage) {
+        const combat = pending.ambushCombat;
+        if (!combat || node.combatStage === "will" && combat.stage !== "will" || node.combatStage === "strength" && combat.stage !== "before_strength") return failure("ENCOUNTER_CONTENT_MISSING", "Invalid combat stage.");
+        combat.stage = node.combatStage;
+      }
       const dicePool = calculateDicePool({ skill: node.skill, baseSkill: investigator.skills[node.skill], improvement: player.skillImprovements[node.skill], modifier: node.modifier,
-        otherBonuses: [node.diceBonus === "held_clues" ? player.clues : 0, nonCombatEncounterAuraBonus(next, player, content), ...assetEffectsForPlayer(player, content).flatMap(effect => effect.type === "skill_bonus" && effect.skill === node.skill ? [effect.amount] : [])] }).dicePool;
+        itemBonuses: node.combatStage ? combatItemBonuses(next, player, content, node.combatStage) : [],
+        otherBonuses: [otherWorldGateBoxBonus(next, player, content), node.diceBonus === "held_clues" ? player.clues : 0, nonCombatEncounterAuraBonus(next, player, content), ...assetEffectsForPlayer(player, content).flatMap(effect => effect.type === "skill_bonus" && effect.skill === node.skill ? [effect.amount] : [])] }).dicePool;
+      if ((pending.deck !== "other_world" || !keyWorldTrishSupported(next, player.id)) && keyAcquireTrishUnsupported(next, player.id, dicePool, content) || pending.deck === "other_world" && !keyWorldTrishSupported(next, player.id) && !pending.trishWorldCheckpointRequired && otherWorldTrishUnsupported(next, player.id, dicePool)) return failure("ENCOUNTER_UNSUPPORTED", "Trish's applicable Clue reroll interaction is not executable yet.");
       const dice = Array.from({ length: dicePool }, () => context.rollDie());
       const successes = countTestSuccesses(dice, conditionSuccessThreshold(player.conditionIds ?? []));
       pending.dice = dice;
       pending.successes = successes;
-      if (player.clues > 0 || player.assetIds.some(id => canUseAssetTestReroll(next, player, node.skill, id, content)
+      if (player.clues > 0 || pending.trishWorldCheckpointRequired && player.investigatorId === "norman_withers" && normanHasSubstitutionAvailable(next, player.id) || !!quoteCluePayment(next, player.id, 1, "silver-key", content) || canUseKeyWorldReroll(next, player.id, content) || player.assetIds.some(id => canUseAssetTestReroll(next, player, node.skill, id, content)
         || canUseAssetDieIncrement(next, player, id, content))) {
         const test: ActiveTest = { id: context.createId(), playerId: player.id, skill: node.skill, modifier: node.modifier, dicePool, dice, successes,
           successThreshold: conditionSuccessThreshold(player.conditionIds ?? []), continuation: "location_encounter", sourceEncounterCardId: pending.cardId, sourceEncounterDeck: pending.deck };
@@ -2178,16 +2842,31 @@ function continueLocationEncounter(state: GameState, content: GameContent, conte
           return success(next, [...events, { type: "TEST_ROLLED", testId: test.id, playerId: player.id, skill: test.skill, modifier: test.modifier, dice, successes }]);
         }
       }
+      if (node.combatStage && pending.ambushCombat) pending.ambushCombat.stage = node.combatStage === "will" ? "horror" : "result";
       pending.queue.splice(0, 1, successes ? node.pass : node.fail);
       continue;
     }
     const firstEffect = node.effects[0];
     if (!firstEffect) { pending.queue.shift(); continue; }
-    if (firstEffect.kind === "discard_item_assets") {
+    if (firstEffect.kind === "asset") {
+      if (firstEffect.source === "reserve") {
+        const targets = reserveItemRewardIds(next, content);
+        if (!targets.length) { node.effects.shift(); continue; }
+        createEncounterChoice(next, context, "Choose 1 Item Asset from the reserve.", targets.map(id => [id, content.assets.find(card => card.id === id)?.name ?? id]));
+        next.stateVersion = state.stateVersion;
+        return success(next, events);
+      }
+      node.effects.shift();
+      const gained = gainEncounterItem(next, player.id, "deck", content, context, undefined, firstEffect.trait);
+      if (!gained.ok) return gained;
+      next = gained.state; events.push(...gained.events);
+      continue;
+    }
+    if (firstEffect.kind === "discard_item_assets" || firstEffect.kind === "discard_item_possession") {
       if (!encounterItemsAreConserved(next, player, content)) return failure("ENCOUNTER_CONTENT_MISSING", "Item Asset identities are inconsistent.");
-      const targets = encounterItemAssetIds(player, content);
+      const targets = firstEffect.kind === "discard_item_possession" ? encounterItemPossessionIds(player, content) : encounterItemAssetIds(player, content);
       if (!targets.length) { node.effects.shift(); continue; }
-      createEncounterChoice(next, context, `Choose an Item Asset to discard (${firstEffect.amount} remaining).`, targets.map(id => [id, `Discard ${id.slice("asset_".length).replaceAll("_", " ")}`]));
+      createEncounterChoice(next, context, firstEffect.kind === "discard_item_possession" ? "Choose 1 Item possession to discard." : `Choose an Item Asset to discard (${firstEffect.amount} remaining).`, targets.map(id => [id, `Discard ${id.replace(/^(asset|artifact)_/, "").replaceAll("_", " ")}`]));
       next.stateVersion = state.stateVersion;
       return success(next, events);
     }
@@ -2235,17 +2914,24 @@ function continueLocationEncounter(state: GameState, content: GameContent, conte
       next.stateVersion = state.stateVersion;
       return success(next, events);
     }
+    if (firstEffect.kind === "ambush_horror") {
+      if (pending.ambushCombat) pending.ambushCombat.stage = "before_strength";
+      // Final Will successes are fixed before this checkpoint; serialize the net
+      // ordinary loss so a restored reaction never rolls or subtracts them twice.
+      node.effects[0] = { kind: "sanity", amount: -Math.max(0, firstEffect.damage - pending.successes) };
+      continue;
+    }
     const effects = [node.effects.shift()!];
     if (firstEffect.kind === "health" || firstEffect.kind === "sanity") {
       while (node.effects[0]?.kind === "health" || node.effects[0]?.kind === "sanity") effects.push(node.effects.shift()!);
       const healthLoss = effects.reduce((sum, effect) => sum + (effect.kind === "health" ? -effect.amount : 0), 0);
       const sanityLoss = effects.reduce((sum, effect) => sum + (effect.kind === "sanity" ? -effect.amount : 0), 0);
-      if (encounterDamagePreventions(next, player, content).some(source => (source.resource === "health" ? healthLoss : sanityLoss) > 0)) {
+      if (!node.paidCost && encounterDamagePreventions(next, player, content).some(source => (source.resource === "health" ? healthLoss : sanityLoss) > 0)) {
         pending.queue.unshift({ kind: "damage_reaction", healthLoss, sanityLoss, declinedPlayerIds: [], declinedAssetIds: [] });
         continue;
       }
     }
-    const applied = applyLocationEncounterEffects(next, player.id, effects, content, context);
+    const applied = applyLocationEncounterEffects(next, player.id, effects, content, context, terminalKeyDiscard);
     if (!applied.ok) return applied;
     next = applied.state;
     events.push(...applied.events);
@@ -2317,13 +3003,141 @@ function validateEncounterDoomInstructions(state: GameState, instructions: reado
   return undefined;
 }
 
+// The card's complete printed tree is checked both on draw and continuation.
+const swordWorld01: unknown = { kind: "test", skill: "observation", modifier: -1,
+  pass: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, { kind: "test", skill: "lore", modifier: 0, pass: { kind: "choice", options: [{ kind: "effects", effects: [{ kind: "clues", amount: 1 }] }, { kind: "effects", effects: [{ kind: "spell", amount: 1 }] }] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -2 }] } }] },
+  fail: { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "sanity", amount: -3 }] } } };
+const statueWorld14: unknown = { kind: "optional", cost: [{ kind: "clues", amount: -1 }],
+  reward: { kind: "test", skill: "will", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -1 }] } },
+  decline: { kind: "test", skill: "strength", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "health", amount: -1 }, { kind: "sanity", amount: -1 }] } } };
+const statueWorld13: unknown = { kind: "test", skill: "will", modifier: 0,
+  pass: { kind: "test", skill: "lore", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "delay" }] } },
+  fail: { kind: "test", skill: "lore", modifier: -1, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -3 }] } } };
+const statueWorld10: unknown = { kind: "test", skill: "influence", modifier: 0,
+  pass: { kind: "test", skill: "lore", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -1 }] } },
+  fail: { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "sanity", amount: -2 }] } } };
+const statueWorld16: unknown = { kind: "test", skill: "will", modifier: 0,
+  pass: { kind: "test", skill: "lore", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -1 }] } },
+  fail: { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, decline: { kind: "effects", effects: [{ kind: "delay" }] } } };
+const statueWorld03: unknown = { kind: "test", skill: "lore", modifier: -1,
+  pass: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, { kind: "test", skill: "will", modifier: 0, pass: { kind: "effects", effects: [{ kind: "clues", amount: 1 }] }, fail: { kind: "effects", effects: [] } }] },
+  fail: { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "sanity", amount: -2 }, { kind: "condition", condition: "paranoia" }] } } };
+const statueWorld02: unknown = { kind: "test", skill: "will", modifier: -1,
+  pass: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, { kind: "test", skill: "observation", modifier: 0, pass: { kind: "effects", effects: [{ kind: "clues", amount: 2 }] }, fail: { kind: "effects", effects: [] } }] },
+  fail: { kind: "test", skill: "lore", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -6 }] } } };
+const statueWorld17: unknown = { kind: "test", skill: "will", modifier: 0,
+  pass: { kind: "test", skill: "lore", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -1 }] } },
+  fail: { kind: "test", skill: "lore", modifier: -1, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "health", amount: -2 }] } } };
+const statueWorld12: unknown = { kind: "test", skill: "observation", modifier: 0,
+  pass: { kind: "test", skill: "lore", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "condition", condition: "paranoia" }] } },
+  fail: { kind: "optional", cost: [{ kind: "delay" }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "sanity", amount: -2 }] } } };
+const statueWorld19: unknown = { kind: "test", skill: "influence", modifier: 0,
+  pass: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "clues", amount: 2 }] }, { kind: "test", skill: "lore", modifier: -1, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -1 }] } }] },
+  fail: { kind: "optional", cost: [{ kind: "delay" }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "condition", condition: "paranoia" }, { kind: "sanity", amount: -1 }] } } };
+const statueWorld11: unknown = { kind: "test", skill: "lore", modifier: 0,
+  pass: { kind: "test", skill: "will", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "delay" }] } },
+  fail: { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "condition", condition: "amnesia" }] } } };
+const statueWorld06: unknown = { kind: "test", skill: "lore", modifier: 0,
+  pass: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, { kind: "optional", cost: [{ kind: "delay" }], reward: { kind: "effects", effects: [{ kind: "spell", amount: 1 }] } }] },
+  fail: { kind: "test", skill: "will", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -3 }] } } };
+const statueWorld04: unknown = { kind: "test", skill: "lore", modifier: -1,
+  pass: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, { kind: "optional", cost: [{ kind: "delay" }], reward: { kind: "effects", effects: [{ kind: "clues", amount: 2 }] } }] },
+  fail: { kind: "test", skill: "influence", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "doom_advance", amount: 1 }] } } };
+const statueWorld08: unknown = { kind: "test", skill: "will", modifier: 0,
+  pass: { kind: "test", skill: "lore", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "health", amount: -2 }] } },
+  fail: { kind: "test", skill: "strength", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "condition", condition: "amnesia" }] } } };
+const statueWorld05: unknown = { kind: "test", skill: "influence", modifier: -1,
+  pass: { kind: "sequence", steps: [{ kind: "optional", cost: [{ kind: "delay" }], reward: { kind: "effects", effects: [{ kind: "clues", amount: 2 }] } }, { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }] },
+  fail: { kind: "test", skill: "strength", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "health", amount: -6 }] } } };
+const statueWorld09: unknown = { kind: "test", skill: "will", modifier: 0,
+  pass: { kind: "test", skill: "lore", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "health", amount: -2 }] } },
+  fail: { kind: "optional", cost: [{ kind: "clues", amount: -1 }], reward: { kind: "effects", effects: [] }, decline: { kind: "effects", effects: [{ kind: "condition", condition: "hallucinations" }] } } };
+const statueWorld15: unknown = { kind: "optional", cost: [{ kind: "clues", amount: -1 }],
+  reward: { kind: "test", skill: "lore", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "condition", condition: "hallucinations" }] } },
+  decline: { kind: "test", skill: "will", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "health", amount: -1 }] } } };
+const statueWorld07: unknown = { kind: "test", skill: "will", modifier: -1, diceBonus: "held_clues",
+  pass: { kind: "test", skill: "strength", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "health", amount: -2 }, { kind: "delay" }] } },
+  fail: { kind: "effects", effects: [{ kind: "delay" }, { kind: "condition", condition: "hallucinations" }] } };
+const statueWorld18: unknown = { kind: "test", skill: "influence", modifier: 0,
+  pass: { kind: "test", skill: "will", modifier: 0, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "sanity", amount: -1 }] } },
+  fail: { kind: "optional", cost: [{ kind: "discard", target: "item" }], reward: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, decline: { kind: "effects", effects: [{ kind: "health", amount: -1 }, { kind: "condition", condition: "injury" }] } } };
+const statueWorld21: unknown = { kind: "test", skill: "lore", modifier: 0,
+  pass: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "clues", amount: 2 }] }, { kind: "optional", cost: [{ kind: "health", amount: -1 }], reward: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, decline: { kind: "effects", effects: [{ kind: "delay" }] } }] },
+  fail: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "health", amount: -1 }] }, { kind: "test", skill: "observation", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "discard", target: "item" }] } }] } };
+const statueWorld23: unknown = { kind: "test", skill: "observation", modifier: 0,
+  pass: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "improve", skill: "will" }] }, { kind: "test", skill: "strength", modifier: -1, pass: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, fail: { kind: "effects", effects: [{ kind: "condition", condition: "back_injury" }] } }] },
+  fail: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "condition", condition: "leg_injury" }] }, { kind: "test", skill: "will", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "health", amount: -1 }, { kind: "sanity", amount: -1 }] } }] } };
+function exactEncounterTree(value: unknown, expected: unknown): boolean {
+  if (Array.isArray(expected)) return Array.isArray(value) && value.length === expected.length && expected.every((item, index) => exactEncounterTree(value[index], item));
+  if (!expected || typeof expected !== "object") return value === expected;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const actual = value as Record<string, unknown>, reference = expected as Record<string, unknown>;
+  const keys = Object.keys(reference);
+  return Object.keys(actual).length === keys.length && keys.every(key => Object.hasOwn(actual, key) && exactEncounterTree(actual[key], reference[key]));
+}
+function statueWorldIsValid(state: GameState, player: EnginePlayer, content: GameContent): boolean {
+  const cardId = state.pendingLocationEncounter?.cardId ?? state.privateState.deckOrderById["encounter:other_world"]?.[0];
+  const expected = cardId === "encounter_other_world_01" ? swordWorld01 : cardId === "encounter_other_world_06" ? statueWorld06 : cardId === "encounter_other_world_18" ? statueWorld18 : cardId === "encounter_other_world_21" ? statueWorld21 : cardId === "encounter_other_world_23" ? statueWorld23 : cardId === "encounter_other_world_07" ? statueWorld07 : cardId === "encounter_other_world_15" ? statueWorld15 : cardId === "encounter_other_world_09" ? statueWorld09 : cardId === "encounter_other_world_05" ? statueWorld05 : cardId === "encounter_other_world_08" ? statueWorld08 : cardId === "encounter_other_world_04" ? statueWorld04 : cardId === "encounter_other_world_14" ? statueWorld14 : cardId === "encounter_other_world_13" ? statueWorld13 : cardId === "encounter_other_world_10" ? statueWorld10 : cardId === "encounter_other_world_16" ? statueWorld16 : cardId === "encounter_other_world_03" ? statueWorld03 : cardId === "encounter_other_world_02" ? statueWorld02 : cardId === "encounter_other_world_17" ? statueWorld17 : cardId === "encounter_other_world_12" ? statueWorld12 : cardId === "encounter_other_world_19" ? statueWorld19 : cardId === "encounter_other_world_11" ? statueWorld11 : undefined;
+  const cards = content.otherWorldEncounters?.filter(card => card.id === cardId) ?? [];
+  return cards.length === 1 && !!expected
+    && (cardId !== "encounter_other_world_01" || (!otherWorldTrishPresent(state, player.id) || selfTrishWorldSupported(state, player.id, content) || peerTrishWorldSupported(state, player.id, content)) && !!player.artifactIds?.every(id => id === statueId || id === silverKeyId || id === swordId && hasUniqueSword(state, player, content)))
+    && exactEncounterTree(cards[0]?.sections.initial, expected)
+    && !!player.artifactIds?.includes(silverKeyId) && !!silverKeyStateBinding(state, content)
+    && uniqueStatue(state, player, content) && artifactCluesAreValid(state, content)
+    && !(player.investigatorId === "norman_withers" && validateInvestigatorAbilityUsage(state));
+}
+/** Sword has no effect in these verified, combat-free encounters. */
+function swordKeyWorldIsValid(state: GameState, holder: EnginePlayer, player: EnginePlayer, content: GameContent): boolean {
+  const cardId = state.pendingLocationEncounter?.cardId ?? state.privateState.deckOrderById["encounter:other_world"]?.[0];
+  const cards = content.otherWorldEncounters?.filter(card => card.id === cardId) ?? [];
+  if (cardId === "encounter_other_world_01" && player.artifactIds?.includes(silverKeyId)) return holder.id === player.id && !(player.investigatorId === "norman_withers" && validateInvestigatorAbilityUsage(state)) && (!otherWorldTrishPresent(state, player.id) || selfTrishWorldSupported(state, player.id, content) || peerTrishWorldSupported(state, player.id, content))
+    && !state.players.some(candidate => candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated && candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId && !(id === statueId && statueWorldIsValid(state, player, content))))
+    && artifactCluesAreValid(state, content) && hasUniqueSword(state, holder, content) && !!holder.artifactIds?.includes(silverKeyId) && !!silverKeyStateBinding(state, content)
+    && cards.length === 1 && exactEncounterTree(cards[0]?.sections.initial, swordWorld01);
+  if ((cardId === "encounter_other_world_01" || cardId === "encounter_other_world_21" || cardId === "encounter_other_world_18" || cardId === "encounter_other_world_23" || cardId === "encounter_other_world_02" || cardId === "encounter_other_world_04" || cardId === "encounter_other_world_06" || cardId === "encounter_other_world_19" || cardId === "encounter_other_world_13" || cardId === "encounter_other_world_05") && !player.artifactIds?.includes(silverKeyId)) return holder.id === player.id
+    && player.investigatorId !== "norman_withers" && !otherWorldTrishPresent(state, player.id)
+    && !state.players.some(candidate => candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated && candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId))
+    && artifactCluesAreValid(state, content) && hasUniqueSword(state, holder, content)
+    && cards.length === 1 && exactEncounterTree(cards[0]?.sections.initial, cardId === "encounter_other_world_01" ? swordWorld01 : cardId === "encounter_other_world_21" ? statueWorld21 : cardId === "encounter_other_world_18" ? statueWorld18 : cardId === "encounter_other_world_23" ? statueWorld23 : cardId === "encounter_other_world_02" ? statueWorld02 : cardId === "encounter_other_world_04" ? statueWorld04 : cardId === "encounter_other_world_19" ? statueWorld19 : cardId === "encounter_other_world_13" ? statueWorld13 : cardId === "encounter_other_world_05" ? statueWorld05 : statueWorld06);
+  const expected = cardId === "encounter_other_world_19" ? statueWorld19 : cardId === "encounter_other_world_06" ? statueWorld06 : cardId === "encounter_other_world_12" ? statueWorld12 : cardId === "encounter_other_world_05" ? statueWorld05 : cardId === "encounter_other_world_18" ? statueWorld18 : cardId === "encounter_other_world_23" ? statueWorld23 : cardId === "encounter_other_world_21" ? statueWorld21 : cardId === "encounter_other_world_15" ? statueWorld15 : cardId === "encounter_other_world_17" ? statueWorld17 : cardId === "encounter_other_world_09" ? statueWorld09 : cardId === "encounter_other_world_07" ? statueWorld07 : cardId === "encounter_other_world_08" ? statueWorld08 : cardId === "encounter_other_world_04" ? statueWorld04 : cardId === "encounter_other_world_10" ? statueWorld10 : cardId === "encounter_other_world_02" ? statueWorld02 : cardId === "encounter_other_world_03" ? statueWorld03 : cardId === "encounter_other_world_14" ? statueWorld14 : cardId === "encounter_other_world_11" ? statueWorld11 : cardId === "encounter_other_world_16" ? statueWorld16 : cardId === "encounter_other_world_13" ? statueWorld13 : undefined;
+  if (cardId === "encounter_other_world_19" && (otherWorldTrishPresent(state, player.id) && !(selfTrishWorldSupported(state, player.id, content) || peerTrishWorldSupported(state, player.id, content)) || !artifactCluesAreValid(state, content) || state.players.some(candidate => candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated && candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId && !(id === statueId && statueWorldIsValid(state, player, content)))))) return false;
+  if (cardId === "encounter_other_world_06" && (otherWorldTrishPresent(state, player.id) && !(selfTrishWorldSupported(state, player.id, content) || peerTrishWorldSupported(state, player.id, content)) || !artifactCluesAreValid(state, content) || state.players.some(candidate => candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated && candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId && !(id === statueId && statueWorldIsValid(state, player, content)))))) return false;
+  if ((cardId === "encounter_other_world_05" || cardId === "encounter_other_world_12") && (otherWorldTrishPresent(state, player.id) && !(cardId === "encounter_other_world_12" && (selfTrishWorldSupported(state, player.id, content) || peerTrishWorldSupported(state, player.id, content)) || cardId === "encounter_other_world_05" && (selfTrishWorldSupported(state, player.id, content) || peerTrishWorldSupported(state, player.id, content))) || !artifactCluesAreValid(state, content) || state.players.some(candidate => candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated && candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId && !(id === statueId && statueWorldIsValid(state, player, content)))))) return false;
+  if (cardId === "encounter_other_world_18" && (otherWorldTrishPresent(state, player.id) && !(selfTrishWorldSupported(state, player.id, content) || peerTrishWorldSupported(state, player.id, content)) || state.players.some(candidate => candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated && candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId && !(id === statueId && statueWorldIsValid(state, player, content)))))) return false;
+  if (cardId === "encounter_other_world_23" && (otherWorldTrishPresent(state, player.id) && !(selfTrishWorldSupported(state, player.id, content) || peerTrishWorldSupported(state, player.id, content)) || state.players.some(candidate => candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated && candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId && !(id === statueId && statueWorldIsValid(state, player, content)))))) return false;
+  if (cardId === "encounter_other_world_21" && (otherWorldTrishPresent(state, player.id) && !(selfTrishWorldSupported(state, player.id, content) || peerTrishWorldSupported(state, player.id, content)) || state.players.some(candidate => candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated && candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId && !(id === statueId && statueWorldIsValid(state, player, content)))))) return false;
+  if (cardId === "encounter_other_world_15" && (otherWorldTrishPresent(state, player.id) && !(selfTrishWorldSupported(state, player.id, content) || peerTrishWorldSupported(state, player.id, content)) || state.players.some(candidate => candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated && candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId && !(id === statueId && statueWorldIsValid(state, player, content)))))) return false;
+  if (cardId === "encounter_other_world_17" && (otherWorldTrishPresent(state, player.id) && !(selfTrishWorldSupported(state, player.id, content) || peerTrishWorldSupported(state, player.id, content)) || state.players.some(candidate => candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated && candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId && !(id === statueId && statueWorldIsValid(state, player, content)))))) return false;
+  if (cardId === "encounter_other_world_09" && (otherWorldTrishPresent(state, player.id) && !(peerTrishWorldSupported(state, player.id, content) || selfTrishWorldSupported(state, player.id, content)) || state.players.some(candidate => candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated && candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId && !(id === statueId && statueWorldIsValid(state, player, content)))))) return false;
+  if (cardId === "encounter_other_world_07" && (otherWorldTrishPresent(state, player.id) && !(peerTrishWorldSupported(state, player.id, content) || selfTrishWorldSupported(state, player.id, content)) || state.players.some(candidate =>
+    candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated &&
+    candidate.artifactIds?.some(id => !(id === gateBoxId && (!player.artifactIds?.includes(statueId) || statueWorldIsValid(state, player, content)) && (!otherWorldTrishPresent(state, player.id) || selfTrishWorldSupported(state, player.id, content) || (player.investigatorId === "norman_withers" && (!player.artifactIds?.includes(statueId) || statueWorldIsValid(state, player, content)) || player.investigatorId !== "norman_withers" && (!player.artifactIds?.includes(statueId) || statueWorldIsValid(state, player, content))) && peerTrishWorldSupported(state, player.id, content)) && hasUniqueGateBox(state, candidate, content)) && (candidate.id !== player.id || id !== swordId && id !== silverKeyId && !(id === statueId && statueWorldIsValid(state, player, content))))))) return false;
+  if (cardId === "encounter_other_world_08" && state.players.some(candidate =>
+    candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated &&
+    (candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId && !(id === statueId && statueWorldIsValid(state, player, content)))))) return false;
+  if (cardId === "encounter_other_world_04" && (state.players.some(candidate =>
+    candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated &&
+    (candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId && !(id === statueId && statueWorldIsValid(state, player, content))))))) return false;
+  if (cardId === "encounter_other_world_16" && (state.players.some(candidate =>
+    candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated && candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId && !(id === statueId && statueWorldIsValid(state, player, content)))))) return false;
+  if (cardId === "encounter_other_world_13" && (otherWorldTrishPresent(state, player.id) && (!(peerTrishWorldSupported(state, player.id, content) || selfTrishWorldSupported(state, player.id, content))) || state.players.some(candidate => candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated && candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId && !(id === statueId && (!otherWorldTrishPresent(state, player.id) || selfTrishWorldSupported(state, player.id, content) || peerTrishWorldSupported(state, player.id, content)) && statueWorldIsValid(state, player, content)))))) return false;
+  if ((cardId === "encounter_other_world_14" || cardId === "encounter_other_world_10" || cardId === "encounter_other_world_11") && (state.players.some(candidate =>
+    candidate.locationId === player.locationId && !candidate.defeated && !candidate.eliminated &&
+    (candidate.artifactIds?.some(id => candidate.id !== player.id || id !== swordId && id !== silverKeyId && !(id === statueId && statueWorldIsValid(state, player, content))))))) return false;
+  return holder.id === player.id && hasUniqueSword(state, holder, content)
+    && !!holder.artifactIds?.includes(silverKeyId) && !!silverKeyStateBinding(state, content)
+    && !!expected && cards.length === 1 && exactEncounterTree(cards[0]?.sections.initial, expected);
+}
 /** Only scan-verified irrelevant Assets are admitted; applicable reactions and all Artifacts stay guarded. */
-function otherWorldPossessionsAreSupported(state: GameState, player: EnginePlayer, content: GameContent): boolean {
+function otherWorldPossessionsAreSupported(state: GameState, player: EnginePlayer, content: GameContent, terminalKeyPayment = false): boolean {
+  const cardId = state.pendingLocationEncounter?.cardId ?? state.privateState.deckOrderById["encounter:other_world"]?.[0];
+  if (cardId === "encounter_other_world_07" && player.investigatorId === "norman_withers" && !player.artifactIds?.includes(silverKeyId) && otherWorldPeerTrishPresent(state, player.id)
+    && state.players.some(holder => holder.locationId === player.locationId && !holder.defeated && !holder.eliminated && holder.artifactIds?.some(id => id !== gateBoxId))) return false;
   return !state.players.some(holder => holder.locationId === player.locationId && !holder.defeated && !holder.eliminated &&
-    (holder.artifactIds?.length || holder.assetIds.some(id => content.assets.find(card => card.id === id)?.nonCombatEncounterSupport !== "irrelevant" || !physicalAssetIsUnique(state, id))));
+    (holder.artifactIds?.some(id => id === silverKeyId ? !silverKeyStateBinding(state, content) : id === glassId ? !hasUniqueGlass(state, holder, content) : id === gateBoxId ? !hasUniqueGateBox(state, holder, content) : id === swordId ? terminalKeyPayment && (state.pendingLocationEncounter?.cardId === "encounter_other_world_21" || state.pendingLocationEncounter?.cardId === "encounter_other_world_18") ? holder.id !== player.id || !hasUniqueSword(state, holder, content) : !swordKeyWorldIsValid(state, holder, player, content) : id === statueId && holder.id === player.id ? terminalKeyPayment ? !uniqueStatue(state, holder, content) : !statueWorldIsValid(state, holder, content) : id !== pallidMaskId || !hasUniquePallidMask(state, holder, content)) || holder.assetIds.some(id => content.assets.find(card => card.id === id)?.nonCombatEncounterSupport !== "irrelevant" || !physicalAssetIsUnique(state, id))));
 }
 
-function otherWorldBindingIsValid(state: GameState, content: GameContent): boolean {
+function otherWorldBindingIsValid(state: GameState, content: GameContent, terminalKeyPayment = false): boolean {
   if (validateOtherWorldState(state, content)) return false;
   const pending = state.pendingLocationEncounter;
   if (!pending || pending.deck !== "other_world" || !pending.gateId || !pending.gateLocationId) return false;
@@ -2332,32 +3146,44 @@ function otherWorldBindingIsValid(state: GameState, content: GameContent): boole
   const physicalGates = [...(state.activeGateIds ?? []), ...(state.discardedGateIds ?? []), ...(state.privateState.deckOrderById.gates ?? [])];
   return state.phase === "encounter" && state.activePlayerId === pending.playerId && state.currentLocationEncounterCardId === pending.cardId && player?.locationId === pending.gateLocationId && gate?.locationId === pending.gateLocationId
     && player.investigatorId !== "akachi_onyele" && state.ancientOneId !== "yog_sothoth"
-    && otherWorldPossessionsAreSupported(state, player, content)
+    && state.players.filter(candidate => !candidate.defeated && !candidate.eliminated && candidate.locationId === player.locationId && candidate.investigatorId === "trish_scarborough").length <= 1
+    && otherWorldPossessionsAreSupported(state, player, content, terminalKeyPayment)
     && Boolean(state.privateState.deckOrderById.gates && content.gates?.length && new Set(content.gates.map(gate => gate.id)).size === content.gates.length && physicalGates.length === content.gates.length && new Set(physicalGates).size === physicalGates.length && physicalGates.every(id => content.gates!.some(gate => gate.id === id)))
     && (pending.gateClosed === true ? !state.activeGateIds?.includes(pending.gateId) : Boolean(state.activeGateIds?.includes(pending.gateId)));
 }
 
 /** Draw the actual private top card, binding every continuation to a physical Gate. */
 export function resolveOtherWorldEncounter(state: GameState, playerId: string, gateId: string, content: GameContent, context: EngineContext): CommandResult {
-  return withOtherWorldRandomTransaction(context, () => resolveOtherWorldEncounterImpl(state, playerId, gateId, content, context));
+  if (!gateBoxBindingIsValid(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The original Gate Box source changed.");
+  return withOtherWorldRandomTransaction(context, () => sealTrishWorldResult(sealKeyEncounterResult(sealGateBoxResult(sealAmbushResult(resolveOtherWorldEncounterImpl(state, playerId, gateId, content, context), content), content), content), content));
 }
 
 function resolveOtherWorldEncounterImpl(state: GameState, playerId: string, gateId: string, content: GameContent, context: EngineContext): CommandResult {
-  if (validateOtherWorldState(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "Other World state is inconsistent.");
+  if (state.players.some(player => player.id === playerId && player.investigatorId === "norman_withers") && validateInvestigatorAbilityUsage(state)) return failure("ENCOUNTER_CONTENT_MISSING", "Invalid Norman substitution usage.");
+  if (!gateBoxSupplyIsValid(state, content) || validateOtherWorldState(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "Other World state is inconsistent.");
   if (spellEffectIsUnsupported(state, playerId, "encounter", content)) return failure("SPELL_EFFECT_UNSUPPORTED", "Spell encounter effects are not implemented.");
   if (state.gameResult) return failure("GAME_ENDED", "The game has ended.");
   if (!legalLocationEncounterDecks(state, playerId, content).length || state.pendingLocationEncounter) return failure("WRONG_PHASE", "This investigator cannot resolve an Other World encounter now.");
   const player = state.players.find(player => player.id === playerId)!;
-  if (state.monsterLocationIds.includes(player.locationId!) || state.monsters?.some(monster => monster.locationId === player.locationId)) return failure("ENCOUNTER_UNSUPPORTED", "Monsters must be encountered before Other Worlds.");
+  if (player.investigatorId === "norman_withers" && !player.artifactIds?.includes(silverKeyId)) {
+    const cardId = state.privateState.deckOrderById["encounter:other_world"]?.[0];
+    const expected = cardId === "encounter_other_world_02" ? statueWorld02 : cardId === "encounter_other_world_14" ? statueWorld14 : cardId === "encounter_other_world_11" ? statueWorld11 : cardId === "encounter_other_world_03" ? statueWorld03 : cardId === "encounter_other_world_09" ? statueWorld09 : cardId === "encounter_other_world_15" ? statueWorld15 : cardId === "encounter_other_world_07" ? statueWorld07 : undefined;
+    if (!expected || !exactEncounterTree(content.otherWorldEncounters?.find(card => card.id === cardId)?.sections.initial, expected)) return failure("ENCOUNTER_UNSUPPORTED", "This Norman Other World interaction is not executable yet.");
+  }
+  if (state.players.filter(candidate => !candidate.defeated && !candidate.eliminated && candidate.locationId === player.locationId && candidate.investigatorId === "trish_scarborough").length > 1) return failure("ENCOUNTER_UNSUPPORTED", "Ambiguous Trish investigators cannot resolve Other World encounters.");
+  if (otherWorldTrishPresent(state, playerId) && !keyWorldTrishSupported(state, playerId) && !selfTrishWorldSupported(state, playerId, content) && !peerTrishWorldSupported(state, playerId, content)) return failure("ENCOUNTER_UNSUPPORTED", "Trish Other World Clue rerolls are not executable yet.");
+  if (monstersBlockEncounterSelection(state, player, content)) return failure("ENCOUNTER_UNSUPPORTED", "Monsters must be encountered before Other Worlds.");
   if (!state.activeGateIds?.includes(gateId) || !content.gates?.some(gate => gate.id === gateId && gate.locationId === player.locationId)) return failure("GATE_UNAVAILABLE", "No such Gate is on this investigator's space.");
   if (player.investigatorId === "akachi_onyele" || state.ancientOneId === "yog_sothoth" || !otherWorldPossessionsAreSupported(state, player, content)) return failure("ENCOUNTER_UNSUPPORTED", "Applicable Other World possession effects, Akachi's closure ability, and Yog-Sothoth closure interactions are not executable yet.");
   const cardId = state.privateState.deckOrderById["encounter:other_world"]?.[0];
   const card = content.otherWorldEncounters?.find(card => card.id === cardId);
   const instruction = parseLocationEncounterInstruction(card?.sections.initial);
-  if (!cardId || !instruction) return failure("ENCOUNTER_UNSUPPORTED", "The actual top Other World card has unsupported or untranscribed effects.");
+  if (!cardId || !instruction || hasNonterminalSpell(instruction)) return failure("ENCOUNTER_UNSUPPORTED", "The actual top Other World card has unsupported or untranscribed effects.");
+  if (!supportsEncounterArtifacts(state, player, content, [instruction], true, true, cardId === "encounter_other_world_21")) return failure("ENCOUNTER_UNSUPPORTED", "Unsupported Other World Artifact interaction.");
   const next = structuredClone(state);
   next.currentLocationEncounterCardId = cardId;
-  next.pendingLocationEncounter = { playerId, cardId, deck: "other_world", gateId, gateLocationId: player.locationId!, gateClosed: false, queue: [instruction], dice: [], successes: 0 };
+  const peerTrish = next.players.find(candidate => candidate.id !== playerId && !candidate.defeated && !candidate.eliminated && candidate.locationId === player.locationId && candidate.investigatorId === "trish_scarborough");
+  next.pendingLocationEncounter = { ...((cardId === "encounter_other_world_01" || cardId === "encounter_other_world_21" || cardId === "encounter_other_world_18" || cardId === "encounter_other_world_23" || cardId === "encounter_other_world_02" || cardId === "encounter_other_world_04" || cardId === "encounter_other_world_06" || cardId === "encounter_other_world_19" || cardId === "encounter_other_world_13" || cardId === "encounter_other_world_05") && !player.artifactIds?.includes(silverKeyId) && player.artifactIds?.includes(swordId) ? { swordWorldCheckpointRequired: true as const } : {}), ...((selfTrishWorldSupported(state, playerId, content) || peerTrishWorldSupported(state, playerId, content) || player.investigatorId === "norman_withers") && !player.artifactIds?.includes(silverKeyId) ? { trishWorldCheckpointRequired: true as const } : {}), playerId, cardId, deck: "other_world", gateId, gateLocationId: player.locationId!, gateClosed: false, queue: [instruction], dice: [], successes: 0, ...(peerTrish ? { trishPeer: { version: 1, peerId: peerTrish.id } } : {}) };
   const invalidDraw = removeOtherWorldEncounterCard(next, content, context);
   if (invalidDraw) return failure("ENCOUNTER_CONTENT_MISSING", invalidDraw);
   return continueLocationEncounter(next, content, context);
@@ -2365,7 +3191,7 @@ function resolveOtherWorldEncounterImpl(state: GameState, playerId: string, gate
 
 /** Authoritative Research draw; marker identity and outcomes remain server-owned. */
 export function resolveResearchEncounter(state: GameState, playerId: string, markerId: string, content: GameContent, context: EngineContext): CommandResult {
-  return withResearchRandomTransaction(context, () => resolveResearchEncounterImpl(state, playerId, markerId, content, context));
+  return withResearchRandomTransaction(context, () => sealKeyEncounterResult(sealAmbushResult(resolveResearchEncounterImpl(state, playerId, markerId, content, context), content), content));
 }
 
 function resolveResearchEncounterImpl(state: GameState, playerId: string, markerId: string, content: GameContent, context: EngineContext): CommandResult {
@@ -2388,9 +3214,10 @@ function resolveResearchEncounterImpl(state: GameState, playerId: string, marker
   const card = content.researchEncounters?.find(card => card.id === cardId && card.deck === deck);
   const section = content.map.locationTypes[player.locationId!];
   const instruction = bindResearchInstruction(card?.sections[section ?? ""], markerId);
-  if (!instruction || !supportsEncounterAssets(state, player, content, instruction)) return failure("ENCOUNTER_UNSUPPORTED", "This Research section needs unsupported effects or possession bonuses.");
+  if (!instruction) return failure("ENCOUNTER_UNSUPPORTED", "This Research section needs unsupported effects or possession bonuses.");
   const ambushes = encounterAmbushes(instruction);
-  if (ambushes.length && player.artifactIds?.length) return failure("MONSTER_EFFECT_UNSUPPORTED", "Ambush Artifact bonuses are not implemented.");
+  if (ambushes.length && !supportsEncounterArtifacts(state, player, content, [instruction])) return failure("MONSTER_EFFECT_UNSUPPORTED", "Ambush Artifact effects are unsupported or physically inconsistent.");
+  if (!supportsEncounterAssets(state, player, content, instruction, true)) return failure("ENCOUNTER_UNSUPPORTED", "This Research section needs unsupported effects or possession bonuses.");
   for (const ambush of ambushes) {
     if (!namedAmbushStats(state, content, ambush.monsterId)) return failure("MONSTER_CONTENT_MISSING", "The named Monster's statistics are missing or unsupported.");
   }
@@ -2402,7 +3229,7 @@ function resolveResearchEncounterImpl(state: GameState, playerId: string, marker
 
 /** Draws a modeled location encounter and resolves until a choice, test, or defeat. */
 export function resolveLocationEncounter(state: GameState, playerId: string, deck: LocationEncounterDeckId, content: GameContent, context: EngineContext): CommandResult {
-  return withLocationRandomTransaction(context, () => resolveLocationEncounterImpl(state, playerId, deck, content, context));
+  return withLocationRandomTransaction(context, () => sealKeyEncounterResult(sealAmbushResult(resolveLocationEncounterImpl(state, playerId, deck, content, context), content), content));
 }
 
 function resolveLocationEncounterImpl(state: GameState, playerId: string, deck: LocationEncounterDeckId, content: GameContent, context: EngineContext): CommandResult {
@@ -2424,7 +3251,7 @@ function resolveLocationEncounterImpl(state: GameState, playerId: string, deck: 
   if (!card || !player.locationId) return failure("ENCOUNTER_CONTENT_MISSING", "The top encounter card or location is missing.");
   const section = regionalEncounterDeckByCity[player.locationId] === deck ? player.locationId : content.map.locationTypes[player.locationId];
   const instruction = parseLocationEncounterInstruction(card.sections?.[section ?? ""]);
-  if (!instruction || !supportsEncounterAssets(state, player, content, instruction)) {
+  if (!instruction || !supportsEncounterAssets(state, player, content, instruction, true)) {
     return failure("ENCOUNTER_UNSUPPORTED", "This encounter needs effects or possession bonuses that are not executable yet.");
   }
   const next = structuredClone(state);
@@ -2526,20 +3353,24 @@ function validatePuzzleBoxTest(state: GameState, actor: EnginePlayer, source: st
     || !content.assets.find(card => card.id === source)?.engineEffects.some(effect => effect.type === "rest_test_gain_artifact")) {
     return failure("ASSET_CONTENT_MISSING", "The Puzzle Box Rest test is no longer available.");
   }
+  if (keyAcquireSourcePresent(state, content) && (!silverKeyStateBinding(state, content) || !artifactCluesAreValid(state, content))) return failure("ARTIFACT_UNAVAILABLE", "The Silver Key source or physical Clues are invalid.");
+  const pool = state.activeTest?.continuation === "rest_asset" ? state.activeTest.dicePool : calculateDicePool({ skill: "observation", baseSkill: content.investigators[actor.investigatorId!]!.skills.observation, improvement: actor.skillImprovements.observation, modifier: -2, otherBonuses: [nonCombatEncounterAuraBonus(state, actor, content)] }).dicePool;
+  if (keyAcquireTrishUnsupported(state, actor.id, pool, content)) return failure("ARTIFACT_EFFECT_UNSUPPORTED", "Trish's applicable Clue reroll interaction is not executable yet.");
   const auraSources = content.map.locationTypes[actor.locationId!] === "city"
     ? state.players.filter(holder => !holder.defeated && !holder.eliminated && holder.locationId === actor.locationId)
       .flatMap(holder => holder.assetIds.filter(id => content.assets.find(card => card.id === id)?.engineEffects.some(effect => effect.type === "city_test_aura")))
     : [];
   if ([...actor.assetIds, ...auraSources].some(id => !physicalAssetIsUnique(state, id))) return failure("ASSET_CONTENT_MISSING", "The test possession identities are inconsistent.");
   if (actor.assetIds.some(id => !content.assets.find(card => card.id === id)?.nonCombatEncounterSupport || content.assets.find(card => card.id === id)?.nonCombatEncounterSupport === "unsupported")
-    || actor.artifactIds?.some(id => !supportedArtifact(id, content))) return failure("ARTIFACT_EFFECT_UNSUPPORTED", "Carried possessions have unsupported test effects.");
+    || actor.artifactIds?.some(id => !(id === silverKeyId ? !!silverKeyStateBinding(state, content) : supportedArtifact(id, content)))) return failure("ARTIFACT_EFFECT_UNSUPPORTED", "Carried possessions have unsupported test effects.");
   const catalog = content.artifacts?.map(card => card.id);
   const deck = state.privateState.deckOrderById.artifacts;
-  const physical = [...(deck ?? []), ...state.players.flatMap(player => player.artifactIds ?? []), ...(state.defeatedInvestigators ?? []).flatMap(player => player.artifactIds ?? [])];
+  const physical = artifactPhysicalIds(state);
   if (!catalog || !deck || new Set(catalog).size !== catalog.length || new Set(physical).size !== physical.length || physical.length !== catalog.length || physical.some(id => !catalog.includes(id))) {
     return failure("ARTIFACT_CONTENT_MISSING", "The physical Artifact supply is inconsistent.");
   }
-  if (deck.length && !supportedArtifact(deck[0]!, content)) return failure("ARTIFACT_EFFECT_UNSUPPORTED", "The next Artifact's gain/effects are not implemented; skip Puzzle Box to finish Rest.");
+  if ((deck.length ? [deck[0]!] : state.artifactDiscardIds ?? []).some(id => !supportedArtifact(id, content))) return failure("ARTIFACT_EFFECT_UNSUPPORTED", "The next Artifact's gain/effects are not implemented; skip Puzzle Box to finish Rest.");
+  if (deck[0] === statueId || !deck.length && state.artifactDiscardIds?.includes(statueId)) return validateArtifactClues(state, content, actor.id);
   return undefined;
 }
 
@@ -2586,31 +3417,13 @@ function discardHeldClues(state: GameState, playerId: string, amount: number): b
   return true;
 }
 
-function transferHeldClues(state: GameState, fromId: string, toId: string, amount: number): boolean {
-  if (!state.privateState.tokenPoolById.clues || amount === 0) return true;
-  const from = state.privateState.tokenPoolById[heldClueKey(fromId)];
-  const to = state.privateState.tokenPoolById[heldClueKey(toId)];
-  if (!from || !to || from.length < amount) return false;
-  to.push(...from.splice(0, amount));
-  return true;
-}
-
-function refillReserve(state: GameState): string[] {
-  const drawn: string[] = [];
-  const deck = state.privateState.deckOrderById.assets ?? [];
-  while (state.reserveAssetIds.length < 4 && deck.length > 0) {
-    const assetId = deck.shift()!;
-    state.reserveAssetIds.push(assetId);
-    drawn.push(assetId);
-  }
-  return drawn;
-}
 
 function assetEffectsForPlayer(player: EnginePlayer, content: GameContent): AssetEngineEffect[] {
   return player.assetIds.flatMap((assetId) => content.assets.find(({ id }) => id === assetId)?.engineEffects ?? []);
 }
 
 export function countActiveTestSuccesses(test: ActiveTest, player: EnginePlayer, content: GameContent): number {
+  if (test.continuation === "spell_cast") return countSpellSuccesses(test.dice, test.successThreshold, player, content);
   const doubleSixes = test.continuation === "acquire_assets"
     && assetEffectsForPlayer(player, content).some(({ type }) => type === "acquire_six_counts_as_two");
   return doubleSixes
@@ -2631,12 +3444,82 @@ function canUseAssetDieIncrement(state: GameState, player: EnginePlayer, assetId
     && (content.assets.find(asset => asset.id === assetId)?.engineEffects.some(effect => effect.type === "round_test_die_increment") ?? false);
 }
 
+/** Detect a living peer who controls Trish's optional ability. */
+function otherWorldPeerTrishPresent(state: GameState, playerId: string): boolean {
+  const player = state.players.find(candidate => candidate.id === playerId);
+  return !!player?.locationId && state.players.some(candidate => candidate.id !== playerId
+    && !candidate.defeated && !candidate.eliminated && candidate.locationId === player.locationId
+    && candidate.investigatorId === "trish_scarborough");
+}
+
+function selfTrishWorldSupported(state: GameState, playerId: string, content: GameContent): boolean {
+  const player = state.players.find(candidate => candidate.id === playerId);
+  return !!player && player.investigatorId === "trish_scarborough" && !otherWorldPeerTrishPresent(state, playerId)
+    && artifactCluesAreValid(state, content);
+}
+
+function peerTrishWorldSupported(state: GameState, playerId: string, content: GameContent): boolean {
+  const player = state.players.find(candidate => candidate.id === playerId);
+  return !!player?.locationId && player.investigatorId !== "trish_scarborough"
+    && state.players.filter(candidate => !candidate.defeated && !candidate.eliminated && candidate.locationId === player.locationId && candidate.investigatorId === "trish_scarborough").length === 1
+    && artifactCluesAreValid(state, content);
+}
+
+/** This continuation is checkpointed for the Key holder. */
+function keyWorldTrishSupported(state: GameState, playerId: string): boolean {
+  const player = state.players.find(candidate => candidate.id === playerId);
+  return !!player && !!player.artifactIds?.includes(silverKeyId);
+}
+
+/** The printed free reroll belongs to each Other World test, independently of round payment. */
+function canUseKeyWorldReroll(state: GameState, playerId: string, content: GameContent, test?: ActiveTest): boolean {
+  const player = state.players.find(player => player.id === playerId);
+  return state.pendingLocationEncounter?.deck === "other_world" && state.pendingLocationEncounter.playerId === playerId
+    && !!player?.artifactIds?.includes(silverKeyId) && !!silverKeyStateBinding(state, content)
+    && (!test || test.continuation === "location_encounter" && !test.silverKeyRerollUsed);
+}
+
 function createTestRerollDecision(state: GameState, test: ActiveTest, content: GameContent, context: Pick<EngineContext, "createId">): boolean {
   const player = state.players.find(player => player.id === test.playerId);
   if (!player) return false;
   const optionIds = player.clues > 0 ? test.dice.map((_, index) => `die-${index}`) : [];
   const optionLabels: Record<string, string> = Object.fromEntries(optionIds.map((id, index) => [id, `Spend 1 Clue: reroll die ${index + 1}`]));
-  if (canUseNormanTestReroll(state, player.id)) {
+  if ((test.continuation === "acquire_assets" || test.continuation === "spell_cast" || test.continuation === "artifact_action" || test.continuation === "rest_asset" || test.continuation === "mythos_buying_information" || test.continuation === "mythos_arrests" || test.continuation === "mythos_patrolling" || test.continuation === "condition_action" || test.continuation === "location_encounter") && quoteCluePayment(state, player.id, 1, "silver-key", content)) {
+    test.dice.forEach((_, index) => {
+      const id = `silver-key-discount:${index}`;
+      optionIds.push(id); optionLabels[id] = `Use Silver Key discount (0 Clues): reroll die ${index + 1}`;
+    });
+  }
+  if (test.continuation === "location_encounter" && state.pendingLocationEncounter?.deck === "other_world"
+    && (keyWorldTrishSupported(state, player.id) || state.pendingLocationEncounter.trishWorldCheckpointRequired === true) && otherWorldTrishPresent(state, player.id)) {
+    const peer = state.pendingLocationEncounter.trishPeer;
+    for (let first = 0; first < test.dice.length; first++) for (let second = peer ? 0 : first + 1; second < test.dice.length; second++) {
+      if (first === second) continue;
+      if (player.clues > 0) {
+        const id = `trish-clue:${first}:${second}`;
+        optionIds.push(id); optionLabels[id] = `Spend 1 Clue (Trish): reroll die ${first + 1} first and die ${second + 1} with permission`;
+      }
+      if (canUseNormanTestReroll({ ...state, activeTest: test }, player.id)) {
+        const id = `trish-norman:${first}:${second}`;
+        optionIds.push(id); optionLabels[id] = `Spend 1 Sanity (Norman, Trish): reroll die ${first + 1} first and die ${second + 1} with permission`;
+      }
+      if (quoteCluePayment(state, player.id, 1, "silver-key", content)) {
+        const id = `trish-key:${first}:${second}`;
+        optionIds.push(id); optionLabels[id] = `Use Silver Key discount (Trish): reroll die ${first + 1} first and die ${second + 1} with permission`;
+      }
+    }
+  }
+  if (canUseKeyWorldReroll(state, player.id, content, test)) {
+    test.dice.forEach((_, index) => {
+      const id = `silver-key-reroll:${index}`;
+      optionIds.push(id); optionLabels[id] = `Use Silver Key: reroll die ${index + 1}`;
+    });
+  }
+  if (canUseNormanTestReroll({ ...state, activeTest: test }, player.id)) {
+    if (test.sourceEncounterDeck === "other_world") {
+      state.privateState.investigatorAbilityUsageVersion = 1;
+      state.privateState.investigatorAbilityUsage ??= { schemaVersion: 1, normanClueSubstitutions: [] };
+    }
     test.dice.forEach((_, index) => {
       const id = `norman-sanity:${index}`;
       optionIds.push(id); optionLabels[id] = `Spend 1 Sanity (Norman): reroll die ${index + 1}`;
@@ -2670,6 +3553,7 @@ function createTestRerollDecision(state: GameState, test: ActiveTest, content: G
     minSelections: 0,
     maxSelections: 1,
     continuation: "test_reroll",
+    ...(test.continuation === "condition_action" ? { testContext: "condition_action" as const } : {}),
   };
   return true;
 }
@@ -2690,6 +3574,12 @@ function createAcquireAssetsDecision(state: GameState, test: ActiveTest, content
   const player = state.players.find(candidate => candidate.id === test.playerId);
   const hasDebt = player?.conditionIds?.some(id => content.conditions?.find(card => card.id === id)?.kind === "debt") ?? false;
   const bankLoanAvailable = !hasDebt && (state.privateState.tokenPoolById[conditionPoolKey("debt")]?.length ?? 0) > 0;
+  if (!state.reserveAssetIds.length && !bankLoanAvailable) {
+    const events: GameEvent[] = [{ type: "TEST_RESOLVED", testId: test.id, playerId: test.playerId,
+      successes: test.successes, continuation: test.continuation }];
+    completeAction(state, state.players.findIndex(player => player.id === test.playerId), "acquire_assets", events);
+    return events;
+  }
   state.pendingDecision = {
     id: context.createId(),
     kind: "select_acquired_cards",
@@ -2719,17 +3609,37 @@ function artifactTargets(state: GameState, player: EnginePlayer, content: GameCo
   });
 }
 
+function recoverSwordSanity(state: GameState, playerId: string, content: GameContent, events: GameEvent[]): void {
+  const player = state.players.find(player => player.id === playerId);
+  if (!player || !hasUniqueSword(state, player, content) || state.pendingDefeat || state.gameResult) return;
+  const maximum = player.maxSanity ?? content.investigators[player.investigatorId!]?.sanity ?? player.sanity ?? 0;
+  const recovered = recoverResource(player.sanity ?? 0, maximum, 1);
+  player.sanity = recovered.value;
+  events.push({ type: "INVESTIGATOR_RECOVERED", playerId, healthRecovered: 0, sanityRecovered: recovered.amount });
+}
+
 function supportedArtifact(id: string, content: GameContent): boolean {
   const effects = content.artifacts?.find(card => card.id === id)?.engineEffects;
-  return id === "artifact_ttka_halot"
+  return id === glassId && hasGlassDefinition(content)
+    || id === gateBoxId && hasGateBoxDefinition(content)
+    || id === lightningId && hasLightningDefinition(content)
+    || id === swordId && hasSwordDefinition(content)
+    || id === pallidMaskId && hasPallidMaskDefinition(content)
+    || id === statueId && hasStatueDefinition(content)
+    || id === "artifact_ttka_halot"
+    || id === "artifact_ruby_of_rlyeh" && content.artifacts?.filter(card => card.id === id).length === 1 && effects?.length === 1
+      && effects[0]?.type === "action_phase_spend_sanity_extra_action" && effects[0].sanityCost === 1 && effects[0].amount === 1
     || id === "artifact_cultes_des_goules" && !!effects?.some(effect => effect.type === "action_lore_spend_sanity_gain_clues" && effect.amount === 2)
+    || id === "artifact_necronomicon" && content.artifacts?.filter(card => card.id === id).length === 1 && effects?.length === 1
+      && effects[0]?.type === "action_lore_spend_sanity_gain_spells" && effects[0].amount === 2
     || id === "artifact_de_vermis_mysteriis" && !!effects?.some(effect => effect.type === "action_lore_spend_sanity_improve_skill");
 }
 
 /** Revalidate the original physical source on every restored/resumed command. */
 function validateTomeAction(state: GameState, player: EnginePlayer, content: GameContent, source: string): CommandResult | undefined {
-  const physical = [...(state.privateState.deckOrderById.artifacts ?? []), ...state.players.flatMap(holder => holder.artifactIds ?? []), ...(state.defeatedInvestigators ?? []).flatMap(holder => holder.artifactIds ?? [])];
-  if (!supportedArtifact(source, content) || !player.artifactIds?.includes(source) || physical.filter(id => id === source).length !== 1
+  const physical = artifactPhysicalIds(state);
+  if (!["artifact_ttka_halot", "artifact_cultes_des_goules", "artifact_de_vermis_mysteriis", "artifact_necronomicon"].includes(source)
+    || !supportedArtifact(source, content) || !player.artifactIds?.includes(source) || physical.filter(id => id === source).length !== 1
     || state.phase !== "action" || state.activePlayerId !== player.id || state.actionsRemaining < 1 || player.defeated || player.eliminated || player.delayed
     || player.conditionIds?.some(id => content.conditions?.find(card => card.id === id)?.kind === "detained")
     || state.usedArtifactActionIds?.includes(source)) return failure("ARTIFACT_UNAVAILABLE", "The original Tome action is no longer available.");
@@ -2740,7 +3650,14 @@ function validateTomeAction(state: GameState, player: EnginePlayer, content: Gam
  * Sanity paid by these actions is a cost, not preventable ordinary damage.
  */
 function validateArtifactTestAssets(state: GameState, player: EnginePlayer, content: GameContent): CommandResult | undefined {
-  if (player.artifactIds?.some(id => !supportedArtifact(id, content))
+  if (keyAcquireSourcePresent(state, content) && (!silverKeyStateBinding(state, content) || !artifactCluesAreValid(state, content))) return failure("ARTIFACT_UNAVAILABLE", "The Silver Key source or physical Clues are invalid.");
+  const investigator = player.investigatorId && content.investigators[player.investigatorId];
+  const testStage = state.pendingDecision?.kind !== "artifact_payment" && state.pendingDecision?.kind !== "artifact_target";
+  const pool = state.activeTest?.continuation === "artifact_action" ? state.activeTest.dicePool : investigator
+    ? calculateDicePool({ skill: "lore", baseSkill: investigator.skills.lore, improvement: player.skillImprovements.lore, modifier: 0,
+      otherBonuses: [nonCombatEncounterAuraBonus(state, player, content)] }).dicePool : 0;
+  if (testStage && keyAcquireTrishUnsupported(state, player.id, pool, content)) return failure("ARTIFACT_EFFECT_UNSUPPORTED", "Trish's applicable Clue reroll interaction is not executable yet.");
+  if (player.artifactIds?.some(id => !(id === silverKeyId ? !!silverKeyStateBinding(state, content) : supportedArtifact(id, content)) || id === glassId && !hasUniqueGlass(state, player, content) || id === lightningId && !hasUniqueLightning(state, player, content) || id === swordId && !hasUniqueSword(state, player, content) || id === pallidMaskId && !hasUniquePallidMask(state, player, content))
     || player.assetIds.some(id => {
       const asset = content.assets.find(card => card.id === id);
       return !asset?.nonCombatEncounterSupport || asset.nonCombatEncounterSupport === "unsupported";
@@ -2760,13 +3677,8 @@ function vermisImprovementOptions(player: EnginePlayer): [string, string][] {
       [`vermis:${skill}:${amount}`, `Spend 1 Sanity: improve ${skill}${amount === 2 ? " twice (Lily)" : " once"}`] as [string, string]));
 }
 
-function validateArtifactClues(state: GameState, content: GameContent): CommandResult | undefined {
-  const pools = state.privateState.tokenPoolById;
-  const physical = Object.entries(pools).filter(([key]) => key === "clues" || key === "clue_discard" || key.startsWith("held_clues:") || key.startsWith("board_clue:") || key.startsWith("defeated_clues:")).flatMap(([, ids]) => ids);
-  if (!pools.clues || !content.clues || new Set(content.clues.map(card => card.id)).size !== content.clues.length || physical.length !== content.clues.length
-    || new Set(physical).size !== physical.length || physical.some(id => !content.clues!.some(card => card.id === id))
-    || state.players.some(player => (pools[heldClueKey(player.id)]?.length ?? 0) !== player.clues)) return failure("CLUE_CONTENT_MISSING", "Physical Clue supply or holdings are inconsistent.");
-  return undefined;
+function validateArtifactClues(state: GameState, content: GameContent, gainRecipientId?: string): CommandResult | undefined {
+  return artifactCluesAreValid(state, content) && (gainRecipientId === undefined || !!state.privateState.tokenPoolById[heldClueKey(gainRecipientId)]) ? undefined : failure("CLUE_CONTENT_MISSING", "Physical Clue supply or holdings are inconsistent.");
 }
 
 function completeArtifactAction(state: GameState, playerId: string, events: GameEvent[], artifactId = "artifact_ttka_halot"): void {
@@ -2774,33 +3686,45 @@ function completeArtifactAction(state: GameState, playerId: string, events: Game
   completeAction(state, state.players.findIndex(player => player.id === playerId), "component", events);
 }
 
-function finishSkillTest(state: GameState, test: ActiveTest, content: GameContent, context: EngineContext): GameEvent[] {
-  if (test.continuation === "acquire_assets") return createAcquireAssetsDecision(state, test, content, context);
-  if (test.continuation === "rest_asset") {
-    const rest = state.pendingRest!;
-    const source = rest.testingAssetId!;
-    const player = state.players.find(candidate => candidate.id === test.playerId)!;
-    state.activeTest = undefined;
-    state.pendingDecision = undefined;
-    const events: GameEvent[] = [{ type: "TEST_RESOLVED", testId: test.id, playerId: player.id, successes: test.successes, continuation: test.continuation }];
-    if (test.successes > 0) {
-      player.assetIds = player.assetIds.filter(id => id !== source);
-      state.assetDiscardIds.push(source);
-      events.push({ type: "ASSET_DISCARDED", playerId: player.id, assetId: source, reason: "rest" });
-      const artifact = state.privateState.deckOrderById.artifacts![0];
-      if (artifact) {
-        // Acceptance and every resumed test command preflight this exact top card.
-        state.privateState.deckOrderById.artifacts!.shift();
-        player.artifactIds = [...(player.artifactIds ?? []), artifact];
-        events.push({ type: "ARTIFACT_GAINED", playerId: player.id, artifactId: artifact });
+/** Rest finalization can fail during physical on-gain; propagate instead of throwing. */
+function finishRestTest(state: GameState, test: ActiveTest, content: GameContent, context: EngineContext): CommandResult {
+  const rest = state.pendingRest!;
+  const source = rest.testingAssetId!;
+  const player = state.players.find(candidate => candidate.id === test.playerId)!;
+  state.activeTest = undefined;
+  state.pendingDecision = undefined;
+  const events: GameEvent[] = [{ type: "TEST_RESOLVED", testId: test.id, playerId: player.id, successes: test.successes, continuation: test.continuation }];
+  if (test.successes > 0) {
+    player.assetIds = player.assetIds.filter(id => id !== source);
+    state.assetDiscardIds.push(source);
+    events.push({ type: "ASSET_DISCARDED", playerId: player.id, assetId: source, reason: "rest" });
+    if (!recycleArtifacts(state, context)) return failure("RANDOM_INPUT_REQUIRED", "Artifact recycling requires valid shuffle input.");
+    const artifact = state.privateState.deckOrderById.artifacts![0];
+    if (artifact) {
+      // Acceptance and every resumed test command preflight this exact top card.
+      state.privateState.deckOrderById.artifacts!.shift();
+      if (!recycleArtifacts(state, context)) return failure("RANDOM_INPUT_REQUIRED", "Artifact recycling requires valid shuffle input.");
+      player.artifactIds = [...(player.artifactIds ?? []), artifact];
+      events.push({ type: "ARTIFACT_GAINED", playerId: player.id, artifactId: artifact });
+      if (artifact === statueId) {
+        const gained = gainCluesFromPool(state, player.id, 5, content, context);
+        if (!gained.ok) return gained;
+        // Keep the current Rest/test references; only the physical Clue transfer changes.
+        state.privateState.tokenPoolById = gained.state.privateState.tokenPoolById;
+        player.clues = gained.state.players.find(holder => holder.id === player.id)!.clues;
+        events.push(...gained.events);
       }
     }
-    rest.testingAssetId = undefined;
-    rest.remainingAssetIds = rest.remainingAssetIds.filter(id => id !== source);
-    const invalid = prepareRestContinuation(state, state.players.findIndex(candidate => candidate.id === player.id), content, context, events);
-    if (invalid) throw new Error("Validated Rest continuation became inconsistent.");
-    return events;
   }
+  rest.testingAssetId = undefined;
+  rest.remainingAssetIds = rest.remainingAssetIds.filter(id => id !== source);
+  const invalid = prepareRestContinuation(state, state.players.findIndex(candidate => candidate.id === player.id), content, context, events);
+  if (invalid) return invalid;
+  return success(state, events);
+}
+
+function finishSkillTest(state: GameState, test: ActiveTest, content: GameContent, context: EngineContext): GameEvent[] {
+  if (test.continuation === "acquire_assets") return createAcquireAssetsDecision(state, test, content, context);
   if (test.continuation === "artifact_action") {
     state.activeTest = undefined;
     const player = state.players.find(candidate => candidate.id === test.playerId)!;
@@ -2809,6 +3733,12 @@ function finishSkillTest(state: GameState, test: ActiveTest, content: GameConten
       if (test.successes > 0 && (player.sanity ?? 0) > 1) {
         const options = [...vermisImprovementOptions(player), ["vermis:skip", "Decline"] as [string, string]];
         state.pendingDecision = { id: context.createId(), kind: "artifact_payment", playerId: player.id, visibility: "owner", prompt: "De Vermis Mysteriis: spend 1 Sanity to improve a skill of your choice, or decline.", optionIds: options.map(([id]) => id), optionLabels: Object.fromEntries(options), minSelections: 1, maxSelections: 1 };
+      } else completeArtifactAction(state, player.id, events, test.sourceArtifactId);
+      return events;
+    }
+    if (test.sourceArtifactId === "artifact_necronomicon") {
+      if (test.successes > 0 && (player.sanity ?? 0) > 1) {
+        state.pendingDecision = { id: context.createId(), kind: "artifact_payment", playerId: player.id, visibility: "owner", prompt: "Necronomicon: spend 1 Sanity to gain 2 Spells, or decline.", optionIds: ["necronomicon:accept", "necronomicon:skip"], optionLabels: { "necronomicon:accept": "Spend 1 Sanity: gain 2 Spells", "necronomicon:skip": "Decline" }, minSelections: 1, maxSelections: 1 };
       } else completeArtifactAction(state, player.id, events, test.sourceArtifactId);
       return events;
     }
@@ -2849,7 +3779,7 @@ function finishSkillTest(state: GameState, test: ActiveTest, content: GameConten
 function beginSkillTest(
   state: GameState,
   player: EnginePlayer,
-  request: { skill: SkillId; modifier: number; continuation: ActiveTest["continuation"]; sourceConditionId?: string; sourceArtifactId?: string; itemBonuses?: readonly number[]; otherBonuses?: readonly number[] },
+  request: { skill: SkillId; modifier: number; continuation: ActiveTest["continuation"]; sourceConditionId?: string; sourceArtifactId?: string; sourceMythosCardId?: string; itemBonuses?: readonly number[]; otherBonuses?: readonly number[] },
   content: GameContent,
   context: EngineContext,
 ): GameEvent[] {
@@ -2878,6 +3808,7 @@ function beginSkillTest(
     continuation: request.continuation,
     sourceConditionId: request.sourceConditionId,
     sourceArtifactId: request.sourceArtifactId,
+    sourceMythosCardId: request.sourceMythosCardId,
   };
   test.successes = countActiveTestSuccesses(test, player, content);
   state.activeTest = test;
@@ -2890,12 +3821,88 @@ function beginSkillTest(
     dice: [...test.dice],
     successes: test.successes,
   }];
-  if (!createTestRerollDecision(state, test, content, context) && test.continuation !== "spell_cast") events.push(...finishSkillTest(state, test, content, context));
+  if (!createTestRerollDecision(state, test, content, context) && test.continuation !== "spell_cast" && test.continuation !== "rest_asset" && test.continuation !== "mythos_buying_information" && test.continuation !== "mythos_arrests" && test.continuation !== "mythos_patrolling") events.push(...finishSkillTest(state, test, content, context));
   return events;
 }
 
+const lightningAdapters = { damage: damageInvestigator, complete: completeArtifactAction, possessionsSupported: boardCombatAssetsSupported };
 const spellAdapters = { beginTest: beginSkillTest, damage: damageInvestigator, completeAction };
 export function executeCommand(state: GameState, actorPlayerId: string, command: GameCommand, content: GameContent, context?: EngineContext): CommandResult {
+  if ((state.privateState.lightningAction || state.pendingDecision?.continuation === "lightning_damage_prevention")
+    && (command.type !== "RESOLVE_DECISION" || !state.privateState.lightningAction || state.pendingDecision?.continuation !== "lightning_damage_prevention")) return failure("ARTIFACT_UNAVAILABLE", "Finish the original Lightning Gun action first.");
+  if (!trishWorldCheckpointValid(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The original Trish encounter source changed.");
+  if (!keyEncounterCheckpointValid(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The original Silver Key encounter source changed.");
+  if (!keyConditionCheckpointValid(state, content)) return failure("CONDITION_ACTION_INVALID", "The original Silver Key Condition action source changed.");
+  if (!keyPatrollingCheckpointValid(state, content)) return failure("ARTIFACT_UNAVAILABLE", "The original Silver Key Patrolling source changed.");
+  if (!keyArrestsCheckpointValid(state, content)) return failure("ARTIFACT_UNAVAILABLE", "The original Silver Key Arrests source changed.");
+  if (!keyInformationCheckpointValid(state, content)) return failure("ARTIFACT_UNAVAILABLE", "The original Silver Key Buying Information source changed.");
+  if (!keyRestCheckpointValid(state, content)) return failure("ARTIFACT_UNAVAILABLE", "The original Silver Key Rest source changed.");
+  if (!keyTomeCheckpointValid(state, content)) return failure("ARTIFACT_UNAVAILABLE", "The original Silver Key Tome source changed.");
+  if (!keySpellCheckpointValid(state, content)) return failure("SPELL_CAST_INVALID", "The original Silver Key Spell source changed.");
+  if (!keyAcquireCheckpointValid(state, content)) return failure("CLUE_CONTENT_MISSING", "The original Silver Key acquisition source changed.");
+  if (!glassBindingIsValid(state, content)) return failure("SPELL_CAST_INVALID", "The original Glass source changed.");
+  if (!gateBoxBindingIsValid(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The original Gate Box source changed.");
+  if (!validAmbushResume(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The original ambush source or checkpoint changed.");
+  const transition = () => sealTrishWorldResult(sealKeyEncounterResult(sealKeyConditionResult(sealKeyPatrollingResult(sealKeyArrestsResult(sealKeyInformationResult(sealKeyRestResult(sealKeyTomeResult(sealKeySpellResult(sealKeyAcquireResult(sealGlassResult(sealGateBoxResult(sealAmbushResult(executeCommandUnsealed(state, actorPlayerId, command, content, context), content), content), content), content), content), content), content), content), content), content), content), content), content);
+  if (context && command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world") return withOtherWorldRandomTransaction(context, transition);
+  return transition();
+}
+
+function ambushResumeBinding(state: GameState, content: GameContent): string {
+  const pending = state.pendingLocationEncounter!;
+  const player = state.players.find(player => player.id === pending.playerId);
+  return JSON.stringify({ cardId: pending.cardId, deck: pending.deck, playerId: pending.playerId,
+    phase: state.phase, activePlayerId: state.activePlayerId, turn: state.turnNumber,
+    queue: pending.queue, dice: pending.dice, successes: pending.successes, test: state.activeTest,
+    player: player && { id: player.id, investigatorId: player.investigatorId, skills: player.skillImprovements, conditions: player.conditionIds },
+    investigator: player?.investigatorId && content.investigators[player.investigatorId],
+    stage: pending.ambushCombat?.stage });
+}
+function validAmbushSource(state: GameState, content: GameContent): boolean {
+  const pending = state.pendingLocationEncounter, combat = pending?.ambushCombat;
+  if (!combat) return true;
+  const player = state.players.find(player => player.id === pending!.playerId);
+  return combat.schemaVersion === 1 && !!player && !player.defeated && !player.eliminated
+    && combat.source === combatWeaponSource(state, player, content)
+    && combat.profile === JSON.stringify(namedAmbushStats(state, content, combat.monsterId));
+}
+function validAmbushResume(state: GameState, content: GameContent): boolean {
+  if (!state.pendingLocationEncounter && (state.activeTest?.continuation === "location_encounter"
+    || state.pendingDecision?.continuation === "location_encounter_choice")) return false;
+  const combat = state.pendingLocationEncounter?.ambushCombat;
+  if (!combat) return !state.pendingLocationEncounter?.queue.some(node => node.kind === "test" && node.combatStage);
+  return validAmbushSource(state, content) && combat.binding === ambushResumeBinding(state, content);
+}
+function sealAmbushResult(result: CommandResult, content: GameContent): CommandResult {
+  if (result.ok && result.state.pendingLocationEncounter?.ambushCombat) {
+    const pending = result.state.pendingLocationEncounter;
+    const player = result.state.players.find(player => player.id === pending.playerId);
+    if (player?.defeated || player?.eliminated || result.state.gameResult) pending.ambushCombat = undefined;
+    else pending.ambushCombat!.binding = ambushResumeBinding(result.state, content);
+  }
+  return result;
+}
+
+function executeCommandUnsealed(state: GameState, actorPlayerId: string, command: GameCommand, content: GameContent, context?: EngineContext): CommandResult {
+  if (state.privateState.allForNothing || (state.pendingDecision?.continuation === "mythos_all_for_nothing" || state.pendingDecision?.continuation === "mythos_all_for_nothing_key_consent")
+    || state.currentMythosCardId === allForNothingId && state.currentMythosIconIndex === 3 && state.pendingDecision) {
+    const invalid = validateAllForNothing(state, content);
+    if (invalid) return invalid;
+  }
+
+
+  if (state.currentMythosCardId === patrollingId && Boolean(state.pendingDecision || state.activeTest) || state.phase === "mythos" && state.currentMythosIconIndex === 1 && state.ongoingMythosCardIds?.includes(patrollingId) && Boolean(state.activeTest) || state.privateState.patrolling || state.activeTest?.continuation === "mythos_patrolling" || state.activeTest?.sourceMythosCardId === patrollingId || state.pendingDecision?.continuation === "mythos_patrolling") {
+    const invalid = validateMythosZones(state, content) ?? validatePatrollingState(state, content);
+    if (invalid) return invalid;
+  } else if (state.privateState.arrests || state.activeTest?.continuation === "mythos_arrests" || state.activeTest?.sourceMythosCardId === arrestsId
+    || state.currentMythosCardId === arrestsId && (state.activeTest || state.pendingDecision)) {
+    const invalid = validateArrestsState(state, content);
+    if (invalid) return invalid;
+  } else if (state.activeTest?.continuation === "mythos_buying_information" || state.activeTest?.sourceMythosCardId !== undefined
+    || state.currentMythosCardId === buyingInformationId && (state.activeTest || state.pendingDecision)) {
+    const invalid = validateBuyingInformation(state, content, true);
+    if (invalid) return invalid;
+  }
   const locationInventoryInvalid = validateLocationState(state, content);
   if (locationInventoryInvalid) return failure("ENCOUNTER_CONTENT_MISSING", locationInventoryInvalid);
   const locationInvalid = validateLocationContinuationState(state, content);
@@ -2908,6 +3915,22 @@ export function executeCommand(state: GameState, actorPlayerId: string, command:
   if (acquisitionInvalid) return failure("INVALID_DECISION_SELECTION", acquisitionInvalid);
   const invalid = validateSpellCastingState(state,content);
   if(invalid) return failure("SPELL_CAST_INVALID",invalid);
+  if (context && (command.type === "ADVANCE_MYTHOS" && state.currentMythosCardId === allForNothingId
+    || command.type === "RESOLVE_DECISION" && Boolean(state.privateState.allForNothing))) {
+    return withExpeditionSetupRandomTransaction(context, () => executeCommandImpl(state, actorPlayerId, command, content, context));
+  }
+  if (context && (command.type === "ADVANCE_MYTHOS" && state.currentMythosCardId === buyingInformationId
+    || command.type === "RESOLVE_DECISION" && state.activeTest?.continuation === "mythos_buying_information")) {
+    return withExpeditionSetupRandomTransaction(context, () => executeCommandImpl(state, actorPlayerId, command, content, context));
+  }
+  if (context && (command.type === "ADVANCE_MYTHOS" && (state.currentMythosCardId === patrollingId || state.ongoingMythosCardIds?.includes(patrollingId))
+    || command.type === "RESOLVE_DECISION" && (Boolean(state.privateState.patrolling) || state.pendingDecision?.continuation === "mythos_reckoning_order"))) {
+    return withExpeditionSetupRandomTransaction(context, () => executeCommandImpl(state, actorPlayerId, command, content, context));
+  }
+  if (context && (command.type === "ADVANCE_MYTHOS" && state.currentMythosCardId === arrestsId
+    || command.type === "RESOLVE_DECISION" && Boolean(state.privateState.arrests))) {
+    return withExpeditionSetupRandomTransaction(context, () => executeCommandImpl(state, actorPlayerId, command, content, context));
+  }
   const pending = state.privateState.spellCasting?.pending;
   if(command.type === "CAST_SPELL" || pending) {
     if(!state.players.some(p=>p.id===actorPlayerId)) return failure("PLAYER_NOT_FOUND","Unknown player.");
@@ -2953,12 +3976,9 @@ export function executeCommand(state: GameState, actorPlayerId: string, command:
   if (command.type === "USE_INVESTIGATOR_ACTION" && state.players.some(player => player.id === actorPlayerId && player.investigatorId === "norman_withers") && context) {
     return withNormanActionRandomTransaction(context, () => executeCommandImpl(state, actorPlayerId, command, content, context));
   }
-  if (context && state.players.some(player => player.id === actorPlayerId && player.investigatorId === "norman_withers")
+  if (context && (keyAcquireSourcePresent(state, content) || state.players.some(player => player.id === actorPlayerId && player.investigatorId === "norman_withers"))
     && (command.type === "ACQUIRE_ASSETS" || command.type === "RESOLVE_DECISION" && state.activeTest?.continuation === "acquire_assets")) {
     return withNormanAcquireRandomTransaction(context, () => executeCommandImpl(state, actorPlayerId, command, content, context));
-  }
-  if (context && command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world") {
-    return withOtherWorldRandomTransaction(context, () => executeCommandImpl(state, actorPlayerId, command, content, context));
   }
   return executeCommandImpl(state,actorPlayerId,command,content,context);
 }
@@ -2976,29 +3996,21 @@ function executeCommandImpl(
     const invalid = validateSpellInventory(state, content.spells ?? []);
     if (invalid) return failure("SPELL_INVENTORY_INVALID", invalid);
   }
+  const pendingSpellEncounter = state.pendingLocationEncounter;
+  const otherWorldWithoutCombat = command.type === "RESOLVE_DECISION" && pendingSpellEncounter?.deck === "other_world"
+    && !pendingSpellEncounter.ambushCombat
+    && !pendingSpellEncounter.queue.some(node => encounterAmbushes(node).length > 0);
   if (command.type === "RESOLVE_DECISION"
     && (state.pendingLocationEncounter || state.phase === "mythos")
-    && (spellEffectIsUnsupported(state, state.pendingLocationEncounter?.playerId ?? actorPlayerId, state.pendingLocationEncounter ? "combat" : "health_loss", content)
+    && (spellEffectIsUnsupported(state, state.pendingLocationEncounter?.playerId ?? actorPlayerId, state.pendingLocationEncounter ? otherWorldWithoutCombat ? "encounter" : "combat" : "health_loss", content)
       || spellEffectIsUnsupported(state, state.pendingLocationEncounter?.playerId ?? actorPlayerId, "sanity_loss", content))) return failure("SPELL_EFFECT_UNSUPPORTED", "Spell continuation effects are not implemented.");
   if (command.type === "FIGHT_MONSTER") {
     if (state.phase !== "encounter" || state.activePlayerId !== actorPlayerId || state.encounteredMonsterInstanceIds?.includes(command.monsterInstanceId)) {
       return failure("INVALID_COMBAT", "This Monster cannot be encountered again by this investigator.");
     }
     if (!context) return failure("RANDOM_INPUT_REQUIRED", "Combat requires server dice.");
-    const fought = resolveCombatEncounter(state, actorPlayerId, command.monsterInstanceId, content, context);
-    if (!fought.ok) return fought;
-    const nextCombat = fought.state;
-    nextCombat.stateVersion = state.stateVersion + 1;
-    nextCombat.encounteredMonsterInstanceIds = [...(state.encounteredMonsterInstanceIds ?? []), command.monsterInstanceId];
-    if (nextCombat.pendingDefeat || nextCombat.gameResult) return fought;
-    const player = nextCombat.players.find(candidate => candidate.id === actorPlayerId);
-    const remaining = nextCombat.monsters?.filter(monster => monster.locationId === player?.locationId) ?? [];
-    if (remaining.length && remaining.every(monster => nextCombat.encounteredMonsterInstanceIds?.includes(monster.id))) {
-      const advanced = advanceEncounterInvestigator(nextCombat, actorPlayerId);
-      if (!advanced.ok) return advanced;
-      advanced.state.stateVersion = state.stateVersion;
-      return success(advanced.state, [...fought.events, ...advanced.events]);
-    }
+    const fought = resolveCombatEncounter(state, actorPlayerId, command.monsterInstanceId, content, context, true);
+    if (fought.ok) fought.state.stateVersion = state.stateVersion + 1;
     return fought;
   }
   if (command.type === "RESOLVE_LOCATION_ENCOUNTER") {
@@ -3013,7 +4025,17 @@ function executeCommandImpl(
     if (!context) return failure("RANDOM_INPUT_REQUIRED", "Other World encounters require server randomness.");
     return resolveOtherWorldEncounter(state, actorPlayerId, command.gateId, content, context);
   }
+  if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && state.players.some(player => player.id === state.pendingLocationEncounter?.playerId && player.investigatorId === "norman_withers" && !player.artifactIds?.includes(silverKeyId)) && (!state.pendingLocationEncounter.trishWorldCheckpointRequired || !["encounter_other_world_02", "encounter_other_world_14", "encounter_other_world_11", "encounter_other_world_03", "encounter_other_world_09", "encounter_other_world_15", "encounter_other_world_07"].includes(state.pendingLocationEncounter.cardId))) return failure("ENCOUNTER_UNSUPPORTED", "This Norman Other World continuation is not executable yet.");
+  if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && otherWorldPeerTrishPresent(state, state.pendingLocationEncounter.playerId)) {
+    const peer = state.pendingLocationEncounter.trishPeer;
+    if (!peer || peer.version !== 1 || !state.players.some(player => player.id === peer.peerId && player.id !== state.pendingLocationEncounter!.playerId && !player.defeated && !player.eliminated && player.locationId === state.pendingLocationEncounter!.gateLocationId && player.investigatorId === "trish_scarborough")) return failure("ENCOUNTER_UNSUPPORTED", "Peer Trish consent is unavailable for this encounter.");
+  }
+  if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && state.activeTest?.continuation === "location_encounter" && !keyWorldTrishSupported(state, state.activeTest.playerId) && !state.pendingLocationEncounter.trishWorldCheckpointRequired && otherWorldTrishUnsupported(state, state.activeTest.playerId, state.activeTest.dicePool)) return failure("ENCOUNTER_UNSUPPORTED", "Trish's applicable Clue reroll interaction is not executable yet.");
   if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && !otherWorldBindingIsValid(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The bound Gate or Other World deck changed.");
+  if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world" && state.activeTest?.continuation === "location_encounter") {
+    const invalidClues = validateArtifactClues(state, content);
+    if (invalidClues) return invalidClues;
+  }
   if (command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter) {
     const invalidDynamic = validateEncounterDynamicInstructions(state, state.pendingLocationEncounter.queue, content);
     if (invalidDynamic) return invalidDynamic;
@@ -3029,6 +4051,7 @@ function executeCommandImpl(
     if (state.phase !== "mythos" || state.leadInvestigatorId !== actorPlayerId || !state.replacementWindow || state.currentMythosCardId || state.pendingDecision || state.pendingDefeat || state.activeTest) {
       return failure("WRONG_PHASE", "Only the Lead Investigator can begin the next round after Mythos and replacement choices.");
     }
+    if (state.privateState.silverKey && !silverKeyUsageIsValid(state)) return failure("CLUE_CONTENT_MISSING", "Invalid Silver Key round usage.");
     const nextRound = structuredClone(state);
     const leadIndex = nextRound.players.findIndex(player => player.id === nextRound.leadInvestigatorId);
     const first = [...nextRound.players.slice(leadIndex), ...nextRound.players.slice(0, leadIndex)]
@@ -3037,11 +4060,13 @@ function executeCommandImpl(
     nextRound.phase = "action";
     nextRound.activePlayerId = first.id;
     nextRound.turnNumber += 1;
+    if (nextRound.privateState.silverKey) nextRound.privateState.silverKey = { schemaVersion: 1, round: nextRound.turnNumber };
     if (nextRound.privateState.investigatorAbilityUsage) nextRound.privateState.investigatorAbilityUsage.normanClueSubstitutions = [];
     nextRound.actionsRemaining = 2;
     nextRound.performedActions = [];
     nextRound.usedConditionActionIds = [];
     nextRound.usedArtifactActionIds = [];
+    nextRound.privateState.usedStatueIds = [];
     if(nextRound.privateState.spellCasting) nextRound.privateState.spellCasting.usedPhysicalIds=[];
     nextRound.usedAssetRerollIds = [];
     nextRound.usedAssetDieModifierIds = [];
@@ -3072,12 +4097,37 @@ function executeCommandImpl(
     boardClues: state.boardClues?.map(clue => ({ ...clue })),
     reserveAssetIds: [...state.reserveAssetIds],
     assetDiscardIds: [...state.assetDiscardIds],
+    artifactDiscardIds: [...(state.artifactDiscardIds ?? [])],
     completedMysteryIds: [...state.completedMysteryIds],
     pendingDecision: state.pendingDecision ? cloneDecision(state.pendingDecision) : undefined,
     activeTest: state.activeTest ? { ...state.activeTest, dice: [...state.activeTest.dice], usedRerollAssetIds: state.activeTest.usedRerollAssetIds?.slice() } : undefined,
     pendingLocationEncounter: state.pendingLocationEncounter ? structuredClone(state.pendingLocationEncounter) : undefined,
     pendingRest: state.pendingRest ? structuredClone(state.pendingRest) : undefined,
     privateState: {
+      ...(state.privateState.silverKeyEncounter ? { silverKeyEncounter: state.privateState.silverKeyEncounter } : {}),
+      ...(state.privateState.trishWorldEncounter ? { trishWorldEncounter: state.privateState.trishWorldEncounter } : {}),
+      ...(state.privateState.silverKeyCondition ? { silverKeyCondition: state.privateState.silverKeyCondition } : {}),
+      ...(state.privateState.silverKeyPatrolling ? { silverKeyPatrolling: state.privateState.silverKeyPatrolling } : {}),
+      ...(state.privateState.silverKeyArrests ? { silverKeyArrests: state.privateState.silverKeyArrests } : {}),
+      ...(state.privateState.silverKeyInformation ? { silverKeyInformation: state.privateState.silverKeyInformation } : {}),
+      ...(state.privateState.silverKeyRest ? { silverKeyRest: state.privateState.silverKeyRest } : {}),
+      ...(state.privateState.silverKey ? { silverKey: structuredClone(state.privateState.silverKey) } : {}),
+      ...(state.privateState.purchaseGain ? { purchaseGain: structuredClone(state.privateState.purchaseGain) } : {}),
+      ...(state.privateState.usedStatueIds ? { usedStatueIds: [...state.privateState.usedStatueIds] } : {}),
+      ...(state.privateState.allForNothing ? { allForNothing: structuredClone(state.privateState.allForNothing) } : {}),
+      ...(state.privateState.patrolling ? { patrolling: structuredClone(state.privateState.patrolling) } : {}),
+      ...(state.privateState.arrests ? { arrests: structuredClone(state.privateState.arrests) } : {}),
+      ...(state.privateState.treacherousMagic ? { treacherousMagic: structuredClone(state.privateState.treacherousMagic) } : {}),
+      ...(state.privateState.nightmares ? { nightmares: structuredClone(state.privateState.nightmares) } : {}),
+      ...(state.privateState.burdenGreed ? { burdenGreed: structuredClone(state.privateState.burdenGreed) } : {}),
+      ...(state.privateState.heatWaveLoss ? { heatWaveLoss: structuredClone(state.privateState.heatWaveLoss) } : {}),
+      ...(state.privateState.lightningAction ? { lightningAction: structuredClone(state.privateState.lightningAction) } : {}),
+      ...(state.privateState.boardCombat ? { boardCombat: structuredClone(state.privateState.boardCombat) } : {}),
+      ...(state.privateState.bloodFlowsLoss ? { bloodFlowsLoss: structuredClone(state.privateState.bloodFlowsLoss) } : {}),
+      ...(state.privateState.tornAsunderLoss ? { tornAsunderLoss: structuredClone(state.privateState.tornAsunderLoss) } : {}),
+      ...(state.privateState.unexpectedBetrayalLoss ? { unexpectedBetrayalLoss: structuredClone(state.privateState.unexpectedBetrayalLoss) } : {}),
+      ...(state.privateState.tideOfDespairLoss ? { tideOfDespairLoss: structuredClone(state.privateState.tideOfDespairLoss) } : {}),
+      ...(state.privateState.fromBadToWorseLoss ? { fromBadToWorseLoss: structuredClone(state.privateState.fromBadToWorseLoss) } : {}),
       ...(state.privateState.investigatorAbilityUsageVersion === 1 ? { investigatorAbilityUsageVersion: 1 as const } : {}),
       ...(state.privateState.investigatorAbilityUsage ? { investigatorAbilityUsage: structuredClone(state.privateState.investigatorAbilityUsage) } : {}),
       ...(state.privateState.spells ? { spells: structuredClone(state.privateState.spells) } : {}),
@@ -3091,6 +4141,7 @@ function executeCommandImpl(
     },
   };
   const actor = next.players[actorIndex]!;
+  if (state.privateState.purchaseGain && (command.type !== "RESOLVE_DECISION" || !["sanctuary_condition", "delivery_recipient", "delivery_items", "wireless_recipient", "wireless_amount", "charter_move"].includes(state.pendingDecision?.continuation ?? ""))) return failure("DECISION_PENDING", "Finish the paid Service purchase first.");
 
   if (command.type === "RESOLVE_DEFEAT") {
     const defeat = state.pendingDefeat;
@@ -3133,14 +4184,32 @@ function executeCommandImpl(
     next.leadInvestigatorId = newLeadInvestigatorId;
     if (next.pendingMythosDamage) {
       next.stateVersion = state.stateVersion;
-      const continued = continueMythosDamage(next, content);
+      const continued = continueMythosDamage(next, content, context);
       if (!continued.ok) return continued;
       return { ...continued, events: [...events, ...continued.events] };
     }
     if (next.pendingFromBadToWorse) {
       next.stateVersion = state.stateVersion;
-      const continued = continueFromBadToWorse(next, content);
+      const continued = continueFromBadToWorse(next, content, context);
       if (!continued.ok) return continued;
+      return { ...continued, events: [...events, ...continued.events] };
+    }
+    if (next.privateState.treacherousMagic) {
+      const continued = continueTreacherousMagic(next, content, context);
+      if (!continued.ok) return continued;
+      continued.state.stateVersion = state.stateVersion + 1;
+      return { ...continued, events: [...events, ...continued.events] };
+    }
+    if (next.privateState.nightmares) {
+      const continued = continueNightmares(next, content, context);
+      if (!continued.ok) return continued;
+      continued.state.stateVersion = state.stateVersion + 1;
+      return { ...continued, events: [...events, ...continued.events] };
+    }
+    if (next.privateState.burdenGreed) {
+      const continued = continueBurdenGreed(next, content, context);
+      if (!continued.ok) return continued;
+      continued.state.stateVersion = state.stateVersion + 1;
       return { ...continued, events: [...events, ...continued.events] };
     }
     if (next.pendingHeatWave) {
@@ -3169,7 +4238,7 @@ function executeCommandImpl(
   if (state.pendingDefeat) return failure("INVALID_DEFEAT", "Resolve the pending defeat first.");
   if (command.type === "REPLACE_INVESTIGATOR") {
     if (!state.replacementWindow || !actor.defeated || actor.eliminated || state.awakened) return failure("WRONG_PHASE", "Replacement is available at the end of Mythos before awakening.");
-    if (state.players.some(player => player.investigatorId === command.investigatorId) || state.defeatedInvestigators?.some(player => player.investigatorId === command.investigatorId)) return failure("INVESTIGATOR_TAKEN", "That investigator is unavailable.");
+    if (state.players.some(player => player.investigatorId === command.investigatorId) || state.defeatedInvestigators?.some(player => player.investigatorId === command.investigatorId) || state.boxedInvestigatorIds?.includes(command.investigatorId)) return failure("INVESTIGATOR_TAKEN", "That investigator is unavailable.");
     const setup = content.investigators[command.investigatorId];
     if (!setup) return failure("INVESTIGATOR_CONTENT_MISSING", "Investigator setup is missing.");
     if (next.privateState.tokenPoolById.clues) {
@@ -3204,7 +4273,7 @@ function executeCommandImpl(
       const pile = piles.find(cards => cards.includes(id));
       if (pile) { pile.splice(pile.indexOf(id), 1); actor.assetIds.push(id); }
     }
-    refillReserve(next);
+    if (!refillAssetReserve(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Reserve refill requires valid Asset shuffle input.");
     if (setup.startingSpellIds?.length) {
       if (!context) return failure("RANDOM_INPUT_REQUIRED", "Starting Spells require server randomness.");
       const granted = grantStartingSpells(next, actorPlayerId, content, context);
@@ -3254,6 +4323,37 @@ function executeCommandImpl(
       || selections.some((selection) => !decision.optionIds.includes(selection))
     ) {
       return failure("INVALID_DECISION_SELECTION", "The selected options are not legal for this decision.");
+    }
+    if (decision.continuation === "trish_peer_consent") {
+      const pending = next.pendingLocationEncounter;
+      const peer = pending?.trishPeer;
+      if (!context || !peer?.requested || peer.peerId !== actorPlayerId || !next.activeTest || next.activeTest.playerId !== pending?.playerId || decision.kind !== "encounter_choice" || selections.length !== 1 || !["allow", "decline"].includes(selections[0]!)) return failure("INVALID_DECISION_SELECTION", "The Trish consent is unavailable.");
+      const requested = peer.requested;
+      const [payment, first] = requested.split(":");
+      peer.approved = selections[0] === "allow" ? requested : `${payment === "trish-key" ? "silver-key-discount:" : payment === "trish-norman" ? "norman-sanity:" : "die-"}${first}`;
+      peer.requested = undefined;
+      if (!createTestRerollDecision(next, next.activeTest, content, context) || !next.pendingDecision?.optionIds.includes(peer.approved)) return failure("ACTIVE_TEST_MISSING", "The original reroll decision is unavailable.");
+      const label = next.pendingDecision.optionLabels?.[peer.approved] ?? peer.approved;
+      next.pendingDecision.optionIds = [peer.approved];
+      next.pendingDecision.optionLabels = { [peer.approved]: label };
+      next.pendingDecision.minSelections = 1;
+      next.pendingDecision.prompt = "Continue the selected Clue reroll.";
+      return success(next, [{ type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [...selections] }]);
+    }
+    if (decision.continuation === "mythos_reckoning_order") {
+      if (!context) return failure("RANDOM_INPUT_REQUIRED", "Ongoing Reckoning requires server context.");
+      const sources = state.ongoingMythosCardIds ?? [];
+      if (actorPlayerId !== state.leadInvestigatorId || decision.kind !== "choose_mythos_reckoning"
+        || decision.minSelections !== 1 || decision.maxSelections !== 1 || selections.length !== 1
+        || sources.length < 2 || decision.optionIds.length !== sources.length
+        || new Set(decision.optionIds).size !== sources.length || sources.some(id => !decision.optionIds.includes(id))) {
+        return failure("MYTHOS_CONTENT_MISSING", "The Ongoing Reckoning choice no longer matches its sources.");
+      }
+      next.pendingDecision = undefined;
+      const resolved = resolveMythosReckoning(next, content, context, selections[0]);
+      if (!resolved.ok) return resolved;
+      resolved.state.stateVersion = state.stateVersion + 1;
+      return { ...resolved, events: [{ type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [...selections] }, ...resolved.events] };
     }
     if (decision.continuation === "mythos_omen_choice") {
       const card = content.mythosCards?.find(candidate => candidate.id === state.currentMythosCardId);
@@ -3428,16 +4528,17 @@ function executeCommandImpl(
       next.monsterLocationIds = [...new Set(next.monsters.map(candidate => candidate.locationId))];
       next.privateState.tokenPoolById[poolKey] = instance.setAside ? [...pool, instance.monsterId] : context.shuffle([...pool, instance.monsterId]);
       next.pendingDecision = undefined;
-      const damaged = damageInvestigator(next, actorPlayerId, toughness, 0, content);
-      if (!damaged.ok) return damaged;
-      damaged.state.stateVersion = state.stateVersion;
-      const events: GameEvent[] = [
+      next.privateState.bloodFlowsLoss = { cardId: state.currentMythosCardId!, playerId: actorPlayerId,
+        healthLoss: toughness, sanityLoss: 0, clueLoss: 0, declinedAssetIds: [], monsterInstanceId,
+        monsterId: instance.monsterId, originalHealthLoss: toughness,
+        investigatorCount: next.players.filter(player => !player.defeated && !player.eliminated).length };
+      const continued = continueBloodFlows(next, content, context);
+      if (!continued.ok) return continued;
+      return { ...continued, events: [
         { type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [monsterInstanceId] },
         { type: "MONSTER_DISCARDED", monsterInstanceId, monsterId: instance.monsterId },
-        ...damaged.events,
-      ];
-      if (damaged.state.pendingDefeat || damaged.state.gameResult) return success(damaged.state, events);
-      return finishMythosEvent(state, damaged.state, events, content);
+        ...continued.events,
+      ] };
     }
     if (decision.continuation === "mythos_heat_wave") {
       const card = content.mythosCards?.find(candidate => candidate.id === state.currentMythosCardId);
@@ -3448,12 +4549,14 @@ function executeCommandImpl(
       const choice = selections[0]!;
       if (choice === "become_delayed" && actor.delayed) return failure("INVALID_DECISION_SELECTION", "An already Delayed investigator cannot choose to become Delayed again.");
       if (choice === "lose_health" && !actor.investigatorId) return failure("INVESTIGATOR_CONTENT_MISSING", "The investigator's Health setup is missing.");
-      if (choice === "lose_health" && (actor.health ?? 0) <= 3 && (state.doom ?? 0) <= 1 && state.ancientOneId !== "azathoth") {
-        return failure("AWAKENING_UNSUPPORTED", "Ancient One awakening is not implemented yet.");
-      }
-      const resolved = choice === "become_delayed" ? delayInvestigator(next, actorPlayerId)
-        : choice === "lose_health" ? damageInvestigator(next, actorPlayerId, 3, 0, content)
-          : failure("INVALID_DECISION_SELECTION", "That Heat Wave choice is invalid.");
+      let resolved: CommandResult;
+      if (choice === "become_delayed") resolved = delayInvestigator(next, actorPlayerId);
+      else if (choice === "lose_health") {
+        if (next.privateState.heatWaveLoss) return failure("MYTHOS_CONTENT_MISSING", "A Heat Wave loss is already pending.");
+        next.privateState.heatWaveLoss = { cardId: state.currentMythosCardId!, playerId: actorPlayerId,
+          healthLoss: 3, sanityLoss: 0, clueLoss: 0, declinedAssetIds: [] };
+        resolved = success(next, []);
+      } else return failure("INVALID_DECISION_SELECTION", "That Heat Wave choice is invalid.");
       if (!resolved.ok) return resolved;
       resolved.state.pendingDecision = undefined;
       resolved.state.stateVersion = state.stateVersion;
@@ -3479,10 +4582,10 @@ function executeCommandImpl(
         }
         resolved = success(next, [{ type: "CONDITION_DISCARDED", playerId: actorPlayerId, conditionId: publicConditionId(conditionId) }]);
       } else if (choice === "lose_health_and_sanity") {
-        if ((actor.health ?? 0) <= 2 || (actor.sanity ?? 0) <= 2) {
-          if ((state.doom ?? 0) <= 1 && state.ancientOneId !== "azathoth") return failure("AWAKENING_UNSUPPORTED", "Ancient One awakening is not implemented yet.");
-        }
-        resolved = damageInvestigator(next, actorPlayerId, 2, 2, content);
+        if (next.privateState.tideOfDespairLoss) return failure("MYTHOS_CONTENT_MISSING", "A Tide loss is already pending.");
+        next.privateState.tideOfDespairLoss = { cardId: state.currentMythosCardId!, playerId: actorPlayerId,
+          healthLoss: 2, sanityLoss: 2, clueLoss: 0, declinedAssetIds: [] };
+        resolved = success(next, []);
       } else return failure("INVALID_DECISION_SELECTION", "That Tide of Despair choice is invalid.");
       if (!resolved.ok) return resolved;
       resolved.state.pendingDecision = undefined;
@@ -3505,23 +4608,13 @@ function executeCommandImpl(
         return failure("INVALID_DECISION_SELECTION", "That Ally is no longer held.");
       }
       if (!actor.investigatorId) return failure("INVESTIGATOR_CONTENT_MISSING", "The investigator's Health setup is missing.");
-      if ((actor.health ?? 0) <= 3 && (state.doom ?? 0) <= 1 && state.ancientOneId !== "azathoth") {
-        return failure("AWAKENING_UNSUPPORTED", "Ancient One awakening is not implemented yet.");
-      }
-      const damaged = damageInvestigator(next, actorPlayerId, 3, 0, content);
-      if (!damaged.ok) return damaged;
-      const damagedActor = damaged.state.players.find(player => player.id === actorPlayerId)!;
-      damagedActor.assetIds = damagedActor.assetIds.filter(id => id !== assetId);
-      damaged.state.assetDiscardIds.push(assetId);
-      damaged.state.pendingDecision = undefined;
-      damaged.state.stateVersion = state.stateVersion;
-      const events: GameEvent[] = [
-        { type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [assetId] },
-        ...damaged.events,
-        { type: "ASSET_DISCARDED", playerId: actorPlayerId, assetId, reason: "mythos" },
-      ];
-      if (damaged.state.pendingDefeat || damaged.state.gameResult) return success(damaged.state, events);
-      const continued = continueUnexpectedBetrayal(damaged.state, content, context);
+      if (next.privateState.unexpectedBetrayalLoss) return failure("MYTHOS_CONTENT_MISSING", "An Unexpected Betrayal loss is already pending.");
+      next.privateState.unexpectedBetrayalLoss = { cardId: state.currentMythosCardId!, playerId: actorPlayerId,
+        healthLoss: 3, sanityLoss: 0, clueLoss: 0, declinedAssetIds: [], allyAssetId: assetId };
+      next.pendingDecision = undefined;
+      next.stateVersion = state.stateVersion;
+      const events: GameEvent[] = [{ type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [assetId] }];
+      const continued = continueUnexpectedBetrayal(next, content, context);
       if (!continued.ok) return continued;
       continued.state.stateVersion = state.stateVersion + 1;
       return { ...continued, events: [...events, ...continued.events] };
@@ -3529,9 +4622,33 @@ function executeCommandImpl(
     if (decision.kind === "artifact_payment") {
       const selected = selections[0]!;
       const isVermis = decision.optionIds.every(id => id.startsWith("vermis:"));
-      const source = isVermis ? "artifact_de_vermis_mysteriis" : "artifact_cultes_des_goules";
+      const isNecronomicon = decision.optionIds.length === 2 && decision.optionIds[0] === "necronomicon:accept" && decision.optionIds[1] === "necronomicon:skip";
+      const source = isVermis ? "artifact_de_vermis_mysteriis" : isNecronomicon ? "artifact_necronomicon" : "artifact_cultes_des_goules";
       const invalid = validateTomeAction(next, actor, content, source);
       if (invalid) return invalid;
+      if (isNecronomicon) {
+        const events: GameEvent[] = [{ type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [...selections] }];
+        if (selected === "necronomicon:accept") {
+          if ((actor.sanity ?? 0) <= 1) return failure("INVALID_DECISION_SELECTION", "Not enough spendable Sanity.");
+          if (!context) return failure("RANDOM_INPUT_REQUIRED", "Spell gain requires server randomness.");
+          // Each request validates the evolving inventory. Keep both gains on their
+          // own copies until successful so a failed second shuffle cannot partly pay.
+          const gains = withStartingSpellRandomTransaction(context, () => {
+            const first = gainSpell(next, actor.id, { type: "random" }, content, context);
+            if (!first.ok) return first;
+            const second = gainSpell(first.state, actor.id, { type: "random" }, content, context);
+            if (!second.ok) return second;
+            return { ...second, events: [...first.events, ...second.events] };
+          });
+          if (!gains.ok) return gains;
+          next.privateState.spells = gains.state.privateState.spells;
+          actor.sanity = actor.sanity! - 1;
+          events.push(...gains.events);
+        }
+        next.pendingDecision = undefined;
+        completeArtifactAction(next, actor.id, events, source);
+        return success(next, events);
+      }
       if (isVermis) {
         const events: GameEvent[] = [{ type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [...selections] }];
         if (selected !== "vermis:skip") {
@@ -3580,13 +4697,89 @@ function executeCommandImpl(
         if (instance.damage >= toughness) {
           next.monsters = next.monsters!.filter(monster => monster.id !== instance.id);
           next.monsterLocationIds = [...new Set(next.monsters.map(monster => monster.locationId))];
-          if (definition.type === "normal" && !instance.setAside) next.privateState.tokenPoolById.monsters = [...(next.privateState.tokenPoolById.monsters ?? []), instance.monsterId];
+          const returnError = returnDefeatedMonster(next, instance, definition.type, context);
+          if (returnError) return failure("MONSTER_RANDOM_INPUT_INVALID", returnError);
           events.push({ type: "MONSTER_DEFEATED", monsterInstanceId: instance.id, monsterId: instance.monsterId });
         }
       }
       next.pendingDecision = undefined;
       completeArtifactAction(next, actorPlayerId, events);
       return success(next, events);
+    }
+    if (decision.continuation === "lightning_damage_prevention") {
+      if (!context) return failure("RANDOM_INPUT_REQUIRED", "Lightning Gun requires server-owned continuation input.");
+      const result = resumeLightningAction(state, decision, selections, content, context, lightningAdapters);
+      return result.ok ? success(result.state, result.events) : result;
+    }
+    if (decision.continuation === "combat_damage_prevention") {
+      if (!context) return failure("RANDOM_INPUT_REQUIRED", "Combat continuation requires server dice.");
+      if (!validBoardCombat(next, content)) return failure("INVALID_COMBAT", "The combat binding is no longer valid.");
+      const loss = next.privateState.boardCombat!.loss;
+      const source = boundMythosPrevention(next, loss, decision, content);
+      if (!source) return failure("INVALID_DECISION_SELECTION", "The original prevention Item is no longer available.");
+      const selected = selections[0]!;
+      const events: GameEvent[] = [{ type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [...selections] }];
+      if (selected === "skip") loss.declinedAssetIds.push(preventionId(source));
+      else {
+        const key = source.resource === "health" ? "healthLoss" : "sanityLoss";
+        if (!isPreventionSelection(source, selected) && (selected !== `${preventionId(source)}:prevent-1` || source.kind !== "asset" || loss[key] <= 1)) return failure("INVALID_DECISION_SELECTION", "Choose the offered prevention amount.");
+        const paid = consumePrevention(next, source, "encounter", content, selected);
+        if (!paid) return failure("INVALID_DECISION_SELECTION", "The prevention payment changed.");
+        events.push(...paid);
+        loss[key] = Math.max(0, loss[key] - (selected.endsWith(":prevent-1") ? 1 : source.amount));
+
+      }
+      loss.offered = undefined;
+      next.pendingDecision = undefined;
+      // The validated payment may spend Sanity; rebind before resuming combat.
+      next.privateState.boardCombat!.binding = boardCombatBinding(next, next.privateState.boardCombat!.playerId, content);
+      const continued = continueBoardCombat(next, content, context);
+      return continued.ok ? { ...continued, events: [...events, ...continued.events] } : continued;
+    }
+    if (decision.continuation === "mythos_all_for_nothing" || decision.continuation === "mythos_all_for_nothing_key_consent") return continueAllForNothing(state, content, context, decision, selections);
+    if (decision.continuation === "mythos_patrolling") return continuePatrolling(next, content, context, state.privateState.patrolling!.mode, decision, selections);
+    if (decision.continuation === "mythos_arrests") return continueArrests(next, content, context, decision, selections);
+    if (decision.continuation === "mythos_treacherous_magic") return continueTreacherousMagic(next, content, context, decision, selections);
+    if (decision.continuation === "mythos_nightmares") return continueNightmares(next, content, context, decision, selections);
+    if (decision.continuation === "mythos_burden_greed") return continueBurdenGreed(next, content, context, decision, selections);
+    if (decision.continuation === "mythos_damage_prevention") {
+      const card = content.mythosCards?.find(candidate => candidate.id === next.currentMythosCardId);
+      const magic = card?.effect?.type === "each_investigator_treacherous_magic";
+      const nightmares = card?.effect?.type === "each_investigator_haunting_nightmares";
+      const burden = card?.effect?.type === "each_investigator_burden_of_greed";
+      const blood = card?.effect?.type === "lead_discard_monster_lose_toughness_health";
+      const torn = card?.effect?.type === "torn_asunder";
+      const tide = card?.effect?.type === "each_investigator_tide_of_despair";
+      const heat = card?.effect?.type === "each_investigator_choose_heat_wave";
+      const betrayal = card?.effect?.type === "each_investigator_with_ally_betrayed";
+      const loss = magic ? next.privateState.treacherousMagic?.loss : nightmares ? next.privateState.nightmares?.loss : burden ? next.privateState.burdenGreed?.loss : blood ? next.privateState.bloodFlowsLoss : torn ? next.privateState.tornAsunderLoss : betrayal ? next.privateState.unexpectedBetrayalLoss : heat ? next.privateState.heatWaveLoss : tide ? next.privateState.tideOfDespairLoss : next.privateState.fromBadToWorseLoss;
+      const lifecycle = magic ? next.privateState.treacherousMagic : nightmares ? next.privateState.nightmares : burden ? next.privateState.burdenGreed : blood ? next.privateState.bloodFlowsLoss : torn ? next.pendingMythosDamage : betrayal ? next.pendingUnexpectedBetrayal : heat ? next.pendingHeatWave : tide ? next.pendingTideOfDespair : next.pendingFromBadToWorse;
+      if (!loss || next.phase !== "mythos" || next.pendingDefeat || !lifecycle
+        || loss.cardId !== next.currentMythosCardId || loss.cardId !== lifecycle.cardId
+        || (!magic && !nightmares && !burden && !blood && !torn && !betrayal && !heat && !tide && card?.effect?.type !== "each_investigator_from_bad_to_worse") || next.currentMythosIconIndex !== card?.icons?.length) {
+        return failure("MYTHOS_CONTENT_MISSING", "The prevention no longer matches its Mythos loss.");
+      }
+      if (blood && !validBloodFlowsLoss(next)) return failure("MYTHOS_CONTENT_MISSING", "The pending loss no longer matches Blood Flows.");
+      if (torn && !validTornAsunderLoss(next, loss)) return failure("MYTHOS_CONTENT_MISSING", "The pending loss no longer matches Torn Asunder.");
+      const source = boundMythosPrevention(next, loss, decision, content);
+      if (!source) return failure("INVALID_DECISION_SELECTION", "The offered physical prevention Asset is no longer available.");
+      const selected = selections[0]!;
+      const events: GameEvent[] = [{ type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [...selections] }];
+      if (selected === "skip") loss.declinedAssetIds.push(preventionId(source));
+      else {
+        const key = source.resource === "health" ? "healthLoss" : "sanityLoss";
+        if (!isPreventionSelection(source, selected) && (selected !== `${preventionId(source)}:prevent-1` || source.kind !== "asset" || loss[key] <= 1)) return failure("INVALID_DECISION_SELECTION", "Choose the offered prevention amount.");
+        const paid = consumePrevention(next, source, "mythos", content, selected);
+        if (!paid) return failure("INVALID_DECISION_SELECTION", "The prevention payment changed.");
+        events.push(...paid);
+        loss[key] = Math.max(0, loss[key] - (selected.endsWith(":prevent-1") ? 1 : source.amount));
+
+      }
+      loss.offered = undefined;
+      next.pendingDecision = undefined;
+      const continued = magic ? continueTreacherousMagic(next, content, context) : nightmares ? continueNightmares(next, content, context) : burden ? continueBurdenGreed(next, content, context) : blood ? continueBloodFlows(next, content, context) : torn ? continueMythosDamage(next, content, context) : betrayal ? continueUnexpectedBetrayal(next, content, context) : heat ? continueHeatWave(next, content, context) : tide ? continueTideOfDespair(next, content, context) : continueFromBadToWorse(next, content, context);
+      if (!continued.ok) return continued;
+      return { ...continued, events: [...events, ...continued.events] };
     }
     if (decision.continuation === "location_encounter_choice") {
       if (!context) return failure("RANDOM_INPUT_REQUIRED", "Encounter choices require server randomness.");
@@ -3602,46 +4795,92 @@ function executeCommandImpl(
         const recipient = next.players.find(player => player.id === pending.playerId);
         // Bind even a decline to the exact card originally offered, not another
         // card belonging to the same holder after checkpoint restoration.
-        const source = recipient ? encounterDamagePreventions(next, recipient, content).find(source =>
-          source.playerId === actorPlayerId && decision.optionIds.includes(source.assetId)
-          && !node.declinedPlayerIds.includes(source.playerId) && !node.declinedAssetIds?.includes(source.assetId)
-          && (source.resource === "health" ? node.healthLoss : node.sanityLoss) > 0) : undefined;
-        if (!recipient || recipient.defeated || recipient.eliminated || !source || !physicalAssetIsUnique(next, source.assetId)) return failure("INVALID_DECISION_SELECTION", "This damage prevention is no longer available.");
-        if (selected === "skip") (node.declinedAssetIds ??= []).push(source.assetId);
+        const loss = { cardId: pending.cardId, playerId: pending.playerId, healthLoss: node.healthLoss, sanityLoss: node.sanityLoss, clueLoss: 0, declinedAssetIds: node.declinedAssetIds ?? [], offered: node.offered };
+        const source = boundMythosPrevention(next, loss, decision, content);
+        if (!recipient || recipient.defeated || recipient.eliminated || !source || node.declinedPlayerIds.includes(source.playerId) || !preventionSourceIsValid(next, source, content)) return failure("INVALID_DECISION_SELECTION", "This damage prevention is no longer available.");
+        node.offered = undefined;
+        if (selected === "skip") (node.declinedAssetIds ??= []).push(preventionId(source));
         else {
-          if (selected !== source.assetId && selected !== `${source.assetId}:prevent-1`) return failure("INVALID_DECISION_SELECTION", "That physical prevention Asset is unavailable.");
-          actor.assetIds.splice(actor.assetIds.indexOf(source.assetId), 1);
-          next.assetDiscardIds.push(source.assetId);
+          if (!isPreventionSelection(source, selected) && (source.kind !== "asset" || selected !== `${preventionId(source)}:prevent-1`)) return failure("INVALID_DECISION_SELECTION", "That physical prevention Asset is unavailable.");
+          const paid = consumePrevention(next, source, "encounter", content, selected);
+        if (!paid) return failure("INVALID_DECISION_SELECTION", "The prevention payment changed.");
+        events.push(...paid);
+          if (!recycleEncounterAssets(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Asset recycling requires valid shuffle input.");
           const lossKey = source.resource === "health" ? "healthLoss" : "sanityLoss";
           node[lossKey] = Math.max(0, node[lossKey] - (selected.endsWith(":prevent-1") ? 1 : source.amount));
-          events.push({ type: "ASSET_DISCARDED", playerId: actorPlayerId, assetId: source.assetId, reason: "encounter" });
+
         }
       } else if (node.kind === "choice") {
         const option = node.options[Number(selected.slice("option-".length))];
         if (!option) return failure("INVALID_DECISION_SELECTION", "The printed choice is unavailable.");
         pending.queue.splice(0, 1, option);
       } else if (node.kind === "optional") {
-        if (node.cost.length === 1 && node.cost[0]?.kind === "discard_item_assets" && selected !== "skip") {
-          if (!canPayEncounterCost(next, actor, node.cost, content) || !encounterItemAssetIds(actor, content).includes(selected)) return failure("INVALID_DECISION_SELECTION", "Choose one conserved Item Asset you own.");
-          actor.assetIds.splice(actor.assetIds.indexOf(selected), 1);
-          next.assetDiscardIds.push(selected);
-          events.push({ type: "ASSET_DISCARDED", playerId: actorPlayerId, assetId: selected, reason: "encounter" });
+        const nominalClues = otherWorldClueCost(next, node.cost);
+        if (nominalClues && (actor.artifactIds?.includes(silverKeyId) || pending.trishWorldCheckpointRequired && actor.investigatorId === "norman_withers") && ["accept", "accept-norman", "accept-silver-key", "accept-silver-key-norman"].includes(selected)) {
+          const mode = selected === "accept" ? "clues" : selected === "accept-norman" ? "norman" : selected === "accept-silver-key" ? "silver-key" : "silver-key-norman";
+          const quote = quoteCluePayment(next, actorPlayerId, nominalClues, mode, content);
+          if (!quote || !consumeCluePayment(next, quote, content)) return failure("INVALID_DECISION_SELECTION", "The quoted Clue payment is unavailable.");
+          if (quote.sanitySpent) events.push({ type: "SANITY_SPENT_FOR_CLUE_PAYMENT", playerId: actorPlayerId, amount: 1 });
+          if (quote.cluesSpent) events.push({ type: "CLUES_DISCARDED", playerId: actorPlayerId, amount: quote.cluesSpent });
+          if (quote.silverKeyBinding) events.push({ type: "ARTIFACT_CLUE_DISCOUNT_USED", playerId: actorPlayerId, artifactId: silverKeyId, nominalClues, cluesSpent: quote.cluesSpent });
           pending.queue.splice(0, 1, node.reward);
+        } else if (node.cost.length === 1 && (node.cost[0]?.kind === "discard_item_assets" || node.cost[0]?.kind === "discard_item_possession") && selected !== "skip") {
+          const items = node.cost[0].kind === "discard_item_possession" ? encounterItemPossessionIds(actor, content) : encounterItemAssetIds(actor, content);
+          if (!canPayEncounterCost(next, actor, node.cost, content) || !items.includes(selected)) return failure("INVALID_DECISION_SELECTION", "Choose one conserved Item you own.");
+          if (actor.artifactIds?.includes(selected)) {
+            if (!artifactSupplyIsValid(next, content)) return failure("ARTIFACT_CONTENT_MISSING", "The physical Artifact supply is inconsistent.");
+            actor.artifactIds.splice(actor.artifactIds.indexOf(selected), 1);
+            next.artifactDiscardIds = [...(next.artifactDiscardIds ?? []), selected];
+            if (!recycleArtifacts(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Artifact recycling requires valid shuffle input.");
+          } else {
+            actor.assetIds.splice(actor.assetIds.indexOf(selected), 1);
+            next.assetDiscardIds.push(selected);
+            events.push({ type: "ASSET_DISCARDED", playerId: actorPlayerId, assetId: selected, reason: "encounter" });
+            if (!recycleEncounterAssets(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Asset recycling requires valid shuffle input.");
+          }
+          const terminalKeyPayment = selected === silverKeyId && pending.deck === "other_world" && pending.cardId === "encounter_other_world_18"
+            && pending.queue.length === 1 && node.cost[0].kind === "discard_item_possession"
+            && node.reward.kind === "effects" && node.reward.effects.length === 1 && node.reward.effects[0]?.kind === "close_encountered_gate";
+          pending.queue.splice(0, 1, node.reward);
+          if (terminalKeyPayment) {
+            const result = continueLocationEncounter(next, content, context, events, true);
+            return result.ok && result.state.pendingLocationEncounter ? failure("ENCOUNTER_CONTENT_MISSING", "Terminal payment did not finish the encounter.") : result;
+          }
         } else if (selected === "accept") {
           if (!canPayEncounterCost(next, actor, node.cost, content)) return failure("INVALID_DECISION_SELECTION", "The printed cost cannot be paid in full.");
-          pending.queue.splice(0, 1, { kind: "effects", effects: node.cost.map(effect => effect.kind === "delay" || effect.kind === "condition" ? { ...effect, accepted: true } : effect) }, node.reward);
+          pending.queue.splice(0, 1, { kind: "effects", paidCost: true, effects: node.cost.map(effect => effect.kind === "delay" || effect.kind === "condition" ? { ...effect, accepted: true } : effect) }, node.reward);
         } else if (selected === "skip") {
           if (node.decline) pending.queue.splice(0, 1, node.decline);
           else pending.queue.shift();
         }
         else return failure("INVALID_DECISION_SELECTION", "Choose whether to pay the printed cost.");
-      } else if (node.kind === "effects" && node.effects[0]?.kind === "discard_item_assets") {
-        if (!encounterItemAssetIds(actor, content).includes(selected) || !encounterItemsAreConserved(next, actor, content)) return failure("INVALID_DECISION_SELECTION", "That physical Item Asset cannot satisfy this discard.");
-        actor.assetIds.splice(actor.assetIds.indexOf(selected), 1);
-        next.assetDiscardIds.push(selected);
-        if (node.effects[0].amount === 2) node.effects[0].amount = 1;
+      } else if (node.kind === "effects" && node.effects[0]?.kind === "asset" && node.effects[0].source === "reserve") {
+        const gained = gainEncounterItem(next, actorPlayerId, "reserve", content, context, selected);
+        if (!gained.ok) return gained;
+        gained.state.pendingLocationEncounter!.queue[0] = { ...node, effects: node.effects.slice(1) };
+        return continueLocationEncounter(gained.state, content, context, [...events, ...gained.events]);
+      } else if (node.kind === "effects" && (node.effects[0]?.kind === "discard_item_assets" || node.effects[0]?.kind === "discard_item_possession")) {
+        const targets = node.effects[0].kind === "discard_item_possession" ? encounterItemPossessionIds(actor, content) : encounterItemAssetIds(actor, content);
+        if (!targets.includes(selected) || !encounterItemsAreConserved(next, actor, content)) return failure("INVALID_DECISION_SELECTION", "That physical Item cannot satisfy this discard.");
+        const terminalKeyDiscard = selected === silverKeyId && pending.deck === "other_world" && pending.cardId === "encounter_other_world_21"
+          && pending.queue.length === 1 && node.effects.length === 1 && node.effects[0].kind === "discard_item_possession";
+        if (actor.artifactIds?.includes(selected)) {
+          if (!artifactSupplyIsValid(next, content)) return failure("ARTIFACT_CONTENT_MISSING", "The physical Artifact supply is inconsistent.");
+          actor.artifactIds.splice(actor.artifactIds.indexOf(selected), 1);
+          next.artifactDiscardIds = [...(next.artifactDiscardIds ?? []), selected];
+          if (!recycleArtifacts(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Artifact recycling requires valid shuffle input.");
+        } else {
+          actor.assetIds.splice(actor.assetIds.indexOf(selected), 1);
+          next.assetDiscardIds.push(selected);
+          events.push({ type: "ASSET_DISCARDED", playerId: actorPlayerId, assetId: selected, reason: "encounter" });
+          if (!recycleEncounterAssets(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Asset recycling requires valid shuffle input.");
+        }
+        if (node.effects[0].kind === "discard_item_assets" && node.effects[0].amount === 2) node.effects[0].amount = 1;
         else node.effects.shift();
-        events.push({ type: "ASSET_DISCARDED", playerId: actorPlayerId, assetId: selected, reason: "encounter" });
+        if (terminalKeyDiscard) {
+          const result = continueLocationEncounter(next, content, context, events, true);
+          return result.ok && result.state.pendingLocationEncounter ? failure("ENCOUNTER_CONTENT_MISSING", "Terminal discard did not finish the encounter.") : result;
+        }
       } else if (node.kind === "effects" && node.effects[0]?.kind === "discard") {
         const effect = node.effects[0];
         const definition = content.conditions?.find(card => card.id === selected);
@@ -3668,7 +4907,7 @@ function executeCommandImpl(
         if (selected !== "once" && selected !== "twice") return failure("INVALID_DECISION_SELECTION", "Choose the number of improvements.");
         node.effects[0].amount = selected === "twice" ? 2 : 1;
       } else if (node.kind === "effects" && node.effects[0]?.kind === "spawn_clues" && node.effects[0].target === "chosen_space") {
-        if (!content.map.locationTypes[selected as LocationId]) return failure("INVALID_DECISION_SELECTION", "Choose a board space.");
+        if (!Object.hasOwn(content.map.locationTypes, selected) || !content.map.locationTypes[selected as LocationId]) return failure("INVALID_DECISION_SELECTION", "Choose a board space.");
         const effect = node.effects.shift()!;
         if (effect.kind !== "spawn_clues") return failure("ENCOUNTER_CONTENT_MISSING", "The Clue placement instruction is missing.");
         for (let count = 0; count < effect.amount; count++) {
@@ -3702,6 +4941,19 @@ function executeCommandImpl(
         if (invalid) return invalid;
         if (rest.remainingAssetIds.some(id => !restAssetSources(next, actor, content).includes(id))) return failure("ASSET_CONTENT_MISSING", "A remaining Rest source is unavailable.");
       }
+      const choice = selections[0];
+      const peer = next.pendingLocationEncounter?.trishPeer;
+      if (peer && choice && (choice.startsWith("trish-clue:") || choice.startsWith("trish-key:") || choice.startsWith("trish-norman:")) && peer.approved !== choice) {
+        if (!context || peer.requested || !otherWorldPeerTrishPresent(next, actorPlayerId)) return failure("INVALID_DECISION_SELECTION", "The Trish consent is unavailable.");
+        peer.approved = undefined;
+        peer.requested = choice;
+        const [, first, second] = choice.split(":");
+        const payment = choice.startsWith("trish-key:") ? "Silver Key discount" : choice.startsWith("trish-norman:") ? "1 Sanity" : "1 Clue";
+        next.pendingDecision = { id: context.createId(), kind: "encounter_choice", playerId: peer.peerId, visibility: "owner", prompt: "Choose whether to allow Trish's ability.", optionIds: ["allow", "decline"], optionLabels: { allow: `Allow ${payment}: reroll dice ${Number(first) + 1} and ${Number(second) + 1}`, decline: "Decline: reroll the first die only" }, minSelections: 1, maxSelections: 1, continuation: "trish_peer_consent" };
+        return success(next, [{ type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [...selections] }]);
+      }
+      if (peer?.approved && choice !== peer.approved) return failure("INVALID_DECISION_SELECTION", "Continue the agreed Clue reroll.");
+      if (peer) peer.approved = undefined;
       const events: GameEvent[] = [{
         type: "DECISION_RESOLVED",
         decisionId: decision.id,
@@ -3720,12 +4972,28 @@ function executeCommandImpl(
       }
       const selectedDie = selections[0];
       if (selectedDie) {
+        const trishClue = selectedDie.startsWith("trish-clue:");
+        const trishKey = selectedDie.startsWith("trish-key:");
+        const trishNorman = selectedDie.startsWith("trish-norman:");
+        const trishPair = trishClue || trishKey || trishNorman ? selectedDie.split(":").slice(1).map(Number) : undefined;
+        if (trishPair && (!keyWorldTrishSupported(next, actorPlayerId) && !next.pendingLocationEncounter?.trishWorldCheckpointRequired || next.pendingLocationEncounter?.deck !== "other_world"
+          || !otherWorldTrishPresent(next, actorPlayerId) || trishPair.length !== 2 || !Number.isInteger(trishPair[0]) || !Number.isInteger(trishPair[1])
+          || trishPair[0]! < 0 || trishPair[1]! < 0 || trishPair[1] === trishPair[0] || trishPair[1]! >= activeTest.dice.length || trishPair[0]! >= activeTest.dice.length)) return failure("INVALID_DECISION_SELECTION", "The Trish reroll is unavailable.");
+        const keyReroll = selectedDie.startsWith("silver-key-reroll:");
+        const keyPayment = selectedDie.startsWith("silver-key-discount:");
         const normanPayment = selectedDie.startsWith("norman-sanity:");
         const increment = selectedDie.startsWith("asset-increment:");
         const assetChoice = increment || selectedDie.startsWith("asset-reroll:") ? selectedDie.split(":") : undefined;
-        const dieIndex = Number(assetChoice ? assetChoice[2] : selectedDie.slice(normanPayment ? "norman-sanity:".length : "die-".length));
+        const dieIndex = trishPair ? trishPair[0]! : Number(assetChoice ? assetChoice[2] : selectedDie.slice(keyReroll ? "silver-key-reroll:".length : keyPayment ? "silver-key-discount:".length : normanPayment ? "norman-sanity:".length : "die-".length));
         if (!Number.isInteger(dieIndex) || dieIndex < 0 || dieIndex >= activeTest.dice.length) return failure("INVALID_DECISION_SELECTION", "That test die is unavailable.");
-        if (normanPayment) {
+        if (keyReroll) {
+          if (!canUseKeyWorldReroll(next, actorPlayerId, content, activeTest)) return failure("INVALID_DECISION_SELECTION", "The Silver Key reroll is unavailable.");
+          activeTest.silverKeyRerollUsed = true;
+        } else if (keyPayment || trishKey) {
+          const payment = (activeTest.continuation === "acquire_assets" || activeTest.continuation === "spell_cast" || activeTest.continuation === "artifact_action" || activeTest.continuation === "rest_asset" || activeTest.continuation === "mythos_buying_information" || activeTest.continuation === "mythos_arrests" || activeTest.continuation === "mythos_patrolling" || activeTest.continuation === "condition_action" || activeTest.continuation === "location_encounter") && quoteCluePayment(next, actorPlayerId, 1, "silver-key", content);
+          if (!payment || !consumeCluePayment(next, payment, content)) return failure("CLUE_CONTENT_MISSING", "The Silver Key reroll payment is unavailable.");
+          events.push({ type: "ARTIFACT_CLUE_DISCOUNT_USED", playerId: actorPlayerId, artifactId: silverKeyId, nominalClues: 1, cluesSpent: 0 });
+        } else if (normanPayment || trishNorman) {
           if (!spendNormanTestReroll(next, actorPlayerId)) return failure("INVALID_DECISION_SELECTION", "Norman's Sanity payment is unavailable.");
           events.push({ type: "SANITY_SPENT_FOR_REROLL", testId: activeTest.id, playerId: actorPlayerId, dieIndex, amount: 1 });
         } else if (increment && assetChoice) {
@@ -3741,8 +5009,15 @@ function executeCommandImpl(
           if (content.assets.find(asset => asset.id === assetId)?.engineEffects.some(effect => effect.type === "round_test_reroll")) next.usedAssetRerollIds = [...(next.usedAssetRerollIds ?? []), assetId];
         } else {
           if (actor.clues < 1) return failure("CLUE_REQUIRED", "A Clue is required to reroll a test die.");
-          if (!discardHeldClues(next, actorPlayerId, 1)) return failure("CLUE_CONTENT_MISSING", "The physical Clue for this reroll is unavailable.");
-          actor.clues -= 1;
+          const hasPhysicalClues = content.clues !== undefined || Object.keys(next.privateState.tokenPoolById).some(key =>
+            key === "clues" || key === "clue_discard" || key.startsWith("held_clues:") || key.startsWith("board_clue:") || key.startsWith("defeated_clues:"));
+          if (hasPhysicalClues) {
+            const payment = quoteCluePayment(next, actorPlayerId, 1, "clues", content);
+            if (!payment || !consumeCluePayment(next, payment, content)) return failure("CLUE_CONTENT_MISSING", "The physical Clue for this reroll is unavailable or inconsistent.");
+          } else {
+            // Genuine custom legacy state: neither a catalog nor physical Clue zones.
+            actor.clues -= 1;
+          }
           events.push({ type: "CLUE_SPENT_FOR_REROLL", testId: activeTest.id, playerId: actorPlayerId, dieIndex });
         }
         if (!increment) activeTest.dice[dieIndex] = context.rollDie();
@@ -3752,8 +5027,24 @@ function executeCommandImpl(
             ? { type: "TEST_DIE_MODIFIED", testId: activeTest.id, playerId: actorPlayerId, assetId: assetChoice![1]!, dieIndex, result: activeTest.dice[dieIndex]!, successes: activeTest.successes }
             : { type: "TEST_DIE_REROLLED", testId: activeTest.id, playerId: actorPlayerId, dieIndex, result: activeTest.dice[dieIndex]!, successes: activeTest.successes },
         );
+        if (trishPair) {
+          activeTest.dice[trishPair[1]!] = context.rollDie();
+          activeTest.successes = countActiveTestSuccesses(activeTest, actor, content);
+          events.push({ type: "TEST_DIE_REROLLED", testId: activeTest.id, playerId: actorPlayerId, dieIndex: trishPair[1]!, result: activeTest.dice[trishPair[1]!]!, successes: activeTest.successes });
+        }
       }
       if (selectedDie && createTestRerollDecision(next, activeTest, content, context)) { /* Keep the authoritative test open. */ }
+      else if (activeTest.continuation === "mythos_patrolling") {
+        const result = continuePatrolling(next, content, context, "reckoning", undefined, undefined, true);
+        return result.ok ? { ...result, events: [...events, ...result.events] } : result;
+      }
+      else if (activeTest.continuation === "mythos_arrests") {
+        const result = continueArrests(next, content, context, undefined, undefined, true);
+        return result.ok ? { ...result, events: [...events, ...result.events] } : result;
+      }
+      else if (activeTest.continuation === "mythos_buying_information") {
+        return finishBuyingInformation(state, next, events, content, context);
+      }
       else if (activeTest.continuation === "location_encounter") {
         const pending = next.pendingLocationEncounter;
         const instruction = pending?.queue[0];
@@ -3762,12 +5053,18 @@ function executeCommandImpl(
         }
         pending.dice = [...activeTest.dice];
         pending.successes = activeTest.successes;
+        if (instruction.combatStage && pending.ambushCombat) pending.ambushCombat.stage = instruction.combatStage === "will" ? "horror" : "result";
         pending.queue.splice(0, 1, activeTest.successes ? instruction.pass : instruction.fail);
         next.activeTest = undefined;
         return continueLocationEncounter(next, content, context, [...events, { type: "TEST_RESOLVED", testId: activeTest.id, playerId: actorPlayerId, successes: activeTest.successes, continuation: "location_encounter" }]);
       } else if(activeTest.continuation === "spell_cast") {
         const result=finishSpellCastTest(next,activeTest,content,context,spellAdapters);
         return result.ok ? { ...result, events:[...events,...result.events] } : result;
+      } else if (activeTest.continuation === "rest_asset") {
+        const finished = finishRestTest(next, activeTest, content, context);
+        if (!finished.ok) return finished;
+        finished.state.stateVersion = state.stateVersion;
+        return success(finished.state, [...events, ...finished.events]);
       } else events.push(...finishSkillTest(next, activeTest, content, context));
       return success(next, events);
     }
@@ -3813,6 +5110,12 @@ function executeCommandImpl(
         rest.testingAssetId = source;
         next.pendingDecision = undefined;
         events.push(...beginSkillTest(next, actor, { skill: "observation", modifier: -2, continuation: "rest_asset", otherBonuses: [nonCombatEncounterAuraBonus(next, actor, content)] }, content, context));
+        if (next.activeTest && !next.pendingDecision) {
+          const finished = finishRestTest(next, next.activeTest, content, context);
+          if (!finished.ok) return finished;
+          finished.state.stateVersion = state.stateVersion;
+          return success(finished.state, [...events, ...finished.events]);
+        }
         return success(next, events);
       }
       if (effect === "health") {
@@ -3829,9 +5132,65 @@ function executeCommandImpl(
       next.pendingRest = rest;
       return finishRest(next, actorIndex, content, context, events);
     }
+    if (decision.continuation === "charter_move") {
+      if (!charterResumeValid(next,content)) return failure("ASSET_CONTENT_MISSING", "Charter Flight is no longer bound to its paid source and position.");
+      if (selections.length && !context) return failure("RANDOM_INPUT_REQUIRED", "Charter Flight requires a deterministic decision ID.");
+      const events: GameEvent[] = [{type:"DECISION_RESOLVED",decisionId:decision.id,playerId:actorPlayerId,selectedOptionIds:[...selections]}];
+      if (!finishCharter(next,content,selections,context,events)) return success(next,events);
+      if (!next.privateState.deckOrderById.assets!.length && (!context || !recycleEncounterAssets(next,context))) return failure("RANDOM_INPUT_REQUIRED", "Charter Flight recycling requires valid shuffle input.");
+      const error = advanceSanctuaryPurchase(next,content,context,events);
+      if (error) return failure("ASSET_CONTENT_MISSING",error);
+      if (!next.privateState.purchaseGain) completeAction(next,actorIndex,"acquire_assets",events);
+      return success(next,events);
+    }
+    if (decision.continuation === "wireless_recipient" || decision.continuation === "wireless_amount") {
+      if (!wirelessResumeValid(next, content)) return failure("ASSET_CONTENT_MISSING", "Wireless Report is no longer bound to its paid source, recipient and Clues.");
+      if (decision.continuation === "wireless_recipient" && selections.length && !context) return failure("RANDOM_INPUT_REQUIRED", "Wireless Report requires a deterministic decision ID.");
+      const events: GameEvent[] = [{type:"DECISION_RESOLVED",decisionId:decision.id,playerId:actorPlayerId,selectedOptionIds:[...selections]}];
+      if (!finishWireless(next, selections, context, events)) return success(next, events);
+      if (!next.privateState.deckOrderById.assets!.length && (!context || !recycleEncounterAssets(next, context))) return failure("RANDOM_INPUT_REQUIRED", "Wireless Report recycling requires valid shuffle input.");
+      const error = advanceSanctuaryPurchase(next, content, context, events);
+      if (error) return failure("ASSET_CONTENT_MISSING", error);
+      if (!next.privateState.purchaseGain) completeAction(next, actorIndex, "acquire_assets", events);
+      return success(next, events);
+    }
+    if (decision.continuation === "delivery_recipient" || decision.continuation === "delivery_items") {
+      if (!deliveryResumeValid(next, content)) return failure("ASSET_CONTENT_MISSING", "Delivery Service is no longer bound to its paid source, recipient and Items.");
+      if (decision.continuation === "delivery_recipient" && selections.length && !context) return failure("RANDOM_INPUT_REQUIRED", "Delivery requires a deterministic decision ID.");
+      const events: GameEvent[] = [{type:"DECISION_RESOLVED",decisionId:decision.id,playerId:actorPlayerId,selectedOptionIds:[...selections]}];
+      if (!finishDelivery(next, selections, context, events)) return success(next, events);
+      if (!next.privateState.deckOrderById.assets!.length && (!context || !recycleEncounterAssets(next, context))) return failure("RANDOM_INPUT_REQUIRED", "Delivery recycling requires valid shuffle input.");
+      const error = advanceSanctuaryPurchase(next, content, context, events);
+      if (error) return failure("ASSET_CONTENT_MISSING", error);
+      if (!next.privateState.purchaseGain) completeAction(next, actorIndex, "acquire_assets", events);
+      return success(next, events);
+    }
+    if (decision.continuation === "sanctuary_condition") {
+      if (!sanctuaryResumeValid(next, content)) return failure("ASSET_CONTENT_MISSING", "Sanctuary is no longer bound to its paid purchase and Conditions.");
+      const events: GameEvent[] = [{ type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [...selections] }];
+      finishSanctuaryChoice(next, content, selections[0], events);
+      if (!next.privateState.deckOrderById.assets!.length && (!context || !recycleEncounterAssets(next, context))) return failure("RANDOM_INPUT_REQUIRED", "Sanctuary recycling requires valid shuffle input.");
+      const error = advanceSanctuaryPurchase(next, content, context, events);
+      if (error) return failure("ASSET_CONTENT_MISSING", error);
+      if (!next.privateState.purchaseGain) completeAction(next, actorIndex, "acquire_assets", events);
+      return success(next, events);
+    }
     if (decision.continuation === "acquire_assets_purchase") {
       const takesLoan = selections.includes("bank-loan");
       const assetSelections = selections.filter(id => id !== "bank-loan");
+      if (assetSelections.includes("asset_agency_quarantine")) return failure("ASSET_CONTENT_MISSING", "Agency Quarantine acquisition is unsupported until its printed Monster damage ability is implemented.");
+      const gainsCharter = assetSelections.includes(charterId);
+      if (gainsCharter && !charterOptions(next, content, actorPlayerId)) return failure("ASSET_CONTENT_MISSING", "Charter Flight printed source or location is inconsistent.");
+      const gainsWireless = assetSelections.includes(wirelessId);
+      if (gainsWireless && (!exactWireless(content) || !wirelessOptions(next, content, actorPlayerId))) return failure("ASSET_CONTENT_MISSING", "Wireless Report printed source or physical Clues are inconsistent.");
+      const gainsDelivery = assetSelections.includes(deliveryId);
+      const gainsSanctuary = assetSelections.includes(sanctuaryId);
+      if (gainsDelivery && !exactDelivery(content)) return failure("ASSET_CONTENT_MISSING", "Delivery Service printed source is inconsistent.");
+      if ((gainsSanctuary || gainsDelivery || gainsWireless || gainsCharter) && (next.phase !== "action" || next.activePlayerId !== actorPlayerId || next.actionsRemaining < 1 || next.privateState.purchaseGain || assetSelections.some(id => !next.reserveAssetIds.includes(id)) || !purchaseSupplyValid(next, content, []))) return failure("ASSET_CONTENT_MISSING", "Sanctuary purchase supply is inconsistent.");
+      const gainsRitual = assetSelections.some(id => content.assets.find(card => card.id === id)?.engineEffects.some(effect => effect.type === "on_gain_retreat_doom_and_discard"));
+      if (gainsRitual && (next.awakened || !next.ancientOneId || !Number.isInteger(next.doom) || next.doom! < 1 || next.doom! > 20)) {
+        return failure("ASSET_CONTENT_MISSING", "Ritual acquisition requires an unawakened Ancient One and valid Doom track.");
+      }
       const totalValue = selections.reduce((total, assetId) =>
         total + (assetId === "bank-loan" ? 0 : content.assets.find(({ id }) => id === assetId)?.value ?? Number.POSITIVE_INFINITY), 0);
       if (totalValue > (decision.selectionBudget ?? 0) + (takesLoan ? 2 : 0)) {
@@ -3852,6 +5211,11 @@ function executeCommandImpl(
         events.push({ type: "CONDITION_GAINED", playerId: actorPlayerId, conditionId: publicConditionId(token) });
       }
       if (assetSelections.length === 0) {
+        if (!next.reserveAssetIds.length) {
+          next.pendingDecision = undefined;
+          completeAction(next, actorIndex, "acquire_assets", events);
+          return success(next, events);
+        }
         if (!context) return failure("RANDOM_INPUT_REQUIRED", "Continuing the Acquire Assets action requires deterministic ID input.");
         next.pendingDecision = {
           id: context.createId(),
@@ -3868,11 +5232,24 @@ function executeCommandImpl(
       }
       next.pendingDecision = undefined;
       next.reserveAssetIds = next.reserveAssetIds.filter((assetId) => !assetSelections.includes(assetId));
-      refillReserve(next);
+      if (!refillAssetReserve(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Reserve refill requires valid Asset shuffle input.");
+      if (gainsSanctuary || gainsDelivery || gainsWireless || gainsCharter) {
+        next.privateState.purchaseGain = { playerId: actorPlayerId, turnNumber: next.turnNumber, actionsRemaining: next.actionsRemaining, remainingAssetIds: [...assetSelections] };
+        const error = advanceSanctuaryPurchase(next, content, context, events);
+        if (error) return failure("ASSET_CONTENT_MISSING", error);
+        if (!next.privateState.purchaseGain) completeAction(next, actorIndex, "acquire_assets", events);
+        return success(next, events);
+      }
       for (const assetId of assetSelections) {
         events.push({ type: "ASSET_GAINED", playerId: actorPlayerId, assetId, source: "reserve" });
         const asset = content.assets.find(({ id }) => id === assetId);
-        if (asset?.engineEffects.some(({ type }) => type === "on_gain_recover_all_and_discard")) {
+        if (asset?.engineEffects.some(({ type }) => type === "on_gain_retreat_doom_and_discard")) {
+          if (next.doom! < 20) { next.doom = next.doom! + 1; events.push({ type: "DOOM_RETREATED", amount: 1, doom: next.doom }); }
+          next.assetDiscardIds.push(assetId);
+          events.push({ type: "ASSET_DISCARDED", playerId: actorPlayerId, assetId, reason: "on_gain_effect" });
+          if (next.privateState.deckOrderById.assets?.length === 0
+            && (!context || !recycleEncounterAssets(next, context))) return failure("RANDOM_INPUT_REQUIRED", "Ritual discard recycling requires valid Asset shuffle input.");
+        } else if (asset?.engineEffects.some(({ type }) => type === "on_gain_recover_all_and_discard")) {
           const maximumHealth = actor.maxHealth ?? actor.health ?? 0;
           const maximumSanity = actor.maxSanity ?? actor.sanity ?? 0;
           actor.health = recoverResource(actor.health ?? 0, maximumHealth, maximumHealth).value;
@@ -3883,6 +5260,7 @@ function executeCommandImpl(
           actor.assetIds.push(assetId);
         }
       }
+      if (!refillAssetReserve(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Reserve refill requires valid Asset shuffle input.");
       events.push({ type: "RESERVE_REFILLED", assetIds: [...next.reserveAssetIds] });
       completeAction(next, actorIndex, "acquire_assets", events);
       return success(next, events);
@@ -3901,7 +5279,7 @@ function executeCommandImpl(
         next.assetDiscardIds.push(discardedAssetId);
         events.push({ type: "RESERVE_ASSET_DISCARDED", assetId: discardedAssetId });
       }
-      refillReserve(next);
+      if (!refillAssetReserve(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Reserve refill requires valid Asset shuffle input.");
       events.push({ type: "RESERVE_REFILLED", assetIds: [...next.reserveAssetIds] });
       completeAction(next, actorIndex, "acquire_assets", events);
       return success(next, events);
@@ -3980,12 +5358,14 @@ function executeCommandImpl(
     next.activePlayerId = actorPlayerId;
     next.leadInvestigatorId = actorPlayerId;
     next.turnNumber = 1;
+    next.privateState.silverKey = { schemaVersion: 1, round: 1 };
     next.privateState.investigatorAbilityUsageVersion = 1;
     next.privateState.investigatorAbilityUsage = { schemaVersion: 1, normanClueSubstitutions: [] };
     next.actionsRemaining = 2;
     next.performedActions = [];
     next.usedConditionActionIds = [];
     next.usedArtifactActionIds = [];
+    next.privateState.usedStatueIds = [];
     if(next.privateState.spellCasting) next.privateState.spellCasting.usedPhysicalIds=[];
     next.usedAssetRerollIds = [];
     next.usedAssetDieModifierIds = [];
@@ -3997,6 +5377,7 @@ function executeCommandImpl(
     const shuffledAssets = [...context.shuffle(availableAssetIds)];
     next.reserveAssetIds = shuffledAssets.splice(0, 4);
     next.assetDiscardIds = [];
+    next.artifactDiscardIds = [];
     next.privateState.deckOrderById.assets = shuffledAssets;
     if (content.expeditionEncounters !== undefined) {
       const expedition = initializeExpeditionDeck(content.expeditionEncounters, context.shuffle);
@@ -4023,7 +5404,7 @@ function executeCommandImpl(
     if (content.clues?.length) {
       const clueIds = content.clues.map(clue => clue.id);
       if (new Set(clueIds).size !== clueIds.length || new Set(content.clues.map(clue => clue.locationId)).size !== content.clues.length
-        || content.clues.some(clue => !content.map.locationTypes[clue.locationId])
+        || content.clues.some(clue => !Object.hasOwn(content.map.locationTypes, clue.locationId) || !content.map.locationTypes[clue.locationId])
         || clueIds.length < next.players.reduce((sum, player) => sum + (content.investigators[player.investigatorId!]?.startingClues ?? 0), 0)) {
         return failure("CLUE_CONTENT_MISSING", "Clue tokens must uniquely map to board spaces and cover starting Clues.");
       }
@@ -4144,7 +5525,7 @@ function executeCommandImpl(
       completeAction(resolved.state, actorIndex, "investigator", resolved.events);
       return success(resolved.state, resolved.events);
     }
-    if (command.monsterInstanceId !== undefined || command.useSanity !== undefined) return failure("INVALID_DECISION_SELECTION", "This investigator action does not accept Norman's target or payment.");
+    if (command.monsterInstanceId !== undefined || command.useSanity !== undefined || command.useSilverKey !== undefined) return failure("INVALID_DECISION_SELECTION", "This investigator action does not accept Norman's target or payment.");
     const events: GameEvent[] = [];
     if (actor.investigatorId === "jim_culver") {
       for (const recipient of next.players) {
@@ -4178,10 +5559,32 @@ function executeCommandImpl(
       return failure("CONDITION_RESTRICTED", "A Detained investigator can use only the action on Detained.");
     }
     if (!context) return failure("RANDOM_INPUT_REQUIRED", "The Condition action requires deterministic dice and ID input.");
+    if (!keyConditionSourceValid(next, actorPlayerId, conditionId, content)) return failure("CONDITION_ACTION_INVALID", "The original Condition action or Silver Key source is invalid.");
     return success(next, beginSkillTest(next, actor, { skill: "influence", modifier: 0, continuation: "condition_action", sourceConditionId: conditionId }, content, context));
   }
 
+  if (command.type === "USE_ARTIFACT_ABILITY") {
+    if (next.activeTest) return failure("DECISION_PENDING", "Finish the active test before using Ruby.");
+    const id = command.artifactId;
+    const physical = artifactPhysicalIds(next);
+    if (id !== "artifact_ruby_of_rlyeh" || !supportedArtifact(id, content) || !actor.artifactIds?.includes(id) || physical.filter(source => source === id).length !== 1) {
+      return failure("ARTIFACT_UNAVAILABLE", "The original Ruby is not uniquely held or its printed ability is unsupported.");
+    }
+    if (next.usedArtifactActionIds?.includes(id)) return failure("ACTION_ALREADY_PERFORMED", "Ruby was already used this round.");
+    const sanity = actor.sanity;
+    if (sanity === undefined || !Number.isInteger(sanity) || sanity < 2) return failure("CONDITION_RESTRICTED", "Ruby requires 1 spendable Sanity.");
+    actor.sanity = sanity - 1;
+    next.actionsRemaining += 1;
+    next.usedArtifactActionIds = [...(next.usedArtifactActionIds ?? []), id];
+    return success(next, [{ type: "ARTIFACT_ABILITY_USED", playerId: actorPlayerId, artifactId: id, sanitySpent: 1, actionsGained: 1 }]);
+  }
+
   if (command.type === "USE_ARTIFACT_ACTION") {
+    if (command.artifactId === lightningId) {
+      if (!context) return failure("RANDOM_INPUT_REQUIRED", "Lightning Gun requires server-owned continuation input.");
+      const result = beginLightningAction(next, actor.id, content, context, lightningAdapters);
+      return result.ok ? success(result.state, result.events) : result;
+    }
     const invalid = validateTomeAction(next, actor, content, command.artifactId);
     if (invalid) return invalid;
     if (!actor.artifactIds?.includes(command.artifactId) || !content.artifacts?.some(card => card.id === command.artifactId)) return failure("ARTIFACT_UNAVAILABLE", "The investigator does not hold this Artifact.");
@@ -4227,6 +5630,9 @@ function executeCommandImpl(
   }
 
   if (command.type === "REST") {
+    const invalidZones = validateMythosZones(state, content);
+    if (invalidZones) return invalidZones;
+    if (state.ongoingMythosCardIds?.includes(strangeSightingsId)) return failure("REST_BLOCKED_BY_MYTHOS", "Strange Sightings prevents Rest actions.");
     if (state.performedActions.includes("rest")) return failure("ACTION_ALREADY_PERFORMED", "Rest can be performed only once per round.");
     if (actor.locationId && state.monsterLocationIds.includes(actor.locationId)) return failure("REST_BLOCKED_BY_MONSTER", "An investigator cannot rest on a space containing a Monster.");
     const invalid = validateRestAssets(next, actor, content);
@@ -4271,6 +5677,10 @@ function executeCommandImpl(
     const investigator = content.investigators[actor.investigatorId];
     if (!investigator) return failure("INVESTIGATOR_CONTENT_MISSING", "The selected investigator has no setup data.");
     if (!context) return failure("RANDOM_INPUT_REQUIRED", "Acquire Assets requires deterministic dice and ID input.");
+    if (keyAcquireSourcePresent(next, content)) {
+      if (!silverKeyStateBinding(next, content)) return failure("CLUE_CONTENT_MISSING", "Invalid Silver Key source or round usage.");
+      if (keyAcquireTrishUnsupported(next, actorPlayerId, keyAcquireDicePool(next, actorPlayerId, content), content)) return failure("ENCOUNTER_UNSUPPORTED", "Trish's applicable Clue reroll interaction is not executable yet.");
+    }
     if (normanAcquireInteractionUnsupported(next, actorPlayerId)) return failure("ENCOUNTER_UNSUPPORTED", "Trish's applicable Clue reroll interaction is not executable yet.");
     if (actor.investigatorId === "norman_withers") {
       next.privateState.investigatorAbilityUsageVersion = 1;
@@ -4287,3 +5697,4 @@ function executeCommandImpl(
   advanceActionInvestigator(next, actorIndex, events);
   return success(next, events);
 }
+

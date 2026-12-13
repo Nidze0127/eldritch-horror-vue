@@ -85,22 +85,6 @@ it.each([1, 6])("resolves the restored Will test with roll %i and conserves the 
   expect(done.state.otherWorldDiscardIds).toEqual([card]);
 });
 
-it("keeps colocated peer Trish outside the non-Key Great Hall slice", () => {
-  const { state, content } = keyWorldFixture();
-  state.players[0]!.investigatorId = "norman_withers";
-  content.investigators = { ...content.investigators, norman_withers: baseGameInvestigators.find(i => i.id === "norman_withers")! };
-  holdSpell(state, "spell_feed_the_mind_01");
-  state.players[0]!.artifactIds = []; state.privateState.deckOrderById.artifacts!.push("artifact_the_silver_key"); delete state.privateState.silverKey;
-  state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId;
-  content.conditions = [{ id: "condition_amnesia_01", kind: "amnesia", trait: "madness" }]; state.privateState.tokenPoolById["condition:amnesia"] = ["condition_amnesia_01"];
-  const card = "encounter_other_world_11";
-  state.privateState.deckOrderById["encounter:other_world"] = [card, ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== card)];
-  const before = structuredClone(state); let rolls = 0;
-  const result = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } });
-  expect(result).toMatchObject({ ok: false, error: { code: "ENCOUNTER_UNSUPPORTED" } });
-  expect(state).toEqual(before); expect(rolls).toBe(0);
-});
-
 it.each(["accept", "skip"])("handles physical Clue payment or Amnesia on %s", option => {
   const { state, content } = keyWorldFixture();
   state.players[0]!.investigatorId = "norman_withers";

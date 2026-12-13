@@ -90,14 +90,11 @@ it("supports Sword and Key without Statue", () => {
  const start = good(resolveOtherWorldEncounter(state, "host", "gate", content, {...spellContext, rollDie: () => 6})); const offer = good(choose(start, content, []));
  expect(offer.privateState.deckOrderById.gates).toContain("gate"); const done = good(choose(offer, content, ["accept"])); expect(done.privateState.spells!.heldByPlayer.host).toHaveLength(1);
 });
-it.each(["tree", "duplicate", "foreign", "norman", "self-trish", "peer-trish"])("rejects unsupported %s before drawing", field => {
+it.each(["tree", "duplicate", "foreign"])("rejects unsupported %s before drawing", field => {
  const {state, content} = fixture(); const sword = "artifact_sword_of_saint_jerome";
  if (field === "tree") content.otherWorldEncounters = content.otherWorldEncounters!.map(c => c.id === card ? {...c, sections: {initial: {kind:"effects", effects:[]}}} : c);
  if (field === "duplicate") state.privateState.deckOrderById.artifacts!.push(sword);
  if (field === "foreign") { state.players[0]!.artifactIds = state.players[0]!.artifactIds!.filter(id => id !== sword); state.players[1]!.locationId = state.players[0]!.locationId; state.players[1]!.artifactIds = [sword]; }
- if (field === "norman") state.players[0]!.investigatorId = "norman_withers";
- if (field === "self-trish") state.players[0]!.investigatorId = "trish_scarborough";
- if (field === "peer-trish") {state.players[1]!.locationId = state.players[0]!.locationId; state.players[1]!.investigatorId = "trish_scarborough";}
  const before = structuredClone(state); let rolls = 0; expect(resolveOtherWorldEncounter(state, "host", "gate", content, {...spellContext, rollDie: () => {rolls++; return 6;}}).ok).toBe(false); expect(state).toEqual(before); expect(rolls).toBe(0);
 });
 it.each(["missing", "duplicate"])("rejects %s Sword at the restored Spell choice", field => {

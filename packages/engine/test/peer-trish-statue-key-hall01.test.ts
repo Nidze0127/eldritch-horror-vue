@@ -94,11 +94,3 @@ it("prevents Lore loss with a physical Clue after peer declines and the discount
  const done=choose(reaction,"host",[statue]); expect(done.players[0]!.sanity).toBe(state.players[0]!.sanity); expect(done.privateState.tokenPoolById.clue_discard).toContain("clue-0"); expect(done.otherWorldDiscardIds).toEqual([card]); expect(done.activeGateIds).toEqual([]);
 });
 
-it("keeps Norman with peer Trish and Statue unsupported", () => {
- const {state,content}=keyWorldFixture(); const statue="artifact_grotesque_statue", card="encounter_other_world_01";
- state.players[0]!.investigatorId="norman_withers"; state.players[0]!.artifactIds!.push(statue);
- state.privateState.deckOrderById.artifacts=state.privateState.deckOrderById.artifacts!.filter(id=>id!==statue);
- state.privateState.deckOrderById["encounter:other_world"]=[card,...content.otherWorldEncounterIds!.filter(id=>id!==card)];
- state.players[1]!.investigatorId="trish_scarborough"; state.players[1]!.locationId=state.players[0]!.locationId;
- const result=resolveOtherWorldEncounter(state,"host","gate",content,spellContext); expect(result.ok).toBe(false); if (!result.ok) expect(result.error.code).toBe("ENCOUNTER_UNSUPPORTED");
-});

@@ -18,9 +18,6 @@ it("requires peer Trish consent with a third investigator holding Gate Box", () 
   const before = structuredClone(state); let rolls = 0;
   expect(resolveOtherWorldEncounter(state, "host", "gate", altered, { ...ctx, rollDie: () => { rolls++; return 1; } }).ok).toBe(false);
   expect(state).toEqual(before); expect(rolls).toBe(0);
-  const withStatue = structuredClone(state); withStatue.players[0]!.artifactIds!.push("artifact_grotesque_statue");
-  withStatue.privateState.deckOrderById.artifacts = withStatue.privateState.deckOrderById.artifacts!.filter(id => id !== "artifact_grotesque_statue");
-  expect(resolveOtherWorldEncounter(withStatue, "host", "gate", content, ctx)).toMatchObject({ ok: false, error: { code: "ENCOUNTER_UNSUPPORTED" } });
   const choice = resolveOtherWorldEncounter(state, "host", "gate", content, ctx);
   if (!choice.ok) throw new Error(choice.error.code);
   const request = executeCommand(choice.state, "host", { type: "RESOLVE_DECISION", decisionId: choice.state.pendingDecision!.id, selectedOptionIds: ["trish-key:0:1"] }, content, ctx);

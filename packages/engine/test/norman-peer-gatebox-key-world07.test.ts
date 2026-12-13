@@ -67,25 +67,4 @@ it("refreshes the free Key reroll for Strength after Will", () => {
 });
 
 
-it("keeps a self-held Gate Box outside this peer scenario", () => {
- const {state,content}=keyWorldFixture(); const sword="artifact_sword_of_saint_jerome", box="artifact_gate_box", card="encounter_other_world_07";
- state.players[0]!.investigatorId="norman_withers"; content.investigators={...content.investigators,norman_withers:baseGameInvestigators.find(i=>i.id==="norman_withers")!}; holdSpell(state,"spell_feed_the_mind_01"); state.players[0]!.artifactIds!.push(sword); state.players[0]!.artifactIds!.push(box); state.players[1]!.locationId=state.players[0]!.locationId; state.privateState.deckOrderById.artifacts=state.privateState.deckOrderById.artifacts!.filter(id=>id!==sword&&id!==box);
- state.privateState.deckOrderById["encounter:other_world"]=[card,...content.otherWorldEncounterIds!.filter(id=>id!==card)];
- content.conditions=[{id:"condition_hallucinations_01",kind:"hallucinations",trait:"madness"}]; state.privateState.tokenPoolById["condition:hallucinations"]=["condition_hallucinations_01"];
- content.clues=[{id:"clue-0",locationId:"arkham"}]; state.privateState.tokenPoolById.clues=["clue-0"];
- const result=resolveOtherWorldEncounter(state,"host","gate",content,{...spellContext,rollDie:()=>6});
- expect(result).toMatchObject({ok:false,error:{code:"ENCOUNTER_UNSUPPORTED"}});
-});
 
-it.each(["trish", "statue"])("rejects Norman peer Gate Box with %s", variant => {
- const {state,content}=keyWorldFixture(); const sword="artifact_sword_of_saint_jerome", box="artifact_gate_box", card="encounter_other_world_07";
- state.players[0]!.investigatorId="norman_withers"; content.investigators={...content.investigators,norman_withers:baseGameInvestigators.find(i=>i.id==="norman_withers")!}; holdSpell(state,"spell_feed_the_mind_01"); state.players[0]!.artifactIds!.push(sword); state.players[1]!.artifactIds=[box]; state.players[1]!.locationId=state.players[0]!.locationId; state.privateState.deckOrderById.artifacts=state.privateState.deckOrderById.artifacts!.filter(id=>id!==sword&&id!==box);
- state.privateState.deckOrderById["encounter:other_world"]=[card,...content.otherWorldEncounterIds!.filter(id=>id!==card)];
- content.conditions=[{id:"condition_hallucinations_01",kind:"hallucinations",trait:"madness"}]; state.privateState.tokenPoolById["condition:hallucinations"]=["condition_hallucinations_01"];
- content.clues=[{id:"clue-0",locationId:"arkham"}]; state.privateState.tokenPoolById.clues=["clue-0"];
- if(variant==="trish") state.players[1]!.investigatorId="trish_scarborough";
- if(variant==="statue") { state.players[0]!.artifactIds!.push("artifact_grotesque_statue"); state.privateState.deckOrderById.artifacts=state.privateState.deckOrderById.artifacts!.filter(id=>id!=="artifact_grotesque_statue"); }
- const before=structuredClone(state); let rolls=0;
- const result=resolveOtherWorldEncounter(state,"host","gate",content,{...spellContext,rollDie:()=>{rolls++;return 6;}});
- expect(result).toMatchObject({ok:false,error:{code:"ENCOUNTER_UNSUPPORTED"}}); expect(rolls).toBe(0); expect(state).toEqual(before);
-});

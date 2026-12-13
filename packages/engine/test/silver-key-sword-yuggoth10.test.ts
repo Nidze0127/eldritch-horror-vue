@@ -80,14 +80,6 @@ it("rejects altered card content and restored queue before any effect", () => {
 });
 
 
-it.each(["norman_withers"])("rejects unverified investigator %s before rolling", investigatorId => {
-  const { state, content } = setup();
-  state.players[0]!.investigatorId = investigatorId;
-  let rolls = 0;
-  const result = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } });
-  expect(result.ok).toBe(false);
-  expect(rolls).toBe(0);
-});
 it.each(["cost", "reaction"])("rejects altered %s checkpoint state", stage => {
   for (const field of ["clue", "sword", "statue", "checkpoint", "gate"]) {
     const { state, statue, good, run, start } = setup();

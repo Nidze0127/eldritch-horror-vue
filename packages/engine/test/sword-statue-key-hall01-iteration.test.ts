@@ -54,12 +54,10 @@ it.each(["seal", "gate", "statue", "sword", "queue"])('rejects corrupted %s befo
  if (field === "queue") reaction.pendingLocationEncounter!.queue = [];
  const before = structuredClone(reaction); expect(choose(reaction, content, [`${statue}:silver-key`]).ok).toBe(false); expect(reaction).toEqual(before);
 });
-it.each(["tree", "duplicate", "norman", "trish", "duplicate-sword", "foreign"])('rejects unsupported %s before a draw', field => {
+it.each(["tree", "duplicate", "duplicate-sword", "foreign"])('rejects unsupported %s before a draw', field => {
  const {state, content} = fixture();
  if (field === "tree") content.otherWorldEncounters = content.otherWorldEncounters!.map(c => c.id === card ? {...c, sections: {initial: {kind:"effects", effects:[]}}} : c);
  if (field === "duplicate") state.privateState.deckOrderById.artifacts!.push(statue);
- if (field === "norman") state.players[0]!.investigatorId = "norman_withers";
- if (field === "trish") { state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
  if (field === "foreign") { state.players[1]!.locationId = state.players[0]!.locationId; state.players[1]!.artifactIds = ["artifact_ruby_of_rlyeh"]; state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== "artifact_ruby_of_rlyeh"); }
  if (field === "duplicate-sword") state.privateState.deckOrderById.artifacts!.push("artifact_sword_of_saint_jerome");
  const before = structuredClone(state); let rolls = 0;

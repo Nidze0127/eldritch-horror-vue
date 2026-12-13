@@ -54,14 +54,12 @@ it("delays to gain two physical Clues before closing the Gate", () => {
   expect(done.state.activeGateIds).toEqual([]); expect(done.state.privateState.deckOrderById.gates).toContain("gate"); expect(done.state.otherWorldDiscardIds).toEqual([card]);
 });
 
-it.each(["norman", "trish", "statue", "foreign", "duplicate", "tree"])("rejects unsupported or altered %s before drawing", variant => {
+it.each(["foreign", "duplicate", "tree"])("rejects unsupported or altered %s before drawing", variant => {
   const { state, content } = keyWorldFixture();
   const sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_05", statue = "artifact_grotesque_statue";
   state.players[0]!.artifactIds!.push(sword);
   state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword);
   state.privateState.deckOrderById["encounter:other_world"] = [card, ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== card)];
-  if (variant === "norman") state.players[0]!.investigatorId = "norman_withers";
-  if (variant === "trish") { state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
   if (variant === "statue" || variant === "foreign") { const holder = state.players[variant === "statue" ? 0 : 1]!; holder.locationId = state.players[0]!.locationId; holder.artifactIds = [...(holder.artifactIds ?? []), statue]; state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== statue); }
   if (variant === "duplicate") state.privateState.deckOrderById.artifacts!.push(sword);
   if (variant === "tree") content.otherWorldEncounters = content.otherWorldEncounters!.map(c => c.id === card ? { ...c, sections: { initial: { kind: "effects", effects: [] } } } : c);

@@ -3,14 +3,13 @@ import { executeCommand, resolveOtherWorldEncounter } from "../src/index.js";
 import { keyWorldFixture } from "./silver-key-world-fixture.js";
 import { spellContext } from "./spell-fixtures.js";
 
-it.each(["norman", "duplicate-trish", "duplicate-statue", "foreign", "altered-tree"])("rejects %s with peer Trish and Statue before RNG", variant => {
+it.each(["duplicate-trish", "duplicate-statue", "foreign", "altered-tree"])("rejects %s with peer Trish and Statue before RNG", variant => {
   const { state, content } = keyWorldFixture();
   const sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue", card = "encounter_other_world_17";
   state.players[0]!.artifactIds!.push(sword, statue);
   state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId;
   state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword && id !== statue);
   state.privateState.deckOrderById["encounter:other_world"] = [card, ...content.otherWorldEncounterIds!.filter(id => id !== card)];
-  if (variant === "norman") state.players[0]!.investigatorId = "norman_withers";
   if (variant === "duplicate-trish") state.players[0]!.investigatorId = "trish_scarborough";
   if (variant === "duplicate-statue") state.players[0]!.artifactIds!.push(statue);
   if (variant === "foreign") { state.players[1]!.artifactIds = ["artifact_ruby_of_rlyeh"]; state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== "artifact_ruby_of_rlyeh"); }

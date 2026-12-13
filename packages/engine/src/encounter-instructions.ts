@@ -47,17 +47,18 @@ export function parseLocationEncounterInstruction(value: unknown, depth = 0): Lo
     return defeated && notDefeated ? { kind: "ambush", monsterId: value.monsterId, defeated, notDefeated } : undefined;
   }
   if (value.kind === "effects" && "effects" in value && Array.isArray(value.effects)) {
+    if (Object.keys(value).some(key => key !== "kind" && key !== "effects")) return undefined;
     const effects: LocationEncounterEffect[] = [];
     for (const raw of value.effects as unknown[]) {
       if (!raw || typeof raw !== "object" || !("kind" in raw)) return undefined;
-      if (raw.kind === "close_encountered_gate") { effects.push({ kind: "close_encountered_gate" }); continue; }
+      if (raw.kind === "close_encountered_gate" && Object.keys(raw).length === 1 && Object.prototype.hasOwnProperty.call(raw, "kind")) { effects.push({ kind: "close_encountered_gate" }); continue; }
       if (raw.kind === "asset" && "trait" in raw && (raw.trait === "item" || raw.trait === "weapon") && "source" in raw && (raw.source === "deck" || raw.trait === "item" && raw.source === "reserve")) { effects.push({ kind: "asset", trait: raw.trait, source: raw.source }); continue; }
       if (raw.kind === "discard_encountered_clue" && "markerId" in raw && typeof raw.markerId === "string" && raw.markerId) { effects.push({ kind: raw.kind, markerId: raw.markerId }); continue; }
       if (raw.kind === "relocate_encountered_clue" && "markerId" in raw && typeof raw.markerId === "string" && "destination" in raw && raw.destination === "nearest_sea") { effects.push({ kind: raw.kind, markerId: raw.markerId, destination: raw.destination }); continue; }
       if (raw.kind === "doom_retreat" && "amount" in raw && raw.amount === 1) { effects.push({ kind: raw.kind, amount: 1 }); continue; }
-      if (raw.kind === "doom_advance" && "amount" in raw && raw.amount === 1) { effects.push({ kind: raw.kind, amount: 1 }); continue; }
+      if (raw.kind === "doom_advance" && Object.keys(raw).length === 2 && Object.prototype.propertyIsEnumerable.call(raw, "kind") && Object.prototype.propertyIsEnumerable.call(raw, "amount") && "amount" in raw && raw.amount === 1) { effects.push({ kind: raw.kind, amount: 1 }); continue; }
       if (raw.kind === "discard_item_assets" && "amount" in raw && (raw.amount === 1 || raw.amount === 2)) { effects.push({ kind: raw.kind, amount: raw.amount }); continue; }
-      if (raw.kind === "discard" && "target" in raw && raw.target === "item") { effects.push({ kind: "discard_item_possession" }); continue; }
+      if (raw.kind === "discard" && Object.keys(raw).length === 2 && "target" in raw && raw.target === "item") { effects.push({ kind: "discard_item_possession" }); continue; }
       if (raw.kind === "artifact") {
         if (Object.keys(raw).length !== 2 || !("id" in raw) || (raw.id !== "artifact_ttka_halot" && raw.id !== "artifact_ruby_of_rlyeh" && raw.id !== "artifact_grotesque_statue")) return undefined;
         effects.push({ kind: "artifact", id: raw.id });
@@ -75,13 +76,13 @@ export function parseLocationEncounterInstruction(value: unknown, depth = 0): Lo
       else if (raw.kind === "omen_eldritch" && "operation" in raw && "space" in raw && "amount" in raw && raw.amount === 1
         && (raw.operation === "place" && raw.space === "green" || raw.operation === "discard" && raw.space === "chosen")) effects.push({ kind: "omen_eldritch", operation: raw.operation, space: raw.space, amount: 1 });
       else if (raw.kind === "collect_encountered_clue" && "markerId" in raw && typeof raw.markerId === "string" && raw.markerId) effects.push({ kind: "collect_encountered_clue", markerId: raw.markerId });
-      else if (raw.kind === "delay") effects.push({ kind: "delay" });
+      else if (raw.kind === "delay" && Object.keys(raw).length === 1 && Object.prototype.propertyIsEnumerable.call(raw, "kind")) effects.push({ kind: "delay" });
       else if (raw.kind === "discard" && "target" in raw && (raw.target === "madness" || raw.target === "blessed")) effects.push({ kind: "discard", target: raw.target });
-      else if (raw.kind === "condition" && "condition" in raw && typeof raw.condition === "string" && raw.condition) effects.push({ kind: "condition", condition: raw.condition });
-      else if (raw.kind === "improve" && "skill" in raw && (raw.skill === "chosen" || isSkill(raw.skill))) effects.push({ kind: "improve", skill: raw.skill });
+      else if (raw.kind === "condition" && "condition" in raw && Object.keys(raw).length === 2 && Object.prototype.propertyIsEnumerable.call(raw, "kind") && Object.prototype.propertyIsEnumerable.call(raw, "condition") && typeof raw.condition === "string" && raw.condition) effects.push({ kind: "condition", condition: raw.condition });
+      else if (raw.kind === "improve" && Object.keys(raw).length === 2 && "skill" in raw && (raw.skill === "chosen" || isSkill(raw.skill))) effects.push({ kind: "improve", skill: raw.skill });
       else if ("amount" in raw && typeof raw.amount === "number" && Number.isInteger(raw.amount)) {
-        if (raw.kind === "clues" || (raw.kind === "health" || raw.kind === "sanity") && raw.amount <= 0
-          || (raw.kind === "recover_health" || raw.kind === "recover_sanity") && raw.amount >= 0) {
+        if (Object.keys(raw).length === 2 && Object.prototype.propertyIsEnumerable.call(raw, "kind") && Object.prototype.propertyIsEnumerable.call(raw, "amount") && (raw.kind === "clues" || (raw.kind === "health" || raw.kind === "sanity") && raw.amount <= 0
+          || (raw.kind === "recover_health" || raw.kind === "recover_sanity") && raw.amount >= 0)) {
           effects.push({ kind: raw.kind, amount: raw.amount });
         } else if (raw.kind === "spawn_clues" && raw.amount >= 0 && (!("target" in raw) || raw.target === "chosen_space")) {
           effects.push({ kind: "spawn_clues", amount: raw.amount, ...("target" in raw ? { target: "chosen_space" as const } : {}) });
@@ -92,6 +93,7 @@ export function parseLocationEncounterInstruction(value: unknown, depth = 0): Lo
   }
   if ((value.kind === "sequence" && "steps" in value && Array.isArray(value.steps))
     || (value.kind === "choice" && "options" in value && Array.isArray(value.options))) {
+    if (Object.keys(value).some(key => key !== "kind" && key !== (value.kind === "sequence" ? "steps" : "options"))) return undefined;
     const nodes: unknown[] = value.kind === "sequence" ? (value as { steps: unknown[] }).steps : (value as { options: unknown[] }).options;
     if (value.kind === "choice" && !nodes.length) return undefined;
     const parsed = Array.from(nodes, node => parseLocationEncounterInstruction(node, depth + 1));
@@ -99,12 +101,14 @@ export function parseLocationEncounterInstruction(value: unknown, depth = 0): Lo
     return value.kind === "sequence" ? { kind: "sequence", steps: parsed as LocationEncounterInstruction[] } : { kind: "choice", options: parsed as LocationEncounterInstruction[] };
   }
   if (value.kind === "test" && "skill" in value && isSkill(value.skill) && "modifier" in value && typeof value.modifier === "number" && Number.isInteger(value.modifier) && "pass" in value && "fail" in value) {
+    if (Object.keys(value).some(key => !["kind", "skill", "modifier", "diceBonus", "pass", "fail"].includes(key))) return undefined;
     if ("diceBonus" in value && value.diceBonus !== "held_clues") return undefined;
     const pass = parseLocationEncounterInstruction(value.pass, depth + 1);
     const fail = parseLocationEncounterInstruction(value.fail, depth + 1);
     if (pass && fail) return { kind: "test", skill: value.skill, modifier: value.modifier, ...("diceBonus" in value ? { diceBonus: "held_clues" as const } : {}), pass, fail };
   }
   if (value.kind === "optional" && "cost" in value && "reward" in value) {
+    if (Object.keys(value).some(key => !["kind", "cost", "reward", "decline"].includes(key))) return undefined;
     const cost = parseLocationEncounterInstruction({ kind: "effects", effects: value.cost }, depth + 1);
     const reward = parseLocationEncounterInstruction(value.reward, depth + 1);
     const decline = "decline" in value ? parseLocationEncounterInstruction(value.decline, depth + 1) : undefined;

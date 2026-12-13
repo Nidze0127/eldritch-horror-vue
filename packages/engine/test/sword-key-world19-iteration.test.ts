@@ -61,14 +61,13 @@ it("allows the Statue to prevent the failed Influence loss on Other World 19", (
   expect(done.otherWorldDiscardIds).toEqual([card]);
 });
 
-it.each(["norman", "trish", "foreign", "duplicate", "tree"])("rejects unsupported %s before drawing", field => {
+it.each(["trish", "foreign", "duplicate", "tree"])("rejects unsupported %s before drawing", field => {
   const { state, content } = keyWorldFixture();
   const sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_19";
   state.players[0]!.artifactIds!.push(sword);
   state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword);
   const deck = state.privateState.deckOrderById["encounter:other_world"]!;
   state.privateState.deckOrderById["encounter:other_world"] = [card, ...deck.filter(id => id !== card)];
-  if (field === "norman") state.players[0]!.investigatorId = "norman_withers";
   if (field === "trish") state.players[0]!.investigatorId = "trish_scarborough";
   if (field === "foreign") { state.players[0]!.artifactIds = state.players[0]!.artifactIds!.filter(id => id !== sword); state.players[1]!.locationId = state.players[0]!.locationId; state.players[1]!.artifactIds = [sword]; }
   if (field === "duplicate") state.privateState.deckOrderById.artifacts!.push(sword);

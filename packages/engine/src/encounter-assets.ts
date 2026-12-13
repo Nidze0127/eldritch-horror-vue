@@ -6,7 +6,8 @@ import { artifactPhysicalIds, artifactSupplyIsValid } from "./artifact-lifecycle
 import { pallidMaskId, hasUniquePallidMask } from "./pallid-mask.js";
 import { artifactCluesAreValid, canUseStatue, hasStatueDefinition, uniqueStatue, statueId } from "./statue.js";
 import type { GameContent, GameState, EnginePlayer } from "./index.js";
-import type { LocationEncounterInstruction } from "./encounter-instructions.js";
+import { type LocationEncounterInstruction } from "./encounter-instructions.js";
+import { validateInvestigatorAbilityUsage } from "./norman-clue-substitution.js";
 import { quoteCluePayment } from "./clue-payment.js";
 import { silverKeyId, silverKeyStateBinding } from "./silver-key.js";
 
@@ -20,6 +21,36 @@ export function nonCombatEncounterAuraBonus(state: GameState, player: EnginePlay
       return asset?.nonCombatEncounterSupport === "city_test_aura" ? asset.engineEffects : [];
     })
     .reduce((total, effect) => total + (effect.type === "city_test_aura" ? effect.amount : 0), 0);
+}
+
+// Only the scan-verified terminal Dreamlands discard is admitted for the Key.
+const dreamlandsInstruction: unknown = { kind: "test", skill: "lore", modifier: 0,
+  pass: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "clues", amount: 2 }] },
+    { kind: "optional", cost: [{ kind: "health", amount: -1 }], reward: { kind: "effects", effects: [{ kind: "close_encountered_gate" }] }, decline: { kind: "effects", effects: [{ kind: "delay" }] } }] },
+  fail: { kind: "sequence", steps: [{ kind: "effects", effects: [{ kind: "health", amount: -1 }] },
+    { kind: "test", skill: "observation", modifier: 0, pass: { kind: "effects", effects: [] }, fail: { kind: "effects", effects: [{ kind: "discard", target: "item" }] } }] } };
+function exactTree(value: unknown, expected: unknown): boolean {
+  if (Array.isArray(expected)) return Array.isArray(value) && value.length === expected.length && expected.every((item, i) => exactTree(value[i], item));
+  if (!expected || typeof expected !== "object") return value === expected;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const actual = value as Record<string, unknown>, reference = expected as Record<string, unknown>;
+  const keys = Object.keys(reference);
+  return Object.keys(actual).length === keys.length && keys.every(key => Object.hasOwn(actual, key) && exactTree(actual[key], reference[key]));
+}
+function verifiedDreamlands(content: GameContent): boolean {
+  const cards = content.otherWorldEncounters?.filter(card => card.id === "encounter_other_world_21") ?? [];
+  return cards.length === 1 && exactTree(cards[0]?.sections.initial, dreamlandsInstruction);
+}
+
+function unsafeKeyItemDiscard(instruction: LocationEncounterInstruction, allowWorldCost: boolean, allowDreamlandsDiscard = false): boolean {
+  if (instruction.kind === "effects") return instruction.effects.some(effect => effect.kind === "discard_item_possession") && !(allowDreamlandsDiscard && instruction.effects.length === 1 && instruction.effects[0]?.kind === "discard_item_possession");
+  if (instruction.kind === "optional") return (instruction.cost.some(effect => effect.kind === "discard_item_possession") && !(allowWorldCost && instruction.cost.length === 1 && instruction.cost[0]?.kind === "discard_item_possession"))
+    || unsafeKeyItemDiscard(instruction.reward, allowWorldCost, allowDreamlandsDiscard) || !!instruction.decline && unsafeKeyItemDiscard(instruction.decline, allowWorldCost, allowDreamlandsDiscard);
+  if (instruction.kind === "sequence") return instruction.steps.some(child => unsafeKeyItemDiscard(child, allowWorldCost, allowDreamlandsDiscard));
+  if (instruction.kind === "choice") return instruction.options.some(child => unsafeKeyItemDiscard(child, allowWorldCost, allowDreamlandsDiscard));
+  if (instruction.kind === "test") return unsafeKeyItemDiscard(instruction.pass, allowWorldCost, allowDreamlandsDiscard) || unsafeKeyItemDiscard(instruction.fail, allowWorldCost, allowDreamlandsDiscard);
+  if (instruction.kind === "ambush" || instruction.kind === "ambush_result") return unsafeKeyItemDiscard(instruction.defeated, allowWorldCost, allowDreamlandsDiscard) || unsafeKeyItemDiscard(instruction.notDefeated, allowWorldCost, allowDreamlandsDiscard);
+  return false;
 }
 
 function nodes(instruction: LocationEncounterInstruction): LocationEncounterInstruction[] {
@@ -38,17 +69,17 @@ export function physicalAssetIsUnique(state: GameState, id: string): boolean {
 }
 
 export type PreventionSource = { kind?: "asset"; playerId: string; assetId: string; amount: number; resource: "health" | "sanity" }
-  | { kind: "statue"; playerId: string; artifactId: string; amount: number; resource: "sanity"; paymentModes?: ("clues" | "silver-key")[] };
+  | { kind: "statue"; playerId: string; artifactId: string; amount: number; resource: "sanity"; paymentModes?: ("clues" | "silver-key" | "norman")[] };
 export const preventionId = (source: PreventionSource): string => source.kind === "statue" ? source.artifactId : source.assetId;
 export function preventionSourceIsValid(state: GameState, source: PreventionSource, content: GameContent): boolean {
   const owner = state.players.find(player => player.id === source.playerId);
   if (source.kind !== "statue") return physicalAssetIsUnique(state, source.assetId);
   const keyPresent = content.artifacts?.some(card => card.id === silverKeyId) || artifactPhysicalIds(state).includes(silverKeyId);
-  return !!owner && canUseStatue(state, owner, content) && (!keyPresent || !!silverKeyStateBinding(state, content))
+  return !!owner && !(owner.investigatorId === "norman_withers" && validateInvestigatorAbilityUsage(state)) && canUseStatue(state, owner, content) && (!keyPresent || !!silverKeyStateBinding(state, content))
     && JSON.stringify(source.paymentModes ?? ["clues"]) === JSON.stringify(statuePaymentModes(state, owner.id, content));
 }
-function statuePaymentModes(state: GameState, playerId: string, content: GameContent): ("clues" | "silver-key")[] {
-  return (["clues", "silver-key"] as const).filter(mode => !!quoteCluePayment(state, playerId, 1, mode, content));
+function statuePaymentModes(state: GameState, playerId: string, content: GameContent): ("clues" | "silver-key" | "norman")[] {
+  return (["clues", "silver-key", "norman"] as const).filter(mode => !!quoteCluePayment(state, playerId, 1, mode, content));
 }
 export function encounterDamagePreventions(state: GameState, recipient: EnginePlayer, content: GameContent): PreventionSource[] {
   const assets: PreventionSource[] = state.players.filter(holder => !holder.defeated && !holder.eliminated && recipient.locationId && holder.locationId === recipient.locationId)
@@ -60,6 +91,7 @@ export function encounterDamagePreventions(state: GameState, recipient: EnginePl
     }));
   return [...assets, ...(recipient.artifactIds?.includes(statueId) && !state.privateState.usedStatueIds?.includes(statueId)
     && (recipient.clues > 0 || !!quoteCluePayment(state, recipient.id, 1, "silver-key", content)
+      || recipient.investigatorId === "norman_withers" && (!!quoteCluePayment(state, recipient.id, 1, "norman", content) || !!validateInvestigatorAbilityUsage(state))
       || recipient.artifactIds.includes(silverKeyId) && !silverKeyStateBinding(state, content) || !artifactCluesAreValid(state, content) || !uniqueStatue(state, recipient, content))
     ? [{ kind: "statue" as const, playerId: recipient.id, artifactId: statueId, amount: Number.MAX_SAFE_INTEGER, resource: "sanity" as const,
       paymentModes: statuePaymentModes(state, recipient.id, content) }] : [])];
@@ -73,6 +105,12 @@ export function encounterItemPossessionIds(player: EnginePlayer, content: GameCo
   return [...encounterItemAssetIds(player, content), ...(player.artifactIds ?? []).filter(id => content.artifacts?.find(card => card.id === id)?.traits?.includes("item"))];
 }
 
+/** A legacy fixture may omit the entire Artifact domain; initialized supplies must be conserved. */
+export function encounterArtifactSupplyIsValid(state: GameState, content: GameContent): boolean {
+  return content.artifacts === undefined && state.privateState.deckOrderById.artifacts === undefined && artifactPhysicalIds(state).length === 0
+    || artifactSupplyIsValid(state, content);
+}
+
 /** Each selectable physical card must exist only in this holding, not a second pile/seat. */
 export function encounterItemsAreConserved(state: GameState, player: EnginePlayer, content: GameContent): boolean {
   const physicalIds = [
@@ -83,8 +121,12 @@ export function encounterItemsAreConserved(state: GameState, player: EnginePlaye
 }
 
 /** Acquisition support does not prove encounter applicability (Artifacts may be Items). */
-export function supportsEncounterArtifacts(state: GameState, player: EnginePlayer, content: GameContent, instructions: readonly LocationEncounterInstruction[], allowSilverKey = false, allowWorldClueCost = state.pendingLocationEncounter?.deck === "other_world"): boolean {
+export function supportsEncounterArtifacts(state: GameState, player: EnginePlayer, content: GameContent, instructions: readonly LocationEncounterInstruction[], allowSilverKey = false, allowWorldClueCost = state.pendingLocationEncounter?.deck === "other_world", allowDreamlandsDiscard = state.pendingLocationEncounter?.deck === "other_world" && state.pendingLocationEncounter.cardId === "encounter_other_world_21"): boolean {
+  allowDreamlandsDiscard = allowDreamlandsDiscard && verifiedDreamlands(content);
   const held = player.artifactIds ?? [];
+  if (instructions.flatMap(nodes).some(node => node.kind === "optional" && node.cost.some(effect => effect.kind === "discard_item_possession"))
+    && (!allowWorldClueCost || !encounterArtifactSupplyIsValid(state, content))) return false;
+  if (allowWorldClueCost && instructions.flatMap(nodes).some(node => node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_possession")) && !encounterArtifactSupplyIsValid(state, content)) return false;
   if (!held.length) return true;
   // Trait-wide Item selection needs a complete physical Artifact inventory.
   if (instructions.flatMap(nodes).some(node => node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_possession"))
@@ -93,7 +135,7 @@ export function supportsEncounterArtifacts(state: GameState, player: EnginePlaye
   if (held.some(id => {
     const definitions = content.artifacts?.filter(card => card.id === id) ?? [];
     const effects = definitions[0]?.engineEffects;
-    if (id === silverKeyId) return !allowSilverKey || !silverKeyStateBinding(state, content) || !artifactCluesAreValid(state, content) || instructions.flatMap(nodes).some(node => node.kind === "ambush" || node.kind === "ambush_result" || node.kind === "optional" && node.cost.some(effect => effect.kind === "clues" && effect.amount < 0) && !(allowWorldClueCost && player.investigatorId !== "norman_withers" && node.cost.length === 1 && node.cost[0]?.kind === "clues" && Number.isSafeInteger(node.cost[0].amount) && node.cost[0].amount < 0) || node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_possession"));
+    if (id === silverKeyId) return !allowSilverKey || !silverKeyStateBinding(state, content) || !artifactCluesAreValid(state, content) || instructions.flatMap(nodes).some(node => node.kind === "ambush" || node.kind === "ambush_result" || node.kind === "optional" && node.cost.some(effect => effect.kind === "clues" && effect.amount < 0) && !(allowWorldClueCost && node.cost.length === 1 && node.cost[0]?.kind === "clues" && Number.isSafeInteger(node.cost[0].amount) && node.cost[0].amount < 0)  ) || instructions.some(node => unsafeKeyItemDiscard(node, allowWorldClueCost, allowDreamlandsDiscard));
     if (id === glassId) return !hasUniqueGlass(state, player, content);
     if (id === gateBoxId) return !hasUniqueGateBox(state, player, content);
     if (id === lightningId) return !hasUniqueLightning(state, player, content);

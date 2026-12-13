@@ -73,7 +73,7 @@ it("closes Gate with Norman, Sword and Statue", () => {
   expect(done.state.otherWorldDiscardIds).toEqual([card]);
 });
 
-it.each(["peer-trish", "duplicate-statue", "altered-tree"])("rejects %s before drawing or rolling", variant => {
+it.each(["duplicate-statue", "altered-tree"])("rejects %s before drawing or rolling", variant => {
   const { state, content } = keyWorldFixture();
   const card = "encounter_other_world_08", sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue";
   state.players[0]!.investigatorId = "norman_withers";
@@ -81,7 +81,6 @@ it.each(["peer-trish", "duplicate-statue", "altered-tree"])("rejects %s before d
   state.players[0]!.artifactIds!.push(sword, statue);
   state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword && id !== statue);
   state.privateState.deckOrderById["encounter:other_world"] = [card, ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== card)];
-  if (variant === "peer-trish") { state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
   if (variant === "duplicate-statue") state.privateState.deckOrderById.artifacts!.push(statue);
   if (variant === "altered-tree") content.otherWorldEncounters = content.otherWorldEncounters!.map(c => c.id === card ? { ...c, sections: { initial: { kind: "effects", effects: [] } } } : c);
   const before = structuredClone(state); let rolls = 0;

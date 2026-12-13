@@ -49,11 +49,3 @@ it("closes the physical Gate on the successful Abyss branch with peer Trish", ()
  expect(current.players[0]!.skillImprovements.will).toBe(1); expect(current.activeGateIds).toEqual([]); expect(current.privateState.deckOrderById.gates).toContain("gate"); expect(current.otherWorldDiscardIds).toEqual([card]);
 });
 
-it("keeps Norman with peer Trish and Sword guarded", () => {
- const { state, content } = keyWorldFixture(); const sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_23";
- state.players[0]!.investigatorId = "norman_withers"; state.players[0]!.artifactIds!.push(sword); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword);
- state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId;
- state.privateState.deckOrderById["encounter:other_world"] = [card, ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== card)];
- let rolls = 0; const before = structuredClone(state); const result = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } });
- expect(result.ok).toBe(false); expect(rolls).toBe(0); expect(state).toEqual(before);
-});

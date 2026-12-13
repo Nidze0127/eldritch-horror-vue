@@ -78,8 +78,8 @@ it.each(["checkpoint", "gate", "queue", "clue"]) ("rejects changed %s before the
   expect(changed).toEqual(before); expect(rolls).toBe(0);
 });
 
-it("rejects changed card content and a peer Trish before drawing", () => {
-  for (const field of ["content", "peer"]) {
+it("rejects changed card content before drawing", () => {
+  for (const field of ["content"]) {
     const { state, content, card } = setup();
     if (field === "content") content.otherWorldEncounters = content.otherWorldEncounters!.map(c => c.id === card ? { ...c, sections: { initial: { kind: "effects", effects: [] } } } : c);
     else { state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }

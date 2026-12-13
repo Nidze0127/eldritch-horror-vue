@@ -64,12 +64,3 @@ it("refreshes the free Key reroll for Strength after Will", () => {
  const strength=executeCommand(reroll.state,"host",{type:"RESOLVE_DECISION",decisionId:reroll.state.pendingDecision!.id,selectedOptionIds:[]},content,fail); if(!strength.ok) throw new Error(strength.error.code);
  expect(strength.state.activeTest!.skill).toBe("strength"); expect(strength.state.pendingDecision!.optionIds).toContain("silver-key-reroll:0");
 });
-it.each(["peer-box", "trish", "norman"])("keeps %s outside this combination", variant => {
- const {state,content}=keyWorldFixture(); const sword="artifact_sword_of_saint_jerome",box="artifact_gate_box",statue="artifact_grotesque_statue",card="encounter_other_world_07";
- state.players[0]!.artifactIds!.push(sword,statue); state.privateState.deckOrderById.artifacts=state.privateState.deckOrderById.artifacts!.filter(id=>id!==sword&&id!==box&&id!==statue);
- if(variant==="peer-box") {state.players[1]!.locationId=state.players[0]!.locationId; state.players[1]!.artifactIds=[box];} else state.players[0]!.artifactIds!.push(box);
- if(variant==="trish") {state.players[1]!.locationId=state.players[0]!.locationId; state.players[1]!.investigatorId="trish_scarborough";}
- if(variant==="norman") {state.players[0]!.investigatorId="norman_withers"; state.players[0]!.spellIds=["spell_withering_01"];}
- state.privateState.deckOrderById["encounter:other_world"]=[card,...content.otherWorldEncounterIds!.filter(id=>id!==card)];
- const before=structuredClone(state); let rolls=0; const result=resolveOtherWorldEncounter(state,"host","gate",content,{...spellContext,rollDie:()=>{rolls++;return 6;}}); expect(result.ok).toBe(false); if (!result.ok) expect(result.error.code).toBe("ENCOUNTER_UNSUPPORTED"); expect(rolls).toBe(0); expect(state).toEqual(before);
-});

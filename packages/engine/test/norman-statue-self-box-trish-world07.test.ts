@@ -148,7 +148,7 @@ it.each(["allow", "decline"])("spends the Key discount only after peer %s and ow
 });
 
 
-it.each(["duplicate-statue", "peer-box"])("rejects %s before drawing", scenario => {
+it.each(["duplicate-statue"])("rejects %s before drawing", scenario => {
  const {state, content} = keyWorldFixture(); const sword="artifact_sword_of_saint_jerome", box="artifact_gate_box", statue="artifact_grotesque_statue", card="encounter_other_world_07";
  state.players[0]!.investigatorId="norman_withers"; content.investigators={...content.investigators,norman_withers:baseGameInvestigators.find(i=>i.id==="norman_withers")!};
  state.players[0]!.artifactIds!.push(sword,statue); state.players[1]!.investigatorId="trish_scarborough"; state.players[1]!.locationId=state.players[0]!.locationId;

@@ -143,7 +143,7 @@ it.each(["allow", "decline"])("spends the Key discount only after peer %s and ow
  expect(done.activeGateIds).toEqual([]); expect(done.privateState.deckOrderById.gates).toContain("gate"); expect(done.otherWorldDiscardIds).toEqual([card]); expect(done.players[1]!.clues).toBe(0); expect(done.players[0]!.clues).toBe(1); expect(done.privateState.tokenPoolById["held_clues:host"]).toEqual(["clue-0"]);
 });
 
-it.each(["statue", "duplicate", "foreign", "tree"])("rejects unsupported %s before drawing", scenario => {
+it.each(["duplicate", "foreign", "tree"])("rejects unsupported %s before drawing", scenario => {
   const { state, content } = keyWorldFixture(); state.players[0]!.investigatorId = "norman_withers"; content.investigators = { ...content.investigators, norman_withers: baseGameInvestigators.find(i => i.id === "norman_withers")! }; content.conditions = [{ id: "condition_hallucinations_01", kind: "hallucinations", trait: "madness" }]; state.privateState.tokenPoolById["condition:hallucinations"] = ["condition_hallucinations_01"];
   const box = "artifact_gate_box", sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_07";
   state.players[0]!.artifactIds!.push(sword);

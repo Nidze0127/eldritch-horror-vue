@@ -62,7 +62,7 @@ it("requests fresh peer consent on Lost Carcosa's second test", () => {
 
 
 
-it.each(["norman", "statue", "foreign", "duplicate-trish", "duplicate-sword", "altered-tree"])("rejects %s outside the peer combination before rolling", variant => {
+it.each(["norman", "foreign", "duplicate-trish", "duplicate-sword", "altered-tree"])("rejects %s outside the peer combination before rolling", variant => {
  const { state, content } = keyWorldFixture(); const sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue", card = "encounter_other_world_17";
  state.players[0]!.artifactIds!.push(sword); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword);
  state.privateState.deckOrderById["encounter:other_world"] = [card, ...content.otherWorldEncounterIds!.filter(id => id !== card)];

@@ -93,11 +93,10 @@ it.each(["silver-key-discount:0", "die-0"])("pays reroll with %s and rejects alt
 
 
 
-it.each(["duplicate", "foreign", "peer-trish", "norman"])("rejects %s with Sword, Statue and Key", variant => {
+it.each(["duplicate", "foreign", "norman"])("rejects %s with Sword, Statue and Key", variant => {
   const { state, content } = fixture();
   if (variant === "duplicate") state.privateState.deckOrderById.artifacts!.push("artifact_grotesque_statue");
   if (variant === "foreign") { state.players[1]!.locationId = state.players[0]!.locationId; state.players[1]!.artifactIds = ["artifact_the_pallid_mask"]; }
-  if (variant === "peer-trish") { state.players[1]!.locationId = state.players[0]!.locationId; state.players[1]!.investigatorId = "trish_scarborough"; }
   if (variant === "norman") state.players[0]!.investigatorId = "norman_withers";
   const before = structuredClone(state); let rolls = 0;
   const result = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 6; } });

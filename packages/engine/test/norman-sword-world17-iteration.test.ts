@@ -91,10 +91,9 @@ it.each(["gate", "clue", "seal", "sword"])("rejects damaged %s before consuming 
   const result = executeCommand(bad, "host", { type: "RESOLVE_DECISION", decisionId: bad.pendingDecision!.id, selectedOptionIds: ["die-0"] }, f.content, { ...f.ctx, rollDie: () => { rolls++; return 6; } });
   expect(result.ok).toBe(false); expect(bad).toEqual(before); expect(rolls).toBe(0);
 });
-it.each(["peer-trish", "foreign-artifact"])("keeps %s unsupported for Norman", variant => {
+it("keeps foreign artifacts unsupported for Norman", () => {
   const f = setup(); f.state.players[1]!.locationId = f.state.players[0]!.locationId;
-  if (variant === "peer-trish") f.state.players[1]!.investigatorId = "trish_scarborough";
-  else { const ruby = "artifact_ruby_of_rlyeh"; f.state.players[1]!.artifactIds = [ruby]; f.state.privateState.deckOrderById.artifacts = f.state.privateState.deckOrderById.artifacts!.filter(id => id !== ruby); }
+  const ruby = "artifact_ruby_of_rlyeh"; f.state.players[1]!.artifactIds = [ruby]; f.state.privateState.deckOrderById.artifacts = f.state.privateState.deckOrderById.artifacts!.filter(id => id !== ruby);
   let rolls = 0; const before = structuredClone(f.state);
   const result = resolveOtherWorldEncounter(f.state, "host", "gate", f.content, { ...f.ctx, rollDie: () => { rolls++; return 1; } });
   expect(result.ok).toBe(false); if (!result.ok) expect(result.error.code).toBe("ENCOUNTER_UNSUPPORTED");

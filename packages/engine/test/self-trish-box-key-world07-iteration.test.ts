@@ -66,7 +66,7 @@ it.each(["will", "strength"])("preserves Gate and applies %s failure with self-h
   expect(current.activeGateIds).toEqual(["gate"]); expect(current.otherWorldDiscardIds).toEqual([card]);
 });
 
-it.each(["duplicate-box", "changed-tree", "peer-box"])("rejects %s before drawing", kind => {
+it.each(["duplicate-box", "changed-tree"])("rejects %s before drawing", kind => {
   const { state, content: original } = keyWorldFixture(); const content = structuredClone(original);
   const sword = "artifact_sword_of_saint_jerome", box = "artifact_gate_box", card = "encounter_other_world_07";
   state.players[0]!.investigatorId = "trish_scarborough"; state.players[0]!.artifactIds!.push(sword, box);
@@ -75,7 +75,6 @@ it.each(["duplicate-box", "changed-tree", "peer-box"])("rejects %s before drawin
   content.conditions = [{ id: "condition_hallucinations_01", kind: "hallucinations", trait: "madness" }]; state.privateState.tokenPoolById["condition:hallucinations"] = ["condition_hallucinations_01"];
   if (kind === "duplicate-box") state.players[0]!.artifactIds!.push(box);
   if (kind === "changed-tree") content.otherWorldEncounters!.find(c => c.id === card)!.sections.initial = { kind: "effects", effects: [] };
-  if (kind === "peer-box") { state.players[0]!.artifactIds = state.players[0]!.artifactIds!.filter(id => id !== box); state.players[1]!.artifactIds = [box]; state.players[1]!.locationId = state.players[0]!.locationId; }
   const before = structuredClone(state); let rolls = 0;
   const result = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } });
   expect(result.ok).toBe(false); expect(rolls).toBe(0); expect(state).toEqual(before);

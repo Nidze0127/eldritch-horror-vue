@@ -1,6 +1,5 @@
 import { expect, it } from "vitest";
 import { executeCommand, resolveOtherWorldEncounter } from "../src/index.js";
-import { baseGameInvestigators } from "../../content/src/investigators.js";
 import { keyWorldFixture } from "./silver-key-world-fixture.js";
 import { spellContext } from "./spell-fixtures.js";
 it("requires peer Trish consent before a Sword and Key owner rerolls in Yuggoth 13", () => {
@@ -76,12 +75,11 @@ it.each(["allow", "decline"])("uses the Key discount after peer %s without spend
  expect(done.players[0]!.sanity).toBe(state.players[0]!.sanity - 3); expect(done.activeGateIds).toEqual(["gate"]); expect(done.otherWorldDiscardIds).toEqual([card]);
 });
 
-it.each(["norman", "peer artifact"])("keeps %s outside the admitted combination", variant => {
+it("keeps a peer Artifact outside the admitted combination", () => {
  const { state, content } = keyWorldFixture(); const sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_13";
  state.players[0]!.artifactIds!.push(sword); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword); state.privateState.deckOrderById["encounter:other_world"] = [card, ...content.otherWorldEncounterIds!.filter(id => id !== card)];
  state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId;
- if (variant === "norman") { state.players[0]!.investigatorId = "norman_withers"; content.investigators = { ...content.investigators, norman_withers: baseGameInvestigators.find(i => i.id === "norman_withers")! }; }
- if (variant === "peer artifact") { const id = "artifact_grotesque_statue"; state.players[1]!.artifactIds = [id]; state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(value => value !== id); }
+ const id = "artifact_grotesque_statue"; state.players[1]!.artifactIds = [id]; state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(value => value !== id);
  let rolls = 0; const before = structuredClone(state); const result = resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 1; } });
  expect(result).toMatchObject({ ok: false, error: { code: "ENCOUNTER_UNSUPPORTED" } }); expect(rolls).toBe(0); expect(state).toEqual(before);
 });

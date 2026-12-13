@@ -69,17 +69,16 @@ it.each(["delay", "sanity", "paranoia"])("resolves Lost Carcosa %s branch with S
   if (branch === "paranoia") expect(done.players[0]!.conditionIds).toContain("condition_paranoia_01");
 });
 
-it.each(["norman", "trish", "statue", "foreign", "duplicate", "tree"]) ("rejects unsupported %s before Lost Carcosa draw", variant => {
+it.each(["foreign", "duplicate", "tree"]) ("rejects unsupported %s before Lost Carcosa draw", variant => {
   const { state, content } = keyWorldFixture();
   const sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_12", statue = "artifact_grotesque_statue";
   state.players[0]!.artifactIds!.push(sword);
   state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword);
   state.privateState.deckOrderById["encounter:other_world"] = [card, ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== card)];
-  if (variant === "norman") state.players[0]!.investigatorId = "norman_withers";
-  if (variant === "trish") { state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
-  if (variant === "statue" || variant === "foreign") { const holder = state.players[variant === "statue" ? 0 : 1]!; holder.locationId = state.players[0]!.locationId; holder.artifactIds = [...(holder.artifactIds ?? []), statue]; state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== statue); }
+  if (variant === "foreign") { const holder = state.players[1]!; holder.locationId = state.players[0]!.locationId; holder.artifactIds = [...(holder.artifactIds ?? []), statue]; state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== statue); }
   if (variant === "duplicate") state.privateState.deckOrderById.artifacts!.push(sword);
   if (variant === "tree") content.otherWorldEncounters = content.otherWorldEncounters!.map(c => c.id === card ? { ...c, sections: { initial: { kind: "effects", effects: [] } } } : c);
+  content.conditions = [{ id: "condition_paranoia_01", kind: "paranoia", trait: "madness" }]; state.privateState.tokenPoolById["condition:paranoia"] = ["condition_paranoia_01"];
   const before = structuredClone(state); let rolls = 0;
   expect(resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 6; } }).ok).toBe(false);
   expect(state).toEqual(before); expect(rolls).toBe(0);

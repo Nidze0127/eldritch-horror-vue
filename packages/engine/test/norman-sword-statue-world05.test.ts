@@ -148,14 +148,13 @@ it.each([1, 6])("resolves failed Influence and Strength %i without closing the G
 
 
 
-it.each(["duplicate", "foreign", "tree", "trish"])("rejects %s before drawing with Sword and Statue", variant => {
+it.each(["duplicate", "foreign", "tree"])("rejects %s before drawing with Sword and Statue", variant => {
   const { state, content } = keyWorldFixture();
   const sword = "artifact_sword_of_saint_jerome", statue = "artifact_grotesque_statue", card = "encounter_other_world_05";
   state.players[0]!.artifactIds!.push(sword, statue);
   state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== sword && id !== statue);
   state.privateState.deckOrderById["encounter:other_world"] = [card, ...state.privateState.deckOrderById["encounter:other_world"]!.filter(id => id !== card)];
   state.players[0]!.investigatorId = "norman_withers"; content.investigators = { ...content.investigators, norman_withers: baseGameInvestigators.find(i => i.id === "norman_withers")! }; holdSpell(state, "spell_feed_the_mind_01");
-  if (variant === "trish") { state.players[1]!.locationId = state.players[0]!.locationId; state.players[1]!.investigatorId = "trish_scarborough"; }
   if (variant === "duplicate") state.privateState.deckOrderById.artifacts!.push(statue);
   if (variant === "foreign") { state.players[1]!.locationId = state.players[0]!.locationId; state.players[1]!.artifactIds = ["artifact_the_pallid_mask"]; }
   if (variant === "tree") content.otherWorldEncounters = content.otherWorldEncounters!.map(c => c.id === card ? { ...c, sections: { initial: { kind: "effects", effects: [] } } } : c);

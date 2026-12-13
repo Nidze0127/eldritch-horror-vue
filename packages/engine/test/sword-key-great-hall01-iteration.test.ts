@@ -104,18 +104,10 @@ it("pays an actual physical Clue without consuming the Key discount", () => {
  const offer = good(choose(start, content, [], 1)); const done = good(choose(offer, content, ["accept"], 1));
  expect(done.players[0]!.clues).toBe(0); expect(done.privateState.tokenPoolById.clue_discard).toEqual(["clue-0"]); expect(done.privateState.silverKey!.discountUsedRound).toBeUndefined();
 });
-it.each(["tree", "duplicate", "norman", "trish", "statue", "key-deck", "key-peer"])("rejects unsupported %s before drawing or rolling", mutation => {
+it.each(["tree", "duplicate"])("rejects unsupported %s before drawing or rolling", mutation => {
  const { state, content } = fixture();
  if (mutation === "tree") content.otherWorldEncounters = content.otherWorldEncounters!.map(c => c.id === card ? { ...c, sections: { initial: { kind: "effects", effects: [] } } } : c);
  if (mutation === "duplicate") content.otherWorldEncounters = [...content.otherWorldEncounters!, content.otherWorldEncounters!.find(c => c.id === card)!];
- if (mutation === "norman") state.players[0]!.investigatorId = "norman_withers";
- if (mutation === "trish") { state.players[1]!.investigatorId = "trish_scarborough"; state.players[1]!.locationId = state.players[0]!.locationId; }
- if (mutation === "statue") { state.players[0]!.artifactIds!.push("artifact_grotesque_statue"); state.privateState.deckOrderById.artifacts = state.privateState.deckOrderById.artifacts!.filter(id => id !== "artifact_grotesque_statue"); }
- if (mutation === "key-deck" || mutation === "key-peer") {
-  state.players[0]!.artifactIds = state.players[0]!.artifactIds!.filter(id => id !== "artifact_the_silver_key");
-  if (mutation === "key-deck") state.privateState.deckOrderById.artifacts!.push("artifact_the_silver_key");
-  else { state.players[1]!.artifactIds = ["artifact_the_silver_key"]; state.players[1]!.locationId = "rome"; }
- }
  const before = structuredClone(state); let rolls = 0;
  expect(resolveOtherWorldEncounter(state, "host", "gate", content, { ...spellContext, rollDie: () => { rolls++; return 6; } }).ok).toBe(false);
  expect(state).toEqual(before); expect(rolls).toBe(0);

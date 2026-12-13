@@ -76,7 +76,7 @@ it.each(["accept", "skip"])("resolves Sword Dreamlands Lore success with %s", ch
 });
 
 
-it.each(["trish", "foreign", "duplicate", "tree"])("rejects unsupported %s before randomness", scenario => {
+it.each(["foreign", "duplicate", "tree"])("rejects unsupported %s before randomness", scenario => {
   const { state, content } = keyWorldFixture();
   const sword = "artifact_sword_of_saint_jerome", card = "encounter_other_world_21";
   state.players[0]!.artifactIds!.push(sword);
