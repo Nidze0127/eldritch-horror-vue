@@ -1,6 +1,11 @@
 name: Project checks
 on:
   workflow_dispatch:
+    inputs:
+      browser_smoke:
+        description: Run multiplayer and reconnect browser tests
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -31,3 +36,19 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
       - run: pnpm build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+  browser-smoke:
+    if: ${{ inputs.browser_smoke }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e --workers=1 tests/e2e/multiplayer.spec.ts tests/e2e/automatic-reconnect.spec.ts
