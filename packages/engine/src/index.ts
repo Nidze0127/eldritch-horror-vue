@@ -1,3 +1,4 @@
+import { resolveReckoning, resumeReckoningOrder } from "./reckoning-order.js";
 import { resolveConditionReckoning as resolveConditionReckoningEffect } from "./condition-reckoning.js";
 import { applyConditionBackEffect, conditionPoolKey, discardCondition, gainCondition, recoverableConditionIds, returnConditionToPool, validateInjurySupply } from "./condition-inventory.js";
 export { discardCondition, gainCondition } from "./condition-inventory.js";
@@ -34,7 +35,7 @@ import { swordId, hasSwordDefinition, hasUniqueSword } from "./sword.js";
 import { pallidMaskId, hasPallidMaskDefinition, hasUniquePallidMask, monstersBlockEncounterSelection } from "./pallid-mask.js";
 import { returnDefeatedMonster } from "./monster-defeat-return.js";
 import { advancePatrolling, validatePatrollingState, patrollingId, type PatrollingCheckpoint } from "./patrolling.js";
-import { bankruptcyId, refillAssetReserve } from "./reserve.js";
+import { refillAssetReserve } from "./reserve.js";
 import { advanceAllForNothing, validateAllForNothing, allForNothingId, type AllForNothingCheckpoint } from "./all-for-nothing.js";
 import { advanceArrests, arrestsId, validateArrestsState, type ArrestsCheckpoint } from "./arrests.js";
 import { advanceTreacherousMagic, type TreacherousMagicCheckpoint } from "./treacherous-magic.js";
@@ -718,103 +719,10 @@ export function resolveMythosSpawnGates(state: GameState, content: GameContent, 
   return success(next, events);
 }
 
-/** Internal yellow Reckoning slice; refuses every effect category not yet executable. */
+const reckoningHandlers = { resolveConditionReckoning, continuePatrolling };
+
 export function resolveMythosReckoning(state: GameState, content: GameContent, context: EngineContext, firstSourceId?: string): CommandResult {
-  const invalidZones = validateMythosZones(state, content);
-  if (invalidZones) return invalidZones;
-  if (state.gameResult) return failure("GAME_ENDED", "The game has ended.");
-  if (state.phase !== "mythos" || !state.currentMythosCardId || state.pendingDecision || state.activeTest || state.pendingDefeat) {
-    return failure("WRONG_PHASE", "A revealed Mythos card is required for Reckoning.");
-  }
-  const card = content.mythosCards?.find(candidate => candidate.id === state.currentMythosCardId);
-  if (card?.icons?.[1]?.type !== "resolve_reckoning") return failure("MYTHOS_CONTENT_MISSING", "The revealed card has no verified Reckoning icon at this position.");
-  if (state.currentMythosIconIndex !== 1) return failure("MYTHOS_CARD_ACTIVE", "Resolve preceding Mythos icons first.");
-  const ancient = state.ancientOneId ? content.ancientOnes?.[state.ancientOneId] : undefined;
-  if (!ancient || !ancient.reckoningEffectIds || ancient.reckoningEffectIds.length || state.awakened) {
-    return failure("RECKONING_UNSUPPORTED", "The Ancient One's Reckoning is not executable yet.");
-  }
-  for (const instance of state.monsters ?? []) {
-    const monster = content.monsters?.find(candidate => candidate.id === instance.monsterId);
-    if (!monster) return failure("MONSTER_CONTENT_MISSING", "An on-board Monster is missing from content.");
-    if (monster.reckoningEffect) return failure("RECKONING_UNSUPPORTED", "An on-board Monster has an unsupported Reckoning effect.");
-  }
-  if (!state.leadInvestigatorId) return failure("PLAYER_NOT_FOUND", "The Lead Investigator is missing.");
-  const leadIndex = state.players.findIndex(player => player.id === state.leadInvestigatorId);
-  if (leadIndex < 0) return failure("PLAYER_NOT_FOUND", "The Lead Investigator is missing.");
-  const ordered = [...state.players.slice(leadIndex), ...state.players.slice(0, leadIndex)].filter(player => !player.defeated && !player.eliminated);
-  const conditionTriggers = new Map<string, string[]>();
-  for (const player of ordered) {
-    if (player.assetIds.length) return failure("RECKONING_UNSUPPORTED", "Possession Reckoning effects are not executable yet.");
-    const held = player.conditionIds ?? [];
-    if (new Set(held).size !== held.length) return failure("CONDITION_CONTENT_MISSING", "Duplicate held Condition identity.");
-    const triggers: string[] = [];
-    let detainedCount = 0;
-    for (const id of held) {
-      const matches = content.conditions?.filter(candidate => candidate.id === id) ?? [];
-      const condition = matches[0];
-      if (!condition || matches.length !== 1) return failure("CONDITION_CONTENT_MISSING", "A held Condition is missing or ambiguous in content.");
-      if (id.startsWith("condition_detained_") && condition.kind !== "detained") return failure("CONDITION_CONTENT_MISSING", "Detained front identity and kind disagree.");
-      if (condition.kind === "detained") {
-        // The verified Detained front has no Reckoning icon; its encounter flip is a separate trigger.
-        const physical = [...state.players.flatMap(p => p.conditionIds ?? []), ...Object.entries(state.privateState.tokenPoolById).filter(([key]) => key.startsWith("condition:")).flatMap(([, pool]) => pool)];
-        if (!/^condition_detained_0[1-3]$/.test(id) || ++detainedCount > 1 || physical.filter(copy => copy === id).length !== 1) {
-          return failure("CONDITION_CONTENT_MISSING", "The nontriggering Detained front is not a unique canonical copy.");
-        }
-        continue;
-      }
-      if (condition.kind !== "blessed" && condition.kind !== "cursed") {
-        return failure("RECKONING_UNSUPPORTED", "A held Condition's Reckoning is not executable yet.");
-      }
-      triggers.push(id);
-    }
-    if (triggers.length > 1) return failure("RECKONING_UNSUPPORTED", "Multiple Condition triggers require investigator-selected Reckoning order.");
-    conditionTriggers.set(player.id, triggers);
-  }
-  let next = structuredClone(state);
-  const events: GameEvent[] = [];
-  const sources = [...(next.ongoingMythosCardIds ?? [])];
-  if (firstSourceId && !sources.includes(firstSourceId)) return failure("MYTHOS_CONTENT_MISSING", "The selected Ongoing source is no longer retained.");
-  if (sources.length > 1 && !firstSourceId) {
-    next.pendingDecision = { id: context.createId(), kind: "choose_mythos_reckoning", playerId: state.leadInvestigatorId,
-      visibility: "public", prompt: "Choose the Ongoing Mythos card to resolve first.", optionIds: sources,
-      optionLabels: { [strangeSightingsId]: "Strange Sightings", [bankruptcyId]: "Driven to Bankruptcy", [patrollingId]: "Patrolling the Border" },
-      minSelections: 1, maxSelections: 1, continuation: "mythos_reckoning_order" };
-    return success(next, []);
-  }
-  const sourceOrder = firstSourceId ? [firstSourceId] : sources;
-  for (const cardId of sourceOrder) {
-    if (cardId === patrollingId) {
-      const resolved = continuePatrolling(next, content, context, "reckoning");
-      if (!resolved.ok) return resolved;
-      resolved.state.stateVersion = state.stateVersion + 1;
-      return { ...resolved, events: [...events, ...resolved.events] };
-    }
-    next.ongoingMythosCardIds = next.ongoingMythosCardIds!.filter(id => id !== cardId);
-    next.mythosDiscardIds = [...(next.mythosDiscardIds ?? []), cardId];
-    events.push({ type: "MYTHOS_CARD_DISCARDED", cardId });
-    if (cardId === bankruptcyId) {
-      if (!next.privateState.deckOrderById.assets) return failure("ASSET_CONTENT_MISSING", "The Asset deck is not initialized.");
-      if (!refillAssetReserve(next, context)) return failure("RANDOM_INPUT_REQUIRED", "Bankruptcy refill requires valid Asset shuffle input.");
-      events.push({ type: "RESERVE_REFILLED", assetIds: [...next.reserveAssetIds] });
-    }
-  }
-  if (next.ongoingMythosCardIds?.length) {
-    const resolved = resolveMythosReckoning(next, content, context);
-    if (!resolved.ok) return resolved;
-    resolved.state.stateVersion = state.stateVersion + 1;
-    return { ...resolved, events: [...events, ...resolved.events] };
-  }
-  for (const player of ordered) {
-    const cardId = conditionTriggers.get(player.id)?.[0];
-    if (!cardId) continue;
-    const resolved = resolveConditionReckoning(next, player.id, cardId, content, context);
-    if (!resolved.ok) return resolved;
-    next = resolved.state;
-    events.push(...resolved.events);
-  }
-  next.currentMythosIconIndex = 2;
-  next.stateVersion = state.stateVersion;
-  return success(next, events);
+  return resolveReckoning(state, content, context, reckoningHandlers, firstSourceId);
 }
 
 /** Internal effect for gaining Clues from supply; never a client command. */
@@ -3904,19 +3812,7 @@ function executeCommandImpl(
       return success(next, [{ type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [...selections] }]);
     }
     if (decision.continuation === "mythos_reckoning_order") {
-      if (!context) return failure("RANDOM_INPUT_REQUIRED", "Ongoing Reckoning requires server context.");
-      const sources = state.ongoingMythosCardIds ?? [];
-      if (actorPlayerId !== state.leadInvestigatorId || decision.kind !== "choose_mythos_reckoning"
-        || decision.minSelections !== 1 || decision.maxSelections !== 1 || selections.length !== 1
-        || sources.length < 2 || decision.optionIds.length !== sources.length
-        || new Set(decision.optionIds).size !== sources.length || sources.some(id => !decision.optionIds.includes(id))) {
-        return failure("MYTHOS_CONTENT_MISSING", "The Ongoing Reckoning choice no longer matches its sources.");
-      }
-      next.pendingDecision = undefined;
-      const resolved = resolveMythosReckoning(next, content, context, selections[0]);
-      if (!resolved.ok) return resolved;
-      resolved.state.stateVersion = state.stateVersion + 1;
-      return { ...resolved, events: [{ type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [...selections] }, ...resolved.events] };
+      return resumeReckoningOrder(state, next, content, context, actorPlayerId, decision, selections, reckoningHandlers);
     }
     if (decision.continuation === "mythos_omen_choice") {
       const card = content.mythosCards?.find(candidate => candidate.id === state.currentMythosCardId);
