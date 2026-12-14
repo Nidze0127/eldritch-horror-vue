@@ -1,3 +1,5 @@
+import { validEffectPosition } from "./effect-position.js";
+export { validEffectPosition } from "./effect-position.js";
 import { sealTrishWorldResult, trishWorldCheckpointValid } from "./trish-world-checkpoint.js";
 import { otherWorldTrishPresent, otherWorldTrishUnsupported } from "./other-world-trish.js";
 import { otherWorldClueCost } from "./other-world-clue-cost.js";
@@ -1528,6 +1530,9 @@ export function advanceMythosIcon(state: GameState, content: GameContent, contex
   if (!state.currentMythosCardId) return drawMythosCard(state, content, context);
   const card = content.mythosCards?.find(candidate => candidate.id === state.currentMythosCardId);
   if (!card?.icons) return failure("MYTHOS_CONTENT_MISSING", "The revealed card's printed icons are unavailable.");
+  if (!validEffectPosition(card.icons, state.currentMythosIconIndex)) {
+    return failure("MYTHOS_CONTENT_MISSING", "Invalid effect sequence position.");
+  }
   const icon = card.icons[state.currentMythosIconIndex ?? 0];
   if (!icon) {
     if (!card.effect || !state.leadInvestigatorId || state.pendingDecision || state.pendingDefeat || state.activeTest) return failure("MYTHOS_EFFECT_UNSUPPORTED", "The revealed card's printed text is not executable yet.");

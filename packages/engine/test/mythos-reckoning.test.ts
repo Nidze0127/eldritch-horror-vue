@@ -1192,3 +1192,14 @@ describe("Desperate Times", () => {
     expect(cthulhu.doom).toBe(2);
   });
 });
+
+describe("effect sequence bounds", () => {
+  it.each([-1, 1.5, 4, NaN, Infinity, null])("rejects an invalid position %s before dispatch", position => {
+    const initial = state();
+    initial.currentMythosIconIndex = position as number;
+    const before = structuredClone(initial);
+    const result = executeCommand(initial, "guest", { type: "ADVANCE_MYTHOS" }, content, createDeterministicEngineContext({}));
+    expect(result).toMatchObject({ ok: false, error: { code: "MYTHOS_CONTENT_MISSING" } });
+    expect(initial).toEqual(before);
+  });
+});
