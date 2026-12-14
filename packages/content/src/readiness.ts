@@ -1,3 +1,4 @@
+import { baseGameMythosCards } from "./mythos.js";
 import { z } from "zod";
 
 export const contentFamilyIds = [
@@ -35,6 +36,8 @@ const contentFamilyReadinessSchema = z.object({
   notes: z.string().min(1),
 }).strict();
 
+const mythosEffectCount = baseGameMythosCards.filter(card => card.effect).length;
+
 export const baseGameContentReadiness: readonly ContentFamilyReadiness[] = [
   { id: "map", status: "verified", source: "map data PDF and registered board scan", notes: "All 36 spaces and 70 routes are validated." },
   { id: "investigators", status: "verified", source: "base investigator data PDF", notes: "All 12 investigator sheets are represented." },
@@ -44,12 +47,12 @@ export const baseGameContentReadiness: readonly ContentFamilyReadiness[] = [
   { id: "monsters", status: "verified", source: "Eldritch Horror Wiki Core entries cross-checked against supplied base-game monster PDF", notes: "All 34 normal and 9 Epic Monster tokens are structured with Core counts, combat statistics, effects, and token images." },
   { id: "gates", status: "verified", source: "nine English base-game Gate faces and shared back", notes: "The complete Gate pool is structured with unique city locations, Omen symbols, and scan-verified artwork." },
   { id: "clue_tokens", status: "verified", source: "36 supplied English base-game Clue location faces and shared back", notes: "One physical Clue token is mapped to every board space, with scan-verified generated artwork." },
-  { id: "assets", status: "needs_review", source: "40 English base-game Asset fronts, shared back, and supplied rules JSON", notes: "The complete roster has stable IDs, artwork, values, traits, timing categories, and effect text; effects are not yet executable and require engine-level verification." },
-  { id: "artifacts", status: "needs_review", source: "14 English base-game Artifact fronts and shared back", notes: "All artwork, names, traits, and mechanical text are scan-verified and cataloged. Rules remain transcribed_pending_execution; no executable Artifact deck is enabled." },
-  { id: "spells", status: "needs_review", source: "20 paired English base-game Spell fronts and backs", notes: "All physical cards are scan-verified and paired; all 20 backs have server-private mechanical transcriptions. Front timing, traits, tests, and text are cataloged; effects remain not executable. Reverse art and outcomes remain server-private." },
+  { id: "assets", status: "needs_review", source: "40 English base-game Asset fronts, shared back, and supplied rules JSON", notes: "The complete roster has stable IDs, artwork, values, traits, timing categories, and effect text; some effects have scoped execution and the remaining coverage requires engine-level verification." },
+  { id: "artifacts", status: "needs_review", source: "14 English base-game Artifact fronts and shared back", notes: "All artwork, names, traits, and mechanical text are scan-verified and cataloged. Some Artifacts have scoped engine effects. Full execution remains incomplete." },
+  { id: "spells", status: "needs_review", source: "20 paired English base-game Spell fronts and backs", notes: "All physical cards are scan-verified and paired; all 20 backs have server-private mechanical transcriptions. Front timing, traits, tests, and text are cataloged; Feed the Mind has scoped execution. Reverse art and outcomes remain server-private." },
   { id: "conditions", status: "needs_review", source: "36 paired English base-game Condition fronts and backs", notes: "All physical cards are scan-verified and paired; backs have server-private mechanical transcriptions. Full effect execution remains incomplete." },
-  { id: "mythos_cards", status: "needs_review", source: "51 supplied English card-front scans", notes: "The complete 18 green, 21 yellow, and 12 blue roster and printed icon sequences are scan-verified. Twenty-three Event texts have scoped execution; 28 texts and broader Reckoning interactions remain unsupported." },
-  { id: "encounter_cards", status: "needs_review", source: "122 English base-game encounter fronts and 17 distinct backs", notes: "Complete artwork/catalog: 36 location, 32 Research, 24 Other World, 18 Expedition, and 12 Special. Location rules execute only their supported subset; the four new families still need mechanical transcription and engine execution." },
+  { id: "mythos_cards", status: "needs_review", source: "51 supplied English card-front scans", notes: `${mythosEffectCount} of ${baseGameMythosCards.length} catalog entries have a typed printed effect. Full resolution and Reckoning coverage require engine-level verification.` },
+  { id: "encounter_cards", status: "needs_review", source: "122 English base-game encounter fronts and 17 distinct backs", notes: "Complete artwork/catalog: 36 location, 32 Research, 24 Other World, 18 Expedition, and 12 Special. Location, Research, Other World, and Expedition have scoped rule support. Full behavior across encounter families still requires verification." },
   { id: "reference_card_setup", status: "verified", source: "English base-game Icon Reference card scans", notes: "Gate spawn, Clue spawn, and Monster Surge values are structured and scan-verified for 1-8 investigators." },
 ] as const;
 
