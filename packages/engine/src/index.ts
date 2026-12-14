@@ -1,3 +1,5 @@
+import { failure } from "./command-result.js";
+import { strangeSightingsId, isStrangeSightings, isBankruptcy, validateMythosZones } from "./mythos-zones.js";
 import type { EngineContext } from "./engine-context.js";
 export { createDeterministicEngineContext, type EngineContext, type EngineInputSequences } from "./engine-context.js";
 import { validEffectPosition } from "./effect-position.js";
@@ -22,7 +24,7 @@ import { lightningId, hasLightningDefinition, hasUniqueLightning, combatWeaponSo
 import { swordId, hasSwordDefinition, hasUniqueSword } from "./sword.js";
 import { pallidMaskId, hasPallidMaskDefinition, hasUniquePallidMask, monstersBlockEncounterSelection } from "./pallid-mask.js";
 import { returnDefeatedMonster } from "./monster-defeat-return.js";
-import { advancePatrolling, validatePatrollingState, patrollingId, isPatrolling, type PatrollingCheckpoint } from "./patrolling.js";
+import { advancePatrolling, validatePatrollingState, patrollingId, type PatrollingCheckpoint } from "./patrolling.js";
 import { bankruptcyId, refillAssetReserve } from "./reserve.js";
 import { advanceAllForNothing, validateAllForNothing, allForNothingId, type AllForNothingCheckpoint } from "./all-for-nothing.js";
 import { advanceArrests, arrestsId, validateArrestsState, type ArrestsCheckpoint } from "./arrests.js";
@@ -647,10 +649,6 @@ export function resolveConditionReckoning(
   return success(next, events);
 }
 
-function failure(code: RuleErrorCode, message: string): CommandResult {
-  return { ok: false, error: { code, message } };
-}
-
 function success(state: GameState, events: GameEvent[]): CommandResult {
   state.stateVersion += 1;
   return { ok: true, state, events };
@@ -987,33 +985,6 @@ export function resolveMythosSpawnGates(state: GameState, content: GameContent, 
   next.currentMythosIconIndex = 3;
   next.stateVersion = state.stateVersion;
   return success(next, events);
-}
-
-const strangeSightingsId = "mythos_green_10";
-function isStrangeSightings(card: NonNullable<GameContent["mythosCards"]>[number]): boolean {
-  return card.id === strangeSightingsId && card.color === "green" && card.kind === "ongoing"
-    && card.effect?.type === "prevent_rest_discard_on_reckoning"
-    && card.icons?.map(icon => icon.type).join(",") === "advance_omen,monster_surge,spawn_clues";
-}
-function isBankruptcy(card: NonNullable<GameContent["mythosCards"]>[number]): boolean {
-  return card.id === bankruptcyId && card.color === "green" && card.kind === "ongoing"
-    && card.effect?.type === "reserve_bankruptcy" && Object.keys(card.effect).length === 1
-    && card.icons?.map(icon => icon.type).join(",") === "advance_omen,monster_surge,spawn_clues";
-}
-
-/** Validate only revealed physical zones; setup-excluded cards are not assumed to be in the deck. */
-function validateMythosZones(state: GameState, content: GameContent): ReturnType<typeof failure> | undefined {
-  const ongoing = state.ongoingMythosCardIds ?? [];
-  const discarded = state.mythosDiscardIds ?? [];
-  if (!Array.isArray(ongoing) || !Array.isArray(discarded)) return failure("MYTHOS_CONTENT_MISSING", "Invalid Mythos physical zones.");
-  const ids = [...ongoing, ...discarded, ...(state.currentMythosCardId ? [state.currentMythosCardId] : []), ...(state.privateState.deckOrderById.mythos ?? [])];
-  if (ids.some(id => typeof id !== "string") || new Set(ids).size !== ids.length) return failure("MYTHOS_CONTENT_MISSING", "Mythos physical identities overlap.");
-  for (const id of ongoing) {
-    const card = content.mythosCards?.find(card => card.id === id);
-    if (!card || !isStrangeSightings(card) && !isBankruptcy(card) && !isPatrolling(card)) return failure("RECKONING_UNSUPPORTED", "An Ongoing Mythos source is not executable.");
-  }
-  if (discarded.some(id => !content.mythosCards?.some(card => card.id === id))) return failure("MYTHOS_CONTENT_MISSING", "A discarded Mythos card is missing.");
-  return undefined;
 }
 
 /** Internal yellow Reckoning slice; refuses every effect category not yet executable. */
