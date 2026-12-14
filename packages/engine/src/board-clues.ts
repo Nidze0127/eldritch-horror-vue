@@ -76,3 +76,13 @@ export function resolveBoardClueEffect(state: GameState, markerId: string, effec
   delete next.privateState.tokenPoolById[`board_clue:${markerId}`];
   return success(next, [{ type: "CLUE_DISCARDED", clueId: markerId, locationId: marker.locationId }]);
 }
+
+export function heldClueKey(playerId: string): string { return `held_clues:${playerId}`; }
+
+export function discardHeldClues(state: GameState, playerId: string, amount: number): boolean {
+  if (!state.privateState.tokenPoolById.clues) return true; // Legacy fixtures without physical Clue content.
+  const held = state.privateState.tokenPoolById[heldClueKey(playerId)];
+  if (!held || held.length < amount) return false;
+  (state.privateState.tokenPoolById.clue_discard ??= []).push(...held.splice(0, amount));
+  return true;
+}
