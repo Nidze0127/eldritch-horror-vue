@@ -19,4 +19,4 @@ Start work only on an explicit request in chat. No timer, issue watcher, model A
 
 Run pnpm install --frozen-lockfile, then pnpm lint, pnpm typecheck, pnpm test and pnpm build. For UI changes run the relevant Playwright scenarios separately.
 
-After project-checks.yml is present on the default branch and Actions is enabled, choose Actions > Project checks > Run workflow and select the branch to verify. This does not launch an AI coding session. Until then use the local commands above.
+After project-checks.yml is present on the default branch and Actions is enabled, choose Actions > Project checks > Run workflow and select the branch to verify. Enable the optional browser smoke job to exercise multiplayer room creation, shared actions and reconnect in Chromium. This does not launch an AI coding session. Until then use the local commands above.
