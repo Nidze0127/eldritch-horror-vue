@@ -1,3 +1,4 @@
+import { saves, takeRestore } from "../saves.js";
 import { validateLocationState } from "@eldritch/engine";
 import { validateLocationContinuationState } from "@eldritch/engine";
 import { validateOtherWorldState } from "@eldritch/engine";
@@ -110,6 +111,8 @@ const baseGameContent: GameContent = {
   ])),
 };
 
+class SaveFailure extends Error {}
+
 export class GameRoom extends Room<{ state: GameRoomState }> {
   maxClients = 4;
   state = new GameRoomState();
@@ -132,6 +135,20 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
     },
     [commandMessageType]: (client: Client, payload: unknown) => this.handleCommand(client, payload),
   };
+
+  onCreate(options: { restoreKey?: string } = {}): void {
+    if (!options.restoreKey) return;
+    const saved = takeRestore(options.restoreKey);
+    if (!saved) throw new Error("Invalid recovery request");
+    this.roomId = saved.id;
+    for (const { id, displayName, isHost, token } of saved.snapshot.seats) {
+      const player = new PlayerState();
+      Object.assign(player, { id, displayName, isHost, sessionId: "", connected: false });
+      this.state.players.set(id, player);
+      this.seatTokens.set(id, token);
+    }
+    this.applyEngineState(saved.snapshot.state);
+  }
 
   onJoin(client: Client, rawOptions: unknown): void {
     const options = joinOptionsSchema.parse(rawOptions);
@@ -208,6 +225,15 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
     const result = executeCommand(this.toEngineState(), playerId, parsed.data.command, baseGameContent, context);
     if (result.ok === false) {
       client.send(commandErrorMessageType, result.error);
+      return;
+    }
+    if (saves && result.state.phase !== "lobby") {
+      try {
+        this.applyEngineState(result.state, true);
+      } catch (error) {
+        if (!(error instanceof SaveFailure)) throw error;
+        client.send(commandErrorMessageType, { code: "SAVE_FAILED", message: "Could not save your action. Try again." });
+      }
       return;
     }
     this.applyEngineState(result.state);
@@ -321,7 +347,7 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
     };
   }
 
-  private applyEngineState(engineState: GameState): void {
+  private applyEngineState(engineState: GameState, persist = false): void {
     const priorResearch = this.pendingLocationEncounter, incomingResearch = engineState.pendingLocationEncounter;
     if (priorResearch?.researchMarkerBinding && incomingResearch?.cardId === priorResearch.cardId
       && (incomingResearch.researchMarkerBinding?.markerId !== priorResearch.researchMarkerBinding.markerId
@@ -376,6 +402,16 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
     const castingInvalid = validateSpellCastingState(engineState,baseGameContent);
     if(castingInvalid) throw new Error(`Spell casting restoration rejected: ${castingInvalid}`);
     const publicState = projectPublicState(engineState);
+    if (persist && saves) {
+      const seats = [...this.state.players.values()].map(({ id, displayName, isHost }) => ({
+        id, displayName, isHost, token: this.seatTokens.get(id)!,
+      }));
+      try {
+        saves.save(this.roomId, { state: engineState, seats });
+      } catch (cause) {
+        throw new SaveFailure("Could not commit room", { cause });
+      }
+    }
     if (engineState.phase !== "lobby") this.autoDispose = false;
     this.state.investigatorLifecycle = JSON.stringify({ pendingDefeat: engineState.pendingDefeat, pendingMythosDamage: engineState.pendingMythosDamage, pendingFromBadToWorse: engineState.pendingFromBadToWorse, pendingHeatWave: engineState.pendingHeatWave, pendingTideOfDespair: engineState.pendingTideOfDespair, pendingUnexpectedBetrayal: engineState.pendingUnexpectedBetrayal, defeatedInvestigators: publicState.defeatedInvestigators, boxedInvestigatorIds: engineState.boxedInvestigatorIds, replacementWindow: engineState.replacementWindow, awakened: engineState.awakened });
     this.state.doom = engineState.doom ?? 0;

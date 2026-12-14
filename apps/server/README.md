@@ -51,3 +51,9 @@ sending a countdown.
 `onReconnect()` fires if it gets back in time, `onLeave()` if it does not.
 
 - https://docs.colyseus.io/room/reconnection
+
+## Local room recovery
+
+For one self-hosted process on Node 24, set ELDRITCH_SAVE_DB to an absolute SQLite file path in a private writable directory outside the web root and repository. Use a persistent volume in containers. The database contains private room data and seat credentials. Leave the variable unset for in-memory sessions.
+
+The server saves the latest state of each started game before broadcasting an accepted command. A storage failure rejects the action. On restart it loads saved rooms, marks seats disconnected and retains the original room links. Open the link in the same browser profile and origin, then refresh after the server is ready. Lobby sessions are transient. Keep backups before changing server versions. This first version retains rooms until the operator removes them offline and assumes compatible server versions.

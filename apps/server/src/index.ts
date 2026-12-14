@@ -7,10 +7,13 @@
  *
  * See: https://docs.colyseus.io/server
  */
+import { matchMaker } from "colyseus";
+import { saves } from "./saves.js";
 import { listen } from "@colyseus/tools";
 
 // Import Colyseus config
 import app from "./app.config.js";
 
 // Create and listen on 2567 (or PORT environment variable.)
-listen(app);
+await listen(app);
+await saves?.restore((restoreKey) => matchMaker.createRoom("game", { restoreKey }));
