@@ -1,4 +1,6 @@
-import { failure } from "./command-result.js";
+import { failure, success } from "./command-result.js";
+import { finishMythosEvent, openReplacementWindow } from "./mythos-resolution.js";
+export { openReplacementWindow } from "./mythos-resolution.js";
 import { strangeSightingsId, isStrangeSightings, isBankruptcy, validateMythosZones } from "./mythos-zones.js";
 import type { EngineContext } from "./engine-context.js";
 export { createDeterministicEngineContext, type EngineContext, type EngineInputSequences } from "./engine-context.js";
@@ -647,11 +649,6 @@ export function resolveConditionReckoning(
     events.push({ type: "CONDITION_DISCARDED", playerId, conditionId: publicConditionId(cardId) });
   }
   return success(next, events);
-}
-
-function success(state: GameState, events: GameEvent[]): CommandResult {
-  state.stateVersion += 1;
-  return { ok: true, state, events };
 }
 
 function mysteryTargetValue(target: GameContent["mysteryTargetsById"][string], investigatorCount: number): number {
@@ -1372,20 +1369,6 @@ function continueBoardCombat(state: GameState, content: GameContent, context: En
 }
 
 /** Called only after all Mythos card effects finish; no client phase-skip command. */
-export function openReplacementWindow(state: GameState, content?: GameContent): CommandResult {
-  if (state.phase !== "mythos" || state.pendingDefeat || state.pendingDecision || state.currentMythosCardId || state.gameResult) return failure("WRONG_PHASE", "Mythos effects must finish first.");
-  const next = structuredClone(state);
-  next.replacementWindow = true;
-  const used = new Set([...next.players.map(p => p.investigatorId), ...(next.defeatedInvestigators ?? []).map(p => p.investigatorId), ...(next.boxedInvestigatorIds ?? [])]);
-  const available = content ? Object.keys(content.investigators).filter(id => !used.has(id as InvestigatorId)) : [];
-  if (content && !available.length) for (const player of next.players) if (player.defeated) player.eliminated = true;
-  if (next.players.every(player => player.eliminated)) {
-    next.gameResult = "investigators_lose";
-    return success(next, [{ type: "GAME_ENDED", result: "investigators_lose", reason: "all_players_eliminated" }]);
-  }
-  return success(next, []);
-}
-
 /** Draws the top private card and resolves its first printed icon atomically. */
 export function drawMythosCard(state: GameState, content: GameContent, context?: EngineContext): CommandResult {
   const invalidZones = validateMythosZones(state, content);
@@ -2211,20 +2194,6 @@ function continueBurdenGreed(state: GameState, content: GameContent, context?: E
   const resolved = advanceBurdenGreed(state, content, context, decision, selections);
   if (!resolved.ok || resolved.state.privateState.burdenGreed || resolved.state.gameResult) return resolved;
   return finishMythosEvent(state, resolved.state, resolved.events, content);
-}
-
-function finishMythosEvent(previous: GameState, resolved: GameState, events: GameEvent[], content: GameContent): CommandResult {
-  if (resolved.currentMythosCardId && !resolved.ongoingMythosCardIds?.includes(resolved.currentMythosCardId)) {
-    resolved.mythosDiscardIds = [...(resolved.mythosDiscardIds ?? []), resolved.currentMythosCardId];
-    events = [...events, { type: "MYTHOS_CARD_DISCARDED", cardId: resolved.currentMythosCardId }];
-  }
-  resolved.currentMythosCardId = undefined;
-  resolved.currentMythosIconIndex = undefined;
-  resolved.stateVersion = previous.stateVersion;
-  const opened = openReplacementWindow(resolved, content);
-  if (!opened.ok) return opened;
-  opened.state.stateVersion = previous.stateVersion;
-  return success(opened.state, events.concat(opened.events));
 }
 
 function routeBetween(map: GameMap, source: LocationId, target: LocationId) {
