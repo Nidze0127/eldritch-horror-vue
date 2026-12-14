@@ -1,3 +1,5 @@
+import { assetEffectsForPlayer, countActiveTestSuccesses, rollActiveTest, type SkillTestRequest } from "./active-test-roll.js";
+export { countActiveTestSuccesses } from "./active-test-roll.js";
 import { resolveReckoning, resumeReckoningOrder } from "./reckoning-order.js";
 import { resolveConditionReckoning as resolveConditionReckoningEffect } from "./condition-reckoning.js";
 import { applyConditionBackEffect, conditionPoolKey, discardCondition, gainCondition, recoverableConditionIds, returnConditionToPool, validateInjurySupply } from "./condition-inventory.js";
@@ -28,7 +30,7 @@ import { keySpellCheckpointValid, sealKeySpellResult } from "./silver-key-spell.
 import { keyAcquireSourcePresent, keyAcquireDicePool, keyAcquireTrishUnsupported, keyAcquireCheckpointValid, sealKeyAcquireResult } from "./silver-key-acquire.js";
 import { silverKeyUsageIsValid, silverKeyId, silverKeyStateBinding } from "./silver-key.js";
 import { consumeCluePayment, quoteCluePayment } from "./clue-payment.js";
-import { glassId, hasGlassDefinition, hasUniqueGlass, countSpellSuccesses, glassBindingIsValid, sealGlassResult } from "./glass-of-mortlan.js";
+import { glassId, hasGlassDefinition, hasUniqueGlass, glassBindingIsValid, sealGlassResult } from "./glass-of-mortlan.js";
 import { gateBoxSupplyIsValid, gateBoxId, hasGateBoxDefinition, hasUniqueGateBox, gateBoxBindingIsValid, sealGateBoxResult, otherWorldGateBoxBonus } from "./gate-box.js";
 import { lightningId, hasLightningDefinition, hasUniqueLightning, combatWeaponSource, combatItemBonuses, beginLightningAction, resumeLightningAction, type LightningActionCheckpoint } from "./lightning-gun.js";
 import { swordId, hasSwordDefinition, hasUniqueSword } from "./sword.js";
@@ -2889,19 +2891,6 @@ function exchangePossessions(a: EnginePlayer, b: EnginePlayer, give: TradeBundle
 }
 
 
-function assetEffectsForPlayer(player: EnginePlayer, content: GameContent): AssetEngineEffect[] {
-  return player.assetIds.flatMap((assetId) => content.assets.find(({ id }) => id === assetId)?.engineEffects ?? []);
-}
-
-export function countActiveTestSuccesses(test: ActiveTest, player: EnginePlayer, content: GameContent): number {
-  if (test.continuation === "spell_cast") return countSpellSuccesses(test.dice, test.successThreshold, player, content);
-  const doubleSixes = test.continuation === "acquire_assets"
-    && assetEffectsForPlayer(player, content).some(({ type }) => type === "acquire_six_counts_as_two");
-  return doubleSixes
-    ? test.dice.reduce((total, die) => total + (die === 6 ? 2 : die >= test.successThreshold ? 1 : 0), 0)
-    : countTestSuccesses(test.dice, test.successThreshold);
-}
-
 function canUseAssetTestReroll(state: GameState, player: EnginePlayer, skill: SkillId, assetId: string, content: GameContent, usedTestSources: readonly string[] = []): boolean {
   if (!player.assetIds.includes(assetId) || usedTestSources.includes(assetId)) return false;
   return content.assets.find(asset => asset.id === assetId)?.engineEffects.some(effect =>
@@ -3250,38 +3239,11 @@ function finishSkillTest(state: GameState, test: ActiveTest, content: GameConten
 function beginSkillTest(
   state: GameState,
   player: EnginePlayer,
-  request: { skill: SkillId; modifier: number; continuation: ActiveTest["continuation"]; sourceConditionId?: string; sourceArtifactId?: string; sourceMythosCardId?: string; itemBonuses?: readonly number[]; otherBonuses?: readonly number[] },
+  request: SkillTestRequest,
   content: GameContent,
   context: EngineContext,
 ): GameEvent[] {
-  if (!player.investigatorId) throw new Error("Cannot begin a test without an investigator.");
-  const investigator = content.investigators[player.investigatorId];
-  if (!investigator) throw new Error("Cannot begin a test without investigator content.");
-  const assetBonuses = assetEffectsForPlayer(player, content).flatMap((effect) =>
-    effect.type === "skill_bonus" && effect.skill === request.skill ? [effect.amount] : []);
-  const calculation = calculateDicePool({
-    skill: request.skill,
-    baseSkill: investigator.skills[request.skill],
-    improvement: player.skillImprovements[request.skill],
-    modifier: request.modifier,
-    itemBonuses: request.itemBonuses,
-    otherBonuses: [...(request.otherBonuses ?? []), ...assetBonuses],
-  });
-  const test: ActiveTest = {
-    id: context.createId(),
-    playerId: player.id,
-    skill: request.skill,
-    modifier: request.modifier,
-    dicePool: calculation.dicePool,
-    dice: Array.from({ length: calculation.dicePool }, () => context.rollDie()),
-    successes: 0,
-    successThreshold: conditionSuccessThreshold(player.conditionIds ?? []),
-    continuation: request.continuation,
-    sourceConditionId: request.sourceConditionId,
-    sourceArtifactId: request.sourceArtifactId,
-    sourceMythosCardId: request.sourceMythosCardId,
-  };
-  test.successes = countActiveTestSuccesses(test, player, content);
+  const test = rollActiveTest(player, request, content, context);
   state.activeTest = test;
   const events: GameEvent[] = [{
     type: "TEST_ROLLED",
