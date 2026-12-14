@@ -20,3 +20,7 @@ Start work only on an explicit request in chat. No timer, issue watcher, model A
 Run pnpm install --frozen-lockfile, then pnpm lint, pnpm typecheck, pnpm test and pnpm build. For UI changes run the relevant Playwright scenarios separately.
 
 After project-checks.yml is present on the default branch and Actions is enabled, choose Actions > Project checks > Run workflow and select the branch to verify. Enable the optional browser smoke job to exercise multiplayer room creation, shared actions and reconnect in Chromium. This does not launch an AI coding session. Until then use the local commands above.
+
+## Browser baseline
+
+All four scenarios in multiplayer.spec.ts and automatic-reconnect.spec.ts passed locally in 22.4 seconds. The run used the built Nuxt client, Colyseus and headless Chromium. A local configuration override selected Chromium and launched the TypeScript server through Node with the tsx loader. These scenarios cover joining, synchronized actions and reconnecting to a running server. Recovery after a server restart requires a separate test.
