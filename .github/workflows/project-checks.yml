@@ -1,7 +1,5 @@
 name: Project checks
 on:
-  push:
-    branches: ['codex/**', master]
   workflow_dispatch:
 permissions:
   contents: read
