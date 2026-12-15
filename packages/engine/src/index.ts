@@ -1,4 +1,4 @@
-import { currentBoard, regionalDeck, spaceKind, type BoardGraph, type BoardChanges } from "@eldritch/protocol";
+import { type RumorTokens, currentBoard, regionalDeck, spaceKind, type BoardGraph, type BoardChanges } from "@eldritch/protocol";
 export { assertPackManifest } from "./content-packs.js";
 import { resolveLobbyCommand, targetForMystery } from "./lobby.js";
 import { createAcquisitionAction } from "./acquire-assets.js";
@@ -21,6 +21,8 @@ export { openGateFromStack, spawnMonsterFromCup } from "./board-spawn.js";
 import { failure, success } from "./command-result.js";
 import { finishMythosEvent, openReplacementWindow } from "./mythos-resolution.js";
 export { openReplacementWindow } from "./mythos-resolution.js";
+import { validRumorPlacement, placeRumorIcon } from "./rumor-icons.js";
+export { validRumorPlacement } from "./rumor-icons.js";
 import { isStrangeSightings, isBankruptcy, validateMythosZones } from "./mythos-zones.js";
 import type { EngineContext } from "./engine-context.js";
 export { createDeterministicEngineContext, type EngineContext, type EngineInputSequences } from "./engine-context.js";
@@ -254,6 +256,7 @@ export interface GameState {
   leadInvestigatorId?: string;
   ancientOneId?: AncientOneId;
   currentMythosCardId?: string;
+  currentRumorTokens?: RumorTokens;
   ongoingMythosCardIds?: string[];
   mythosDiscardIds?: string[];
   currentMythosIconIndex?: number;
@@ -353,7 +356,7 @@ export interface GameContent {
   conditions?: readonly { id: string; kind: string; trait?: "deal" | "injury" | "madness" | "restriction" | "bane" | "boon"; backEffect?: ConditionBackEffect }[];
   monsters?: readonly MonsterCombatDefinition[];
   ancientOnes?: Readonly<Partial<Record<AncientOneId, AncientSetup>>>;
-  mythosCards?: readonly { id: string; color: MythosColor; kind?: "event" | "ongoing" | "rumor"; icons?: readonly { type: string }[]; effect?: { type: "patrolling_the_border" } | { type: "reserve_bankruptcy" } | { type: "prevent_rest_discard_on_reckoning" } | { type: "lead_gain_condition"; kind: "blessed" } | { type: "move_omen_counterclockwise_then_advance_doom_for_gates" } | { type: "lead_choose_omen_without_doom" } | { type: "each_investigator_choose_world_fights_back" } | { type: "lead_gain_ally_asset" } | { type: "each_investigator_trade_debt_for_condition" } | { type: "discard_matching_gates_and_advance_doom" } | { type: "doom_two_unless_lead_gains_dark_pact" } | { type: "spawn_monster_on_each_cultist_space" } | { type: "roll_each_investigator_for_bermuda_triangle" } | { type: "group_discard_gate_then_advance_doom_if_nonmatching" } | { type: "torn_asunder" } | { type: "each_investigator_choose_heat_wave" } | { type: "lead_discard_monster_lose_toughness_health" } | { type: "each_investigator_tide_of_despair" } | { type: "each_investigator_with_ally_betrayed" } | { type: "each_investigator_from_bad_to_worse" } | { type: "spawn_two_monsters_on_active_expedition" } | { type: "lead_test_influence_gain_clues" } | { type: "discard_defeated_possessions_then_lead_cursed" } | { type: "each_investigator_burden_of_greed" } | { type: "each_investigator_haunting_nightmares" } | { type: "each_investigator_treacherous_magic" } | { type: "each_city_weapon_investigator_arrests" } | { type: "group_pay_clues_or_return_solved_mystery" } }[];
+  mythosCards?: readonly { id: string; color: MythosColor; kind?: "event" | "ongoing" | "rumor"; icons?: readonly { type: string; spaceId?: LocationId; count?: number }[]; effect?: { type: "patrolling_the_border" } | { type: "reserve_bankruptcy" } | { type: "prevent_rest_discard_on_reckoning" } | { type: "lead_gain_condition"; kind: "blessed" } | { type: "move_omen_counterclockwise_then_advance_doom_for_gates" } | { type: "lead_choose_omen_without_doom" } | { type: "each_investigator_choose_world_fights_back" } | { type: "lead_gain_ally_asset" } | { type: "each_investigator_trade_debt_for_condition" } | { type: "discard_matching_gates_and_advance_doom" } | { type: "doom_two_unless_lead_gains_dark_pact" } | { type: "spawn_monster_on_each_cultist_space" } | { type: "roll_each_investigator_for_bermuda_triangle" } | { type: "group_discard_gate_then_advance_doom_if_nonmatching" } | { type: "torn_asunder" } | { type: "each_investigator_choose_heat_wave" } | { type: "lead_discard_monster_lose_toughness_health" } | { type: "each_investigator_tide_of_despair" } | { type: "each_investigator_with_ally_betrayed" } | { type: "each_investigator_from_bad_to_worse" } | { type: "spawn_two_monsters_on_active_expedition" } | { type: "lead_test_influence_gain_clues" } | { type: "discard_defeated_possessions_then_lead_cursed" } | { type: "each_investigator_burden_of_greed" } | { type: "each_investigator_haunting_nightmares" } | { type: "each_investigator_treacherous_magic" } | { type: "each_city_weapon_investigator_arrests" } | { type: "group_pay_clues_or_return_solved_mystery" } }[];
   referenceCards?: readonly { playerCount: number; spawnClues: number; monsterSurge?: number; spawnGates?: number }[];
   map: GameMap;
   investigators: Readonly<Partial<Record<InvestigatorId, InvestigatorSetup>>>;
@@ -469,6 +472,7 @@ export function projectStateForPlayer(state: GameState, viewerPlayerId?: string)
   const { privateState: _privateState, pendingLocationEncounter: _pendingLocationEncounter, pendingRest: _pendingRest, pendingDecision, ...publicState } = state;
   return {
     ...publicState,
+    ...(state.currentRumorTokens ? { currentRumorTokens: { ...state.currentRumorTokens } } : {}),
     ...(state.boardChanges ? { boardChanges: structuredClone(state.boardChanges) } : {}),
     ongoingMythosCardIds: [...(state.ongoingMythosCardIds ?? [])],
     mythosDiscardIds: [...(state.mythosDiscardIds ?? [])],
@@ -1097,6 +1101,7 @@ export function drawMythosCard(state: GameState, content: GameContent, context?:
   const next = structuredClone(state);
   next.currentMythosCardId = next.privateState.deckOrderById.mythos!.shift();
   next.currentMythosIconIndex = 0;
+  if (!validRumorPlacement(next, content)) return failure("MYTHOS_CONTENT_MISSING", "Invalid Rumor icons.");
   if (card.color === "blue") {
     const spawned = spawnMythosClues(next, content, context!);
     if (!spawned.ok) return spawned;
@@ -1116,6 +1121,7 @@ export function advanceMythosIcon(state: GameState, content: GameContent, contex
   if (invalidZones) return invalidZones;
   if (state.players.some(player => spellEffectIsUnsupported(state, player.id, "health_loss", content) || spellEffectIsUnsupported(state, player.id, "sanity_loss", content))) return failure("SPELL_EFFECT_UNSUPPORTED", "Spell Mythos reactions are not implemented.");
   if (state.phase !== "mythos") return failure("WRONG_PHASE", "Mythos icons resolve only during Mythos.");
+  if (!validRumorPlacement(state, content)) return failure("MYTHOS_CONTENT_MISSING", "Invalid Rumor placement.");
   if (!state.currentMythosCardId) return drawMythosCard(state, content, context);
   const card = content.mythosCards?.find(candidate => candidate.id === state.currentMythosCardId);
   if (!card?.icons) return failure("MYTHOS_CONTENT_MISSING", "The revealed card's printed icons are unavailable.");
@@ -1306,7 +1312,7 @@ export function advanceMythosIcon(state: GameState, content: GameContent, contex
     if (!resolved.ok || resolved.state.gameResult) return resolved;
     return finishMythosEvent(state, resolved.state, resolved.events, content);
   }
-  if (!icon) return failure("MYTHOS_EFFECT_UNSUPPORTED", "The revealed card's printed text is not executable yet.");
+  if (icon.type === "place_rumor_token" || icon.type === "place_eldritch_tokens") return placeRumorIcon(state, icon);
   if (icon.type === "monster_surge") return resolveMythosMonsterSurge(state, content, context);
   if (icon.type === "resolve_reckoning") return resolveMythosReckoning(state, content, context);
   if (icon.type === "spawn_clues") return spawnMythosClues(state, content, context);

@@ -1,7 +1,6 @@
 import { baseRuntime } from "./base-profile.js";
 import { z } from "zod";
-import { assertPackManifest, validReaction, validEffectPosition, type GameState } from "@eldritch/engine";
-import { baseGameMythosCards } from "@eldritch/content";
+import { assertPackManifest, validReaction, validRumorPlacement, validEffectPosition, type GameState } from "@eldritch/engine";
 import { locationIdSchema, pendingDecisionSchema } from "@eldritch/protocol";
 
 export interface Snapshot {
@@ -67,11 +66,12 @@ function validate(value: unknown, version: unknown, runtime = baseRuntime): Snap
     throw new Error("Invalid saved room");
   }
   const steps = state.currentMythosCardId
-    ? baseGameMythosCards.find(card => card.id === state.currentMythosCardId)?.icons
+    ? runtime.content.mythosCards?.find(card => card.id === state.currentMythosCardId)?.icons
     : [];
   if (!steps || !validEffectPosition(steps, state.currentMythosIconIndex)) {
     throw new Error("Invalid saved effect sequence position");
   }
+  if (!validRumorPlacement((value as Snapshot).state, runtime.content)) throw new Error("Invalid Rumor placement");
   // Preserve optional engine fields verbatim. GameRoom checks domain checkpoints.
   return value as Snapshot;
 }

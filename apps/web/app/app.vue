@@ -513,6 +513,10 @@ async function copyInvite() {
           </section>
           <section v-if="game.phase.value === 'mythos'" class="encounter-panel mythos-panel" aria-label="Mythos resolution">
             <div><strong>Mythos phase</strong><small v-if="currentMythosCard">{{ currentMythosCard.title }} · {{ game.currentMythosIconIndex.value }}/{{ currentMythosCard.icons.length }} icons resolved</small><small v-else>{{ game.investigatorLifecycle.value.replacementWindow ? 'Card resolved. Finish any investigator replacements.' : 'Waiting for the Lead Investigator to reveal the next card.' }}</small></div>
+            <div v-if="game.currentRumorTokens.value && game.currentRumorTokens.value.cardId === currentMythosCard?.id">
+              <small v-if="game.currentRumorTokens.value.spaceId">Rumor token · {{ locationById[game.currentRumorTokens.value.spaceId].name }}</small>
+              <small v-if="game.currentRumorTokens.value.eldritchCount">Eldritch tokens on this card · {{ game.currentRumorTokens.value.eldritchCount }}</small>
+            </div>
             <img v-if="currentMythosCard" :src="currentMythosCard.imageUrl" :alt="`Revealed Mythos card: ${currentMythosCard.title}`" />
             <template v-if="game.activePlayerId.value === game.playerId.value"><button v-if="game.investigatorLifecycle.value.replacementWindow" @click="game.send({ type: 'BEGIN_NEXT_ROUND' })">Begin next round</button><button v-else :disabled="Boolean(game.pendingDecision.value)" @click="game.send({ type: 'ADVANCE_MYTHOS' })">{{ currentMythosCard && game.currentMythosIconIndex.value >= currentMythosCard.icons.length ? 'Resolve card text' : 'Resolve next printed icon' }}</button></template>
             <small v-if="currentMythosCard && game.currentMythosIconIndex.value >= currentMythosCard.icons.length && currentMythosCard.effectModelStatus !== 'typed'">This card's printed effect is not implemented yet.</small>

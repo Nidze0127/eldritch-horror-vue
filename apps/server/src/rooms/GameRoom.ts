@@ -245,6 +245,7 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
       currentMythosIconIndex: this.state.currentMythosIconIndex,
       lastLocationEncounterCardId: this.state.lastLocationEncounterCardId || undefined,
       currentLocationEncounterCardId: this.state.currentLocationEncounterCardId || undefined,
+      currentRumorTokens: this.state.currentRumorTokens ? JSON.parse(this.state.currentRumorTokens) : undefined,
       resolvedMythosClueCardId: this.state.resolvedMythosClueCardId || undefined,
       activeMysteryId: this.state.activeMysteryId || undefined,
       mysteryProgress: this.state.mysteryProgress,
@@ -401,6 +402,7 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
     this.state.currentMythosIconIndex = engineState.currentMythosIconIndex ?? 0;
     this.state.lastLocationEncounterCardId = engineState.lastLocationEncounterCardId ?? "";
     this.state.currentLocationEncounterCardId = engineState.currentLocationEncounterCardId ?? "";
+    this.state.currentRumorTokens = engineState.currentRumorTokens ? JSON.stringify(engineState.currentRumorTokens) : "";
     this.state.resolvedMythosClueCardId = engineState.resolvedMythosClueCardId ?? "";
     this.state.activeMysteryId = engineState.activeMysteryId ?? "";
     this.state.mysteryProgress = engineState.mysteryProgress;

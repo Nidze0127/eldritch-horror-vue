@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { decodeSnapshot, encodeSnapshot } from "../src/snapshot.js";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import {
@@ -62,7 +64,9 @@ step(1, { type: "RESOLVE_LOCATION_ENCOUNTER", deck: "general" }, "24 encounter g
 step(1, resolve(["accept"]), "25 mythos host encounter_general_05");
 
 step(0, { type: "ADVANCE_MYTHOS" }, "26 mythos host encounter_general_05 mythos_blue_02:1");
-step(0, { type: "ADVANCE_MYTHOS" }, "26 mythos host encounter_general_05 mythos_blue_02:1", "MYTHOS_EFFECT_UNSUPPORTED");
+step(0, { type: "ADVANCE_MYTHOS" }, "27 mythos host encounter_general_05 mythos_blue_02:2");
+step(0, { type: "ADVANCE_MYTHOS" }, "28 mythos host encounter_general_05 mythos_blue_02:3");
+step(0, { type: "ADVANCE_MYTHOS" }, "28 mythos host encounter_general_05 mythos_blue_02:3", "MYTHOS_EFFECT_UNSUPPORTED");
 
 function randomInputs(version: number) {
   return createDeterministicEngineContext({
@@ -74,6 +78,13 @@ function randomInputs(version: number) {
 }
 
 function checkpoint(state: GameState) {
+  if (state.stateVersion >= 26) {
+    assert.equal(state.resolvedMythosClueCardId, "mythos_blue_02");
+    assert.deepEqual(state.currentRumorTokens, state.stateVersion === 26 ? undefined : {
+      cardId: "mythos_blue_02", spaceId: "space_2", ...(state.stateVersion === 28 ? { eldritchCount: 4 } : {}),
+    });
+    assert.ok(!state.replacementWindow && !state.ongoingMythosCardIds?.includes("mythos_blue_02"));
+  }
   if (state.stateVersion === 24) assertArtifactOffer(state);
   if (state.stateVersion >= 25) {
     const trish = state.players[1];
@@ -132,12 +143,22 @@ function assertArtifactOffer(state: GameState) {
 
 export function registerFirstRoundTests(getServer: () => ColyseusTestServer<typeof appConfig>) {
   describe("G1 first round", () => {
-    it("replays both rounds through the first unsupported Rumor icon", () => {
+    it("replays both rounds through the unsupported Rumor text, including snapshot resume", () => {
       for (let replay = 0; replay < 2; replay++) {
         let state = createLobby(["host"]);
         for (const { seat, command, expected, error } of steps) {
           if (seat === 1 && state.players.length === 1) {
             state = { ...state, players: [...state.players, createLobby(["guest"]).players[0]] };
+          }
+          if (replay && state.stateVersion >= 26) {
+            const seats = state.players.map(({ id }, i) => ({ id, displayName: id, isHost: !i, token: randomUUID() }));
+            const json = encodeSnapshot({ state, seats });
+            state = decodeSnapshot(json, state.stateVersion).state;
+            if (state.currentRumorTokens) {
+              const corrupted = JSON.parse(json);
+              corrupted.snapshot.state.currentRumorTokens.cardId = "mythos_blue_03";
+              assert.throws(() => decodeSnapshot(JSON.stringify(corrupted), state.stateVersion));
+            }
           }
           const before = structuredClone(state);
           const intent = command(state);
@@ -186,7 +207,19 @@ export function registerFirstRoundTests(getServer: () => ColyseusTestServer<type
           assert.equal(rejection.code, error);
           assert.deepEqual(internals.toEngineState(), before, intent.type);
         }
-        assert.equal(checkpoint(internals.toEngineState()), expected, intent.type);
+        const after = internals.toEngineState();
+        assert.equal(checkpoint(after), expected, intent.type);
+        if (!error && after.stateVersion >= 27) {
+          await room.waitForNextPatch();
+          for (const peer of clients) {
+            assert.equal(peer.state.stateVersion, after.stateVersion);
+            assert.deepEqual(JSON.parse(peer.state.currentRumorTokens), after.currentRumorTokens);
+          }
+          const stale = client.waitForMessage(commandErrorMessageType);
+          client.send(commandMessageType, { command: intent, expectedStateVersion: before.stateVersion });
+          assert.equal((await stale).code, "STALE_STATE");
+          assert.deepEqual(internals.toEngineState(), after);
+        }
       }
       const hostId = internals.toEngineState().players[0].id;
       assert.ok(hostDecisions.length > 0 && hostDecisions.every(decision => decision.playerId === hostId));

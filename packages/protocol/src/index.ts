@@ -184,6 +184,8 @@ export const gameCommandMessageSchema = z.object({
 export type GameCommandMessage = z.infer<typeof gameCommandMessageSchema>;
 
 export type GameEvent =
+  | { type: "RUMOR_TOKEN_PLACED"; cardId: string; spaceId: LocationId }
+  | { type: "ELDRITCH_TOKENS_PLACED"; cardId: string; count: number }
   | { type: "EXPEDITION_CARD_DRAWN" | "EXPEDITION_CARD_DISCARDED"; playerId: string; cardId: string }
   | { type: "SPELL_GAINED" | "SPELL_DISCARDED"; playerId: string; spellId: SpellFrontId }
   | { type: "LOCATION_ENCOUNTER_RESOLVED"; playerId: string; cardId: string; deck: "general" | "america" | "europe" | "asia_australia"; dice: number[]; successes: number }
@@ -274,6 +276,12 @@ export interface PublicPlayerState {
   isHost: boolean;
 }
 
+export interface RumorTokens {
+  cardId: string;
+  spaceId?: LocationId;
+  eldritchCount?: number;
+}
+
 export interface PublicGameState {
   spellSupplyTopId?: SpellFrontId;
   stateVersion: number;
@@ -282,6 +290,8 @@ export interface PublicGameState {
   turnNumber: number;
   ancientOneId?: AncientOneId;
   currentMythosCardId?: string;
+  currentMythosIconIndex?: number;
+  currentRumorTokens?: RumorTokens;
   ongoingMythosCardIds?: string[];
   mythosDiscardIds?: string[];
   lastLocationEncounterCardId?: string;
