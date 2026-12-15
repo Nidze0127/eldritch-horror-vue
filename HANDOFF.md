@@ -1,10 +1,10 @@
-# Продолжение после G2 • бой Марка на карте
+# Продолжение после G2 • бой Триш на карте
 
-Репозиторий Nidze0127/eldritch-horror-vue. Ветка **codex/automation-baseline**. Последний проверенный код **9cb08118fb9efc4bc2fc71a56266fa78563904d4**. Сверить HEAD и дельту. Один пакет. Node 24, pnpm 10.28.0.
+Репозиторий Nidze0127/eldritch-horror-vue. Ветка **codex/automation-baseline**. Последний проверенный код **e1f826bf3b234b4271fac9c3328229ef2b6991c9**. Сверить HEAD и дельту. Один пакет. Node 24, pnpm 10.28.0.
 
-## G2 • стартовый актив Триш в бою на карте • рекомендация GPT-6.2 Medium
+## G2 • пассивные бонусы револьвера и .45 Automatic в именной засаде • GPT-6.3 Medium
 
-1. Прочесть AGENTS.md, G2 в ROADMAP.md, PROJECT_MAP.md и уровни docs/exec-plans/manual-development.md. Сверить apps/web/public/cards/assets/45_automatic.webp и правило наибольшего бонуса из docs/rules/base-game-rulebook.md.
-2. Воспроизвести отказ `MONSTER_EFFECT_UNSUPPORTED` команды `FIGHT_MONSTER` со стартовым `asset_45_automatic` Триш. Проверить `boardCombatAssetsSupported`, `boardStrengthBonuses`, `boardCombatBinding` в packages/engine/src/index.ts и `verifiedCombatItem` в board-combat.ts. Расширить уже существующую проверку пассивного бонуса Силы.
-3. Пройти бой с обычным монстром. Проверить +3 только к Силе, наибольший предметный бонус при нескольких источниках, отсутствие сброса, сохранность при прерывании, повтор, приватность, отказ при дубликате или подмене определения. Вложенные засады требуют отдельной проверки.
-4. L3. Регрессии Марка в packages/engine/test/board-prevention.test.ts, sea-reckoning.test.ts и apps/server/test/BoardPrevention.test.ts. Проверить G1 до версии 17 напрямую и через Colyseus. При изменениях сети — multiplayer и automatic-reconnect. Для текущего среза достаточно GPT-6.2 Medium благодаря существующему обработчику пассивного бонуса.
+1. Прочесть AGENTS.md, строку G2 в ROADMAP.md, PROJECT_MAP.md и уровни docs/exec-plans/manual-development.md. Сверить обе карты и правило наибольшего бонуса в docs/rules/base-game-rulebook.md.
+2. Воспроизвести отказ с .45 Automatic на фикстуре именной засады на Глубоководного из packages/engine/test/sword-combat.test.ts. Проверить `supportsEncounterAssets`, `namedAmbushStats`, боевые тесты в очереди контакта, `ambushResumeBinding` и проверки восстановления. Переиспользовать проверенные значения +2 и +3 и проверку физического владения.
+3. Проверить оба пассивных бонуса только на Силе, выбор наибольшего бонуса с Мечом, обычные тесты до и после засады, отказ при дубликате или непроверенном владении, восстановление и приватность. Для расхода керосина в засаде нужен отдельный срез.
+4. L3, включая засады с Мечом, бой на карте, Reckoning и G1 до версии 17 обоими путями. GPT-6.3 Medium рекомендована из-за продолжения внутри очереди контакта и проверок сохранённого состояния.
