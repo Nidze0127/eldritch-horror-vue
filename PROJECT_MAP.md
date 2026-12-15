@@ -9,7 +9,7 @@
 | Ядро | packages/engine/src/index.ts | GameState, GameContent, executeCommand, projectPublicState, projectStateForPlayer. Искать команду, затем импорт |
 | Подготовка | packages/engine/src/lobby.ts, setup.ts, research-setup.ts, expeditions.ts | createLobby → START_GAME, engine-context.ts → случайность. content-packs.ts пока внутренний контракт с test/content-packs.test.ts |
 | Действия | packages/engine/src/travel-action.ts, trade-action.ts, rest-action.ts, acquire-assets.ts | active-test-roll.ts → test-reroll-decision.ts → test-reroll-resolution.ts. clue-payment.ts, condition-inventory.ts, reserve.ts |
-| Фазы | packages/engine/src/index.ts, encounter-instructions.ts, mythos-resolution.ts, mythos-zones.ts | board-spawn.ts, board-clues.ts, condition-reckoning.ts, reckoning-order.ts. Тесты искать по continuation |
+| Фазы | packages/engine/src/index.ts, encounter-instructions.ts, mythos-resolution.ts, mythos-zones.ts | board-spawn.ts, board-clues.ts, condition-reckoning.ts, reckoning-order.ts → test/sea-reckoning.test.ts. Тесты искать по continuation |
 | Сеть | apps/server/src/rooms/GameRoom.ts, apps/server/src/rooms/schema, apps/server/src/app.config.ts | Colyseus → engine, protocol и content. Закрытые данные в apps/server/src/private-*.ts. GameRoom.test.ts, first-round-scenario.ts (G1), RoomSnapshotIsolation.test.ts |
 | Сохранения | apps/server/src/saves.ts, apps/server/src/snapshot.ts, apps/server/src/rooms/GameRoom.ts | v0 → v1, base, fixtures/snapshot-v0.json, SaveStore, takeRestore → test/SaveStore.test.ts. Общая граница с сетью |
 | Клиент | apps/web/app/app.vue, apps/web/app/composables/useGameRoom.ts и apps/web/app/game/ | Компоненты, подключение, личные решения, UI. Локализация пока в текстах. tests/e2e и playwright*.config.ts |
