@@ -1,11 +1,11 @@
-# Продолжение после G2 по активу Триш
+# Продолжение после C1
 
-Репозиторий Nidze0127/eldritch-horror-vue. Ветка **codex/automation-baseline**. Последний проверенный код **c61e767a87bd9afe6fa6ef6c1285fe86e7aec5a9**. Сверить HEAD и дельту. По «Продолжай» выполнить один пакет C1.
+Репозиторий Nidze0127/eldritch-horror-vue. Ветка **codex/automation-baseline**. Последний проверенный код **3ffc82d0c03b45d7d151876da4599894acca656a**. Сверить HEAD и дельту. По «Продолжай» выполнить один пакет S2.
 
 G1 проходит первый раунд напрямую и по сети. На версии 17 начался второй раунд. Состав, RNG и контрольные точки в apps/server/test/first-round-scenario.ts сохранить. Запуск через GameRoom.test.ts с фильтром `--grep "G1 first round"`. Для Reckoning проверен только один актив. Остальные ограничения описаны в [PROGRESS.md](PROGRESS.md).
 
-## C1 • состав партии • рекомендация GPT-6.3 Medium
+## S2 • сетевая совместимость • рекомендация GPT-6.3 Medium
 
-1. Прочесть AGENTS.md, C1 в ROADMAP.md и EXPANSIONS.md, области подготовки, данных и сети в PROJECT_MAP.md, уровни в docs/exec-plans/manual-development.md. Node 24, pnpm 10.28.0.
-2. Проследить сборку baseGameContent в GameRoom, content-packs.ts, lobby.ts и setup.ts. Подключить доверенную сборку профиля base с проверкой ссылок, физических копий и чисел карт. Проверить условное добавление синтетической колоды в тестах.
-3. Сравнить порядок, RNG и зоны основы, проверить дубликаты и чужие ссылки, G1 и L3 с тестами подготовки. Согласование версий при подключении относится к S2.
+1. Прочесть AGENTS.md, S2 в ROADMAP.md и EXPANSIONS.md, сеть, клиент и сохранения в PROJECT_MAP.md и уровни docs/exec-plans/manual-development.md. Node 24, pnpm 10.28.0. Проверить установленный SDK.
+2. Серверные baseGameContent и baseManifest собраны в apps/server/src/base-profile.ts. GameRoom и snapshot.ts используют один профиль. В клиент передавать только публичные версии и упорядоченные id/version, не импортировать закрытые данные. Согласовать возможности до входа и возврата через protocol, GameRoom и useGameRoom.ts.
+3. Проверить совпадение у двух клиентов, отказ несовместимому клиенту без изменения комнаты, reconnect, G1 и L3 с браузерами. Условная колода из BaseProfile.test.ts остаётся тестовой.

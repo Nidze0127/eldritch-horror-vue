@@ -7,7 +7,7 @@
 | Протокол | packages/protocol/src/index.ts | ID, команды, события, видимые состояния → движок, GameRoom, web. Проверять совместно |
 | Данные | packages/content/src/index.ts, readiness.ts, card-scan-manifest.ts | Zod и каталоги по семействам, *-rules.ts → правила контактов. test/public-resources.test.ts → apps/web/public |
 | Ядро | packages/engine/src/index.ts | GameState, GameContent, executeCommand, projectPublicState, projectStateForPlayer. Искать команду, затем импорт |
-| Подготовка | packages/engine/src/lobby.ts, setup.ts, research-setup.ts, expeditions.ts | createLobby → START_GAME, engine-context.ts → случайность. content-packs.ts пока внутренний контракт с test/content-packs.test.ts |
+| Подготовка | packages/engine/src/lobby.ts, setup.ts, research-setup.ts, expeditions.ts | createLobby → START_GAME, engine-context.ts → случайность. content-packs.ts → game-profile.ts → apps/server/src/base-profile.ts. Состав и условные колоды проверяет apps/server/test/BaseProfile.test.ts |
 | Действия | packages/engine/src/travel-action.ts, trade-action.ts, rest-action.ts, acquire-assets.ts | active-test-roll.ts → test-reroll-decision.ts → test-reroll-resolution.ts. clue-payment.ts, condition-inventory.ts, reserve.ts |
 | Фазы | packages/engine/src/index.ts, encounter-instructions.ts, mythos-resolution.ts, mythos-zones.ts | board-spawn.ts, board-clues.ts, condition-reckoning.ts, reckoning-order.ts → test/sea-reckoning.test.ts. Тесты искать по continuation |
 | Сеть | apps/server/src/rooms/GameRoom.ts, apps/server/src/rooms/schema, apps/server/src/app.config.ts | Colyseus → engine, protocol и content. Закрытые данные в apps/server/src/private-*.ts. GameRoom.test.ts, first-round-scenario.ts (G1), RoomSnapshotIsolation.test.ts |
