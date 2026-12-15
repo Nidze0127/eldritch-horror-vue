@@ -1,8 +1,9 @@
+import { baseGameAssets } from "../../content/src/assets.js";
 import { describe, expect, it } from "vitest";
 import { baseGameArtifacts } from "../../content/src/artifacts.js";
 import { baseGameMonsters } from "../../content/src/monsters.js";
 import { spellContent, spellContext, spellState } from "./spell-fixtures.js";
-import { resolveCombatEncounter, resolveLocationEncounter, executeCommand, type GameContent, type GameState, type CommandResult } from "../src/index.js";
+import { projectStateForPlayer, resolveCombatEncounter, resolveLocationEncounter, executeCommand, type GameContent, type GameState, type CommandResult } from "../src/index.js";
 const sword = "artifact_sword_of_saint_jerome";
 const empty = { kind: "effects", effects: [] };
 const rules: GameContent = { ...spellContent, assets: [], artifacts: baseGameArtifacts, monsters: baseGameMonsters,
@@ -306,4 +307,90 @@ it.each(["will", "strength"])("rejects missing encounter continuation before %s 
     const result = choose(restored, rules, selected, { ...rng, rollDie: () => { rolls++; return 6; } });
     expect(result.ok).toBe(false); expect(rolls).toBe(0); expect(restored).toEqual(snapshot);
   }
+});
+
+describe("passive items in named ambushes", () => {
+  const automatic = "asset_45_automatic", revolver = "asset_38_revolver";
+  const content = { ...rules, assets: baseGameAssets };
+  function equipped(ids: string[], withSword = false) {
+    const s = fixture();
+    s.players[0]!.assetIds = ids;
+    s.players[0]!.clues = 1;
+    if (!withSword) {
+      s.players[0]!.artifactIds = [];
+      s.privateState.deckOrderById.artifacts!.push(sword);
+    }
+    return s;
+  }
+
+  it.each([
+    { ids: [automatic], withSword: false, will: 4, strength: 4 },
+    { ids: [revolver], withSword: false, will: 4, strength: 3 },
+    { ids: [automatic, revolver], withSword: false, will: 4, strength: 4 },
+    { ids: [automatic, revolver], withSword: true, will: 6, strength: 6 },
+  ])("uses only the highest applicable bonus for $ids, Sword $withSword", ({ ids, withSword, will, strength }) => {
+    const horror = accept(resolveLocationEncounter(equipped(ids, withSword), "host", "general", content, rng));
+    expect(horror.activeTest).toMatchObject({ skill: "will", dicePool: will });
+    const damage = accept(choose(JSON.parse(JSON.stringify(horror)), content));
+    expect(damage.activeTest).toMatchObject({ skill: "strength", dicePool: strength });
+    const done = finish(damage, content);
+    expect(done.players[0]!.assetIds).toEqual(ids);
+    expect(done.pendingLocationEncounter).toBeUndefined();
+  });
+
+  it("limits the bonus to combat across restored ordinary Strength tests", () => {
+    const c = structuredClone(content);
+    const section = c.locationEncounters![0]!.sections;
+    const test = { kind: "test", skill: "strength", modifier: 0, pass: empty, fail: empty };
+    section.city = { kind: "sequence", steps: [test, section.city, test] };
+    let state = accept(resolveLocationEncounter(equipped([automatic]), "host", "general", c, rng));
+    for (const dicePool of [2, 4, 4, 2]) {
+      expect(state.activeTest?.dicePool).toBe(dicePool);
+      state = accept(choose(JSON.parse(JSON.stringify(state)), c));
+    }
+    expect(state.pendingLocationEncounter).toBeUndefined();
+  });
+
+  const noRoll = { ...rng, rollDie: () => { throw new Error("unexpected RNG"); } };
+  it.each(["duplicate", "definition", "kerosene"])("rejects %s before rolling", variant => {
+    const s = equipped([automatic]);
+    const c = structuredClone(content);
+    if (variant === "duplicate") s.reserveAssetIds.push(automatic);
+    if (variant === "definition") c.assets.find(card => card.id === automatic)!.traits = ["item"];
+    if (variant === "kerosene") s.players[0]!.assetIds.push("asset_kerosene");
+    const snapshot = structuredClone(s);
+    expect(resolveLocationEncounter(s, "host", "general", c, noRoll)).toMatchObject({ ok: false, error: { code: "ENCOUNTER_UNSUPPORTED" } });
+    expect(s).toEqual(snapshot);
+  });
+
+  it("keeps the checkpoint private and replays a Strength reroll exactly once after JSON", () => {
+    const horror = accept(resolveLocationEncounter(equipped([automatic]), "host", "general", content, rng));
+    const s = accept(choose(horror, content, [], { ...rng, rollDie: () => 1 }));
+    for (const viewer of [undefined, "host", "guest"]) {
+      const projection = projectStateForPlayer(s, viewer);
+      expect(projection).not.toHaveProperty("pendingLocationEncounter");
+      expect(JSON.stringify(projection)).not.toContain("ambushCombat");
+    }
+    const command = { type: "RESOLVE_DECISION" as const, decisionId: s.pendingDecision!.id, selectedOptionIds: ["die-3"] };
+    expect(executeCommand(s, "guest", command, content, noRoll).ok).toBe(false);
+    const result = executeCommand(s, "host", command, content, rng);
+    expect(executeCommand(JSON.parse(JSON.stringify(s)), "host", command, content, rng)).toEqual(result);
+    const done = accept(result);
+    expect(done.players[0]!.clues).toBe(0);
+    expect(done.pendingLocationEncounter).toBeUndefined();
+    expect(executeCommand(done, "host", command, content, noRoll).ok).toBe(false);
+  });
+
+  it.each(["removed", "swapped", "duplicate", "definition"])("rejects %s on restored Strength before payment", variant => {
+    const c = structuredClone(content);
+    const horror = accept(resolveLocationEncounter(equipped([automatic]), "host", "general", c, rng));
+    const s: GameState = JSON.parse(JSON.stringify(accept(choose(horror, c))));
+    if (variant === "removed") s.players[0]!.assetIds = [];
+    if (variant === "swapped") s.players[0]!.assetIds = [revolver];
+    if (variant === "duplicate") s.players[1]!.assetIds.push(automatic);
+    if (variant === "definition") c.assets = c.assets.filter(card => card.id !== automatic);
+    const snapshot = structuredClone(s);
+    for (const choice of [[], ["die-0"]]) expect(choose(s, c, choice, noRoll).ok).toBe(false);
+    expect(s).toEqual(snapshot);
+  });
 });

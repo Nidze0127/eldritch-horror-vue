@@ -1,3 +1,4 @@
+import { boardWeaponStrengthBonuses, verifiedCombatItem } from "./board-combat.js";
 import { glassId, hasUniqueGlass } from "./glass-of-mortlan.js";
 import { gateBoxId, hasUniqueGateBox } from "./gate-box.js";
 import { lightningId, hasUniqueLightning } from "./lightning-gun.js";
@@ -152,6 +153,11 @@ export function supportsEncounterArtifacts(state: GameState, player: EnginePlaye
   return !all.some(node => node.kind === "ambush" || node.kind === "ambush_result")
     || !all.some(node => node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_assets"));
 }
+export function validAmbushAssets(state: GameState, player: EnginePlayer, content: GameContent): boolean {
+  return player.assetIds.every(id => boardWeaponStrengthBonuses.has(id)
+    && verifiedCombatItem(content, id) && physicalAssetIsUnique(state, id));
+}
+
 /** Preflight every branch before prefix effects, dice, choices or component changes. */
 export function supportsEncounterAssets(state: GameState, player: EnginePlayer, content: GameContent, instruction: LocationEncounterInstruction, allowSilverKey = false): boolean {
   if (!supportsEncounterArtifacts(state, player, content, [instruction], allowSilverKey)) return false;
@@ -166,7 +172,7 @@ export function supportsEncounterAssets(state: GameState, player: EnginePlayer, 
   if (all.some(node => node.kind === "optional" && node.cost.some(effect =>
     (effect.kind === "health" || effect.kind === "sanity") && effect.amount < 0 && preventions.some(source => source.kind === "asset" && source.resource === effect.kind)))) return false;
   if (all.some(node => node.kind === "ambush" || node.kind === "ambush_result")
-    && (assets.length > 0 || nonCombatEncounterAuraBonus(state, player, content) > 0 || preventions.some(source => source.kind !== "statue"))) return false;
+    && (!validAmbushAssets(state, player, content) || nonCombatEncounterAuraBonus(state, player, content) > 0 || preventions.some(source => source.kind !== "statue"))) return false;
   if (all.some(node => node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_assets" || effect.kind === "discard_item_possession"))
     && !encounterItemsAreConserved(state, player, content)) return false;
   return true;

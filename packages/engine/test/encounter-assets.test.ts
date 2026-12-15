@@ -1,3 +1,4 @@
+import { baseGameMonsters } from "../../content/src/monsters.js";
 import { describe, expect, it } from "vitest";
 import { baseGameAssets } from "../../content/src/assets.js";
 import { baseGameResearchEncounterRules } from "../../content/src/research-encounter-rules.js";
@@ -484,10 +485,25 @@ describe("scoped non-combat encounter Assets", () => {
     const snapshot = structuredClone(before);
     expect(resolveResearchEncounter(before, "host", "chosen", discardContent, createDeterministicEngineContext({}))).toMatchObject({ ok: false, error: { code: "ENCOUNTER_UNSUPPORTED" } }); expect(before).toEqual(snapshot);
   });
-  it("preflights nested ambush branches for carried Assets and colleague combat auras", () => {
+  it("validates the named monster even with a supported item and runs the nested Research ambush", () => {
+    const before = state(["asset_45_automatic"]);
+    before.privateState.deckOrderById["encounter:research_cthulhu"] = ["encounter_research_cthulhu_04"];
+    before.players[0]!.clues = 0;
+    before.privateState.tokenPoolById["held_clues:host"] = [];
+    const snapshot = structuredClone(before);
+    expect(resolveResearchEncounter(before, "host", "chosen", content, createDeterministicEngineContext({})))
+      .toMatchObject({ ok: false, error: { code: "MONSTER_CONTENT_MISSING" } });
+    expect(before).toEqual(snapshot);
+    const result = resolveResearchEncounter(before, "host", "chosen", { ...content, monsters: baseGameMonsters },
+      createDeterministicEngineContext({ dice: [1, 1, 1, 6, 6, 6, 6, 6, 6, 6, 6] }));
+    if (!result.ok) throw new Error(result.error.message);
+    expect(result.events).toContainEqual(expect.objectContaining({ type: "NAMED_MONSTER_AMBUSH_RESOLVED", successes: 4 }));
+  });
+  it("preflights nested ambush branches for duplicate Assets and colleague combat auras", () => {
     for (const held of [true, false]) {
       const before = state(held ? ["asset_45_automatic"] : []);
-      if (!held) before.players[1]!.assetIds = ["asset_urban_guide"];
+      if (held) before.assetDiscardIds.push("asset_45_automatic");
+      else before.players[1]!.assetIds = ["asset_urban_guide"];
       before.privateState.deckOrderById["encounter:research_cthulhu"] = ["encounter_research_cthulhu_04"];
       const snapshot = structuredClone(before);
       expect(resolveResearchEncounter(before, "host", "chosen", content, createDeterministicEngineContext({}))).toMatchObject({ ok: false, error: { code: "ENCOUNTER_UNSUPPORTED" } }); expect(before).toEqual(snapshot);

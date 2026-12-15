@@ -116,7 +116,7 @@ import { calculateDicePool, countTestSuccesses } from "./skill-tests.js";
 import { loseResource, recoverResource } from "./resources.js";
 import { buildArtifactDeck, locationEncounterDeckIds, type AncientSetup, type LocationEncounterDeckId, type EncounterDeckId, type ResearchEncounterDeckId, type MythosColor } from "./setup.js";
 import { bindResearchInstruction } from "./research-instructions.js";
-import { encounterItemAssetIds, encounterItemPossessionIds, encounterItemsAreConserved, encounterArtifactSupplyIsValid, encounterDamagePreventions, preventionId, preventionSourceIsValid, physicalAssetIsUnique, nonCombatEncounterAuraBonus, supportsEncounterAssets, supportsEncounterArtifacts } from "./encounter-assets.js";
+import { encounterItemAssetIds, encounterItemPossessionIds, encounterItemsAreConserved, encounterArtifactSupplyIsValid, encounterDamagePreventions, preventionId, preventionSourceIsValid, physicalAssetIsUnique, nonCombatEncounterAuraBonus, supportsEncounterAssets, validAmbushAssets, supportsEncounterArtifacts } from "./encounter-assets.js";
 import { resolveStandardCombat, type CombatCheck } from "./combat.js";
 import { conditionSuccessThreshold, publicConditionId } from "./conditions.js";
 import { gainSpell, publicSpellId, spellEffectIsUnsupported, validateSpellInventory } from "./spells.js";
@@ -851,7 +851,7 @@ export function resolveCombatEncounter(state: GameState, playerId: string, monst
   const input = {
     will: investigator.skills.will, strength: investigator.skills.strength,
     willItemBonuses: combatItemBonuses(state, player, content, "will"),
-    strengthItemBonuses: boardStrengthBonuses(state, player, content),
+    strengthItemBonuses: combatStrengthBonuses(state, player, content),
     willImprovement: player.skillImprovements.will, strengthImprovement: player.skillImprovements.strength,
     successThreshold: conditionSuccessThreshold(player.conditionIds ?? []),
     currentHealth: player.health ?? 0, currentSanity: player.sanity ?? 0,
@@ -870,7 +870,7 @@ export function resolveCombatEncounter(state: GameState, playerId: string, monst
   return continueBoardCombat(next, content, context);
 }
 
-function boardStrengthBonuses(state: GameState, player: EnginePlayer, content: GameContent): number[] {
+function combatStrengthBonuses(state: GameState, player: EnginePlayer, content: GameContent): number[] {
   const bonuses = combatItemBonuses(state, player, content, "strength");
   for (const id of player.assetIds) {
     const bonus = boardWeaponStrengthBonuses.get(id);
@@ -924,7 +924,7 @@ function validBoardCombat(state: GameState, content: GameContent): boolean {
   const player = state.players.find(player => player.id === pending.playerId);
   return instances.length === 1 && JSON.stringify(instances[0]) === JSON.stringify(pending.instance)
     && !!player && JSON.stringify(pending.input.willItemBonuses ?? []) === JSON.stringify(combatItemBonuses(state, player, content, "will"))
-    && JSON.stringify(pending.input.strengthItemBonuses ?? []) === JSON.stringify(boardStrengthBonuses(state, player, content))
+    && JSON.stringify(pending.input.strengthItemBonuses ?? []) === JSON.stringify(combatStrengthBonuses(state, player, content))
     && (!pending.spentKerosene || pending.stage === "strength" && state.assetDiscardIds.includes(keroseneId)
       && physicalAssetIsUnique(state, keroseneId) && verifiedCombatItem(content, keroseneId))
     && boardCombatAssetsSupported(state, player, content, true)
@@ -2340,7 +2340,8 @@ function continueLocationEncounter(state: GameState, content: GameContent, conte
         combat.stage = node.combatStage;
       }
       const dicePool = calculateDicePool({ skill: node.skill, baseSkill: investigator.skills[node.skill], improvement: player.skillImprovements[node.skill], modifier: node.modifier,
-        itemBonuses: node.combatStage ? combatItemBonuses(next, player, content, node.combatStage) : [],
+        itemBonuses: node.combatStage === "strength" ? combatStrengthBonuses(next, player, content)
+          : node.combatStage === "will" ? combatItemBonuses(next, player, content, "will") : [],
         otherBonuses: [otherWorldGateBoxBonus(next, player, content), node.diceBonus === "held_clues" ? player.clues : 0, nonCombatEncounterAuraBonus(next, player, content), ...assetEffectsForPlayer(player, content).flatMap(effect => effect.type === "skill_bonus" && effect.skill === node.skill ? [effect.amount] : [])] }).dicePool;
       if ((pending.deck !== "other_world" || !keyWorldTrishSupported(next, player.id)) && keyAcquireTrishUnsupported(next, player.id, dicePool, content) || pending.deck === "other_world" && !keyWorldTrishSupported(next, player.id) && !pending.trishWorldCheckpointRequired && otherWorldTrishUnsupported(next, player.id, dicePool)) return failure("ENCOUNTER_UNSUPPORTED", "Trish's applicable Clue reroll interaction is not executable yet.");
       const dice = Array.from({ length: dicePool }, () => context.rollDie());
@@ -3020,6 +3021,7 @@ function ambushResumeBinding(state: GameState, content: GameContent): string {
     queue: pending.queue, dice: pending.dice, successes: pending.successes, test: state.activeTest,
     player: player && { id: player.id, investigatorId: player.investigatorId, skills: player.skillImprovements, conditions: player.conditionIds },
     investigator: player?.investigatorId && content.investigators[player.investigatorId],
+    assets: player?.assetIds.length ? player.assetIds : undefined,
     stage: pending.ambushCombat?.stage });
 }
 function validAmbushSource(state: GameState, content: GameContent): boolean {
@@ -3027,6 +3029,7 @@ function validAmbushSource(state: GameState, content: GameContent): boolean {
   if (!combat) return true;
   const player = state.players.find(player => player.id === pending!.playerId);
   return combat.schemaVersion === 1 && !!player && !player.defeated && !player.eliminated
+    && validAmbushAssets(state, player, content)
     && combat.source === combatWeaponSource(state, player, content)
     && combat.profile === JSON.stringify(namedAmbushStats(state, content, combat.monsterId));
 }
