@@ -1,3 +1,4 @@
+export { assertPackManifest } from "./content-packs.js";
 import { resolveLobbyCommand, targetForMystery } from "./lobby.js";
 import { createAcquisitionAction } from "./acquire-assets.js";
 import { prepareTravel, travel } from "./travel-action.js";

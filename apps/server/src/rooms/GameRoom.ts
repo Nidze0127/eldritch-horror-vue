@@ -1,5 +1,5 @@
 import { saves, takeRestore } from "../saves.js";
-import { validEffectPosition, validateLocationState } from "@eldritch/engine";
+import { validateLocationState } from "@eldritch/engine";
 import { validateLocationContinuationState } from "@eldritch/engine";
 import { validateOtherWorldState } from "@eldritch/engine";
 import { validateResearchContinuationState, validateResearchState } from "@eldritch/engine";
@@ -140,13 +140,6 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
     if (!options.restoreKey) return;
     const saved = takeRestore(options.restoreKey);
     if (!saved) throw new Error("Invalid recovery request");
-    const { currentMythosCardId, currentMythosIconIndex } = saved.snapshot.state;
-    const steps = currentMythosCardId
-      ? baseGameMythosCards.find(card => card.id === currentMythosCardId)?.icons
-      : [];
-    if (!steps || !validEffectPosition(steps, currentMythosIconIndex)) {
-      throw new Error("Invalid saved effect sequence position.");
-    }
     this.roomId = saved.id;
     for (const { id, displayName, isHost, token } of saved.snapshot.seats) {
       const player = new PlayerState();

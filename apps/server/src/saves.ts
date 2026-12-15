@@ -1,11 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-import type { GameState } from "@eldritch/engine";
-
-export interface Snapshot {
-  state: GameState;
-  seats: { id: string; displayName: string; isHost: boolean; token: string }[];
-}
+import { decodeSnapshot, encodeSnapshot, SnapshotError, type Snapshot } from "./snapshot.js";
+export type { Snapshot } from "./snapshot.js";
 
 export class SaveStore {
   private db: DatabaseSync;
@@ -20,24 +16,25 @@ export class SaveStore {
   save(id: string, snapshot: Snapshot) {
     const result = this.db.prepare(`INSERT INTO rooms VALUES (?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET version=excluded.version, snapshot=excluded.snapshot
-      WHERE rooms.version < excluded.version`).run(id, snapshot.state.stateVersion, JSON.stringify(snapshot));
+      WHERE rooms.version < excluded.version`).run(id, snapshot.state.stateVersion, encodeSnapshot(snapshot));
     if (!result.changes) throw new Error("Stale room version");
   }
 
   async restore(create: (key: string) => Promise<unknown>) {
-    for (const row of this.db.prepare("SELECT * FROM rooms").all()) {
+    // A corrupt 64-bit counter must not abort SQLite's conversion of all rows.
+    const rows = this.db.prepare("SELECT rowid, id, version, snapshot FROM rooms");
+    rows.setReadBigInts(true);
+    for (const row of rows.all()) {
       const key = randomUUID();
       try {
-        const snapshot: Snapshot = JSON.parse(String(row.snapshot));
-        if (snapshot.state.stateVersion !== row.version || snapshot.state.phase === "lobby"
-          || !snapshot.seats.length || snapshot.seats.length !== snapshot.state.players.length
-          || snapshot.seats.some((s, i) => !s.token || s.id !== snapshot.state.players[i].id)) {
-          throw new Error("Invalid room snapshot");
-        }
-        pending.set(key, { id: String(row.id), snapshot });
+        if (typeof row.id !== "string" || !row.id.trim() || typeof row.snapshot !== "string" ||
+            typeof row.version !== "bigint") throw new SnapshotError("Invalid SQLite row");
+        const snapshot = decodeSnapshot(row.snapshot, Number(row.version));
+        pending.set(key, { id: row.id, snapshot });
         await create(key);
-      } catch {
-        console.error("Could not restore saved room", row.id);
+      } catch (error) {
+        const reason = error instanceof SnapshotError ? error.message : "Room initialization failed";
+        console.error("Could not restore saved room at SQLite row", String(row.rowid), reason, "Keep the original and retry with a compatible build.");
       } finally {
         pending.delete(key);
       }
