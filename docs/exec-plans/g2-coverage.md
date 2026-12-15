@@ -23,7 +23,7 @@
 
 ## Где проверять
 
-В [тестах движка](../../packages/engine/test) личные действия покрывают engine.test.ts, norman-action.test.ts и silver-key-norman.test.ts. Для пассивных эффектов сверять location-encounter.test.ts, other-world-encounter.test.ts, trish-peer-nonkey-world.test.ts и spell-casting-guards.test.ts. [G1](../../apps/server/test/first-round-scenario.ts) проверяет Акэчи и Триш против Ктулху до фазы Мифов второго раунда (версия 26, жетон слуха требует G3). Сам факт выбора сыщика не проверяет его способности.
+В [тестах движка](../../packages/engine/test) личные действия покрывают engine.test.ts, norman-action.test.ts и silver-key-norman.test.ts. Для пассивных эффектов сверять location-encounter.test.ts, other-world-encounter.test.ts, trish-peer-nonkey-world.test.ts и spell-casting-guards.test.ts. [G1](../../apps/server/test/first-round-scenario.ts) проверяет Акэчи и Триш против Ктулху до фазы Мифов второго раунда (версия 28, значки разрешены, текст Fractured Reality требует G3). Сам факт выбора сыщика не проверяет его способности.
 
 ## Как объединять работу
 

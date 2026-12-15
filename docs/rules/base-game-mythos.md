@@ -22,7 +22,9 @@ The persistent `currentMythosIconIndex` enforces printed order:
 | --- | --- | --- |
 | Green | Advance Omen, Monster Surge, Spawn Clues | Live icon handlers; spawning and Ancient One boundaries still apply |
 | Yellow | Advance Omen, Resolve Reckoning, Spawn Gates | Reckoning is a guarded narrow slice, described below |
-| Blue | Spawn Clues, then any printed Rumor/Eldritch placements | First Clue icon is live; later placement icons and all 12 Rumor texts remain unsupported |
+| Blue | Spawn Clues, then any printed Rumor/Eldritch placements | All printed icons are live. All 12 Rumor texts remain unsupported |
+
+Blue 02/03/06/10 place a Rumor token on the indicated space and then Eldritch tokens on the card. Blue 05/07/09/11 place only a Rumor token, 04/08/12 only Eldritch tokens, and 01 has no placement. Each placement consumes one command. Public `currentRumorTokens` belongs to the revealed card. It is independent of board Eldritch tokens and the green Omen count. The server checks the printed prefix on restore. Completing icons leaves the card revealed pending its text, without activating or discarding it.
 
 The live Omen transition follows comet, constellation, eclipse, constellation clockwise, counting matching active Gates separately for each space entered, including both constellation positions and wraparound. Azathoth's Eldritch tokens on green also advance Doom. Azathoth loses immediately at zero; awakening for the other three Ancient Ones remains guarded. Perplexing Stars and Omen of Good Fortune use their separate typed effects below.
 
