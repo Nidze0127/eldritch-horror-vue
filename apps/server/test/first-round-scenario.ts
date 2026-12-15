@@ -45,8 +45,11 @@ step(0, resolve([]), "10 encounter guest encounter_general_02");
 step(1, { type: "RESOLVE_LOCATION_ENCOUNTER", deck: "general" }, "11 encounter guest decision:guest encounter_general_02");
 step(1, resolve(["option-0"]), "12 mythos host encounter_general_03");
 step(0, { type: "ADVANCE_MYTHOS" }, "13 mythos host encounter_general_03 mythos_yellow_03:1");
-step(0, { type: "ADVANCE_MYTHOS" }, "13 mythos host encounter_general_03 mythos_yellow_03:1", "RECKONING_UNSUPPORTED");
-step(0, { type: "BEGIN_NEXT_ROUND" }, "13 mythos host encounter_general_03 mythos_yellow_03:1", "WRONG_PHASE");
+step(0, { type: "ADVANCE_MYTHOS" }, "14 mythos host encounter_general_03 mythos_yellow_03:2");
+step(0, { type: "BEGIN_NEXT_ROUND" }, "14 mythos host encounter_general_03 mythos_yellow_03:2", "WRONG_PHASE");
+step(0, { type: "ADVANCE_MYTHOS" }, "15 mythos host encounter_general_03 mythos_yellow_03:3");
+step(0, { type: "ADVANCE_MYTHOS" }, "16 mythos host encounter_general_03");
+step(0, { type: "BEGIN_NEXT_ROUND" }, "17 action host encounter_general_03");
 
 function randomInputs(version: number) {
   return createDeterministicEngineContext({
@@ -57,17 +60,17 @@ function randomInputs(version: number) {
   });
 }
 
-function checkRejection(state: GameState, rejection: { code: string; message: string }, expected: string | undefined) {
-  assert.equal(rejection.code, expected);
-  if (expected !== "RECKONING_UNSUPPORTED") return;
-  assert.match(rejection.message, /Possession Reckoning/);
-  assert.deepEqual(state.players.map(player => [player.locationId, player.assetIds]), [
-    ["space_15", []],
-    ["space_16", ["asset_45_automatic"]],
-  ]);
-}
-
 function checkpoint(state: GameState) {
+  if (state.stateVersion === 17) {
+    assert.equal(state.turnNumber, 2);
+    assert.equal(state.actionsRemaining, 2);
+  }
+  if (state.stateVersion === 13 || state.stateVersion === 14) {
+    assert.deepEqual(state.players.map(player => [player.locationId, player.assetIds]), [
+      ["space_15", []],
+      ["space_16", ["asset_45_automatic"]],
+    ]);
+  }
   const role = (id: string) => id === state.players[0].id ? "host" : "guest";
   return [
     state.stateVersion, state.phase,
@@ -80,7 +83,7 @@ function checkpoint(state: GameState) {
 
 export function registerFirstRoundTests(getServer: () => ColyseusTestServer<typeof appConfig>) {
   describe("G1 first round", () => {
-    it("replays the engine from lobby to the first unsupported transition", () => {
+    it("replays the engine from lobby to round two", () => {
       for (let replay = 0; replay < 2; replay++) {
         let state = createLobby(["host"]);
         for (const { seat, command, expected, error } of steps) {
@@ -92,7 +95,7 @@ export function registerFirstRoundTests(getServer: () => ColyseusTestServer<type
           const result = executeCommand(state, state.players[seat].id, intent, baseGameContent, randomInputs(state.stateVersion));
           assert.deepEqual(state, before, intent.type);
           if (result.ok === false) {
-            checkRejection(before, result.error, error);
+            assert.equal(result.error.code, error);
           } else {
             assert.equal(error, undefined, intent.type);
             state = result.state;
@@ -128,7 +131,7 @@ export function registerFirstRoundTests(getServer: () => ColyseusTestServer<type
         const response = await receipt;
         if (error) {
           const rejection = response as { code: string; message: string };
-          checkRejection(before, rejection, error);
+          assert.equal(rejection.code, error);
           assert.deepEqual(internals.toEngineState(), before, intent.type);
         }
         assert.equal(checkpoint(internals.toEngineState()), expected, intent.type);

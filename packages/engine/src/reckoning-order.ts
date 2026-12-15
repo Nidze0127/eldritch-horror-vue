@@ -1,3 +1,4 @@
+import { physicalAssetIsUnique } from "./encounter-assets.js";
 import type { GameEvent, PendingDecision } from "@eldritch/protocol";
 import { failure, success } from "./command-result.js";
 import type { EngineContext } from "./engine-context.js";
@@ -61,7 +62,15 @@ export function resolveReckoning(
   const ordered = [...state.players.slice(leadIndex), ...state.players.slice(0, leadIndex)].filter(player => !player.defeated && !player.eliminated);
   const conditionTriggers = new Map<string, string[]>();
   for (const player of ordered) {
-    if (player.assetIds.length) return failure("RECKONING_UNSUPPORTED", "Possession Reckoning effects are not executable yet.");
+    for (const id of player.assetIds) {
+      // The base .45 Automatic front applies only during Combat Encounters.
+      if (id !== "asset_45_automatic") return failure("RECKONING_UNSUPPORTED", "Possession Reckoning effects are not executable yet.");
+      const matches = content.assets.filter(asset => asset.id === id);
+      if (matches.length !== 1 || !physicalAssetIsUnique(state, id)) {
+        return failure("ASSET_CONTENT_MISSING", "The held Asset must be unique in content and play.");
+      }
+      if (matches[0]!.engineEffects.length) return failure("RECKONING_UNSUPPORTED", "Unexpected effects on the held Asset.");
+    }
     const held = player.conditionIds ?? [];
     if (new Set(held).size !== held.length) return failure("CONDITION_CONTENT_MISSING", "Duplicate held Condition identity.");
     const triggers: string[] = [];
