@@ -57,6 +57,16 @@ function randomInputs(version: number) {
   });
 }
 
+function checkRejection(state: GameState, rejection: { code: string; message: string }, expected: string | undefined) {
+  assert.equal(rejection.code, expected);
+  if (expected !== "RECKONING_UNSUPPORTED") return;
+  assert.match(rejection.message, /Possession Reckoning/);
+  assert.deepEqual(state.players.map(player => [player.locationId, player.assetIds]), [
+    ["space_15", []],
+    ["space_16", ["asset_45_automatic"]],
+  ]);
+}
+
 function checkpoint(state: GameState) {
   const role = (id: string) => id === state.players[0].id ? "host" : "guest";
   return [
@@ -81,8 +91,9 @@ export function registerFirstRoundTests(getServer: () => ColyseusTestServer<type
           const intent = command(state);
           const result = executeCommand(state, state.players[seat].id, intent, baseGameContent, randomInputs(state.stateVersion));
           assert.deepEqual(state, before, intent.type);
-          if (result.ok === false) assert.equal(result.error.code, error, intent.type);
-          else {
+          if (result.ok === false) {
+            checkRejection(before, result.error, error);
+          } else {
             assert.equal(error, undefined, intent.type);
             state = result.state;
           }
@@ -116,7 +127,8 @@ export function registerFirstRoundTests(getServer: () => ColyseusTestServer<type
         client.send(commandMessageType, { command: intent, expectedStateVersion: before.stateVersion });
         const response = await receipt;
         if (error) {
-          assert.equal((response as { code: string }).code, error, intent.type);
+          const rejection = response as { code: string; message: string };
+          checkRejection(before, rejection, error);
           assert.deepEqual(internals.toEngineState(), before, intent.type);
         }
         assert.equal(checkpoint(internals.toEngineState()), expected, intent.type);

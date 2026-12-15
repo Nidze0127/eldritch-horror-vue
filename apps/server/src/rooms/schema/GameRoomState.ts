@@ -107,5 +107,6 @@ export const GameRoomState = schema({
   pendingDecision: t.ref(PendingDecisionState).optional(),
   activeTest: t.ref(ActiveTestState).optional(),
   players: t.map(PlayerState),
+  eldritchTokenLocationIds: t.string().default(""),
 });
 export type GameRoomState = SchemaType<typeof GameRoomState>;

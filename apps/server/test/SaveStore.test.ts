@@ -58,6 +58,7 @@ it("restores v0 without rewriting, commits v1 and resumes only the owner's choic
       const room = new GameRoom();
       await store.restore(async restoreKey => room.onCreate({ restoreKey }));
       assert.equal(room.roomId, "room");
+      assert.equal(room.state.eldritchTokenLocationIds, restart === 0 ? "" : "space_2");
       for (const seat of original.seats) {
         const messages: unknown[] = [];
         const client = { sessionId: seat.id, send: (type: string, data: unknown) => {
@@ -71,6 +72,7 @@ it("restores v0 without rewriting, commits v1 and resumes only the owner's choic
       if (restart === 0) {
         assert.equal(read(), legacy);
         original.state.stateVersion++;
+        original.state.eldritchTokenLocationIds = ["space_2"];
         db.exec("BEGIN IMMEDIATE");
         assert.throws(() => store.save("room", original), /locked/);
         db.exec("ROLLBACK");
@@ -108,6 +110,7 @@ it("isolates incompatible or corrupt rows before create and logs only safe reaso
       { ...envelope, packs: [{ id: "base", version: "future" }] },
       { ...snapshot, packs: [] }, { ...snapshot, seats: [seats[0], { ...seats[1], token: seats[0].token }] },
       ...[{ phase: "lobby" }, { privateState: {} }, { stateVersion: 99 }, { currentMythosIconIndex: 99 },
+        { eldritchTokenLocationIds: ["space_2", "space_2"] }, { eldritchTokenLocationIds: ["unknown"] },
         { pendingDecision: { ...state.pendingDecision, playerId: "unknown" } },
       ].map(change => ({ ...snapshot, state: { ...state, ...change } })),
     ].map(row => JSON.stringify(row));

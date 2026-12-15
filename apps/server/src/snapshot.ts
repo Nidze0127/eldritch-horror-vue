@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { assertPackManifest, validEffectPosition, type GameState } from "@eldritch/engine";
 import { baseGameMythosCards } from "@eldritch/content";
-import { pendingDecisionSchema } from "@eldritch/protocol";
+import { locationIds, pendingDecisionSchema } from "@eldritch/protocol";
 
 export interface Snapshot {
   state: GameState;
@@ -37,6 +37,7 @@ const payload = z.strictObject({
     turnNumber: count, actionsRemaining: count, performedActions: ids,
     monsterLocationIds: ids, reserveAssetIds: ids, assetDiscardIds: ids,
     activeGateIds: ids.optional(), discardedGateIds: ids.optional(), artifactDiscardIds: ids.optional(),
+    eldritchTokenLocationIds: z.array(z.enum(locationIds)).refine(ids => new Set(ids).size === ids.length).optional(),
     boardClues: z.array(z.looseObject({ id, locationId: id })).optional(),
     monsters: z.array(z.looseObject({ id, monsterId: id, locationId: id, damage: count })).optional(),
     ancientOneId: id.optional(), activeMysteryId: id.optional(),

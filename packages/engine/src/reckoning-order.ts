@@ -44,7 +44,10 @@ export function resolveReckoning(
   if (card?.icons?.[1]?.type !== "resolve_reckoning") return failure("MYTHOS_CONTENT_MISSING", "The revealed card has no verified Reckoning icon at this position.");
   if (state.currentMythosIconIndex !== 1) return failure("MYTHOS_CARD_ACTIVE", "Resolve preceding Mythos icons first.");
   const ancient = state.ancientOneId ? content.ancientOnes?.[state.ancientOneId] : undefined;
-  if (!ancient || !ancient.reckoningEffectIds || ancient.reckoningEffectIds.length || state.awakened) {
+  const effects = ancient?.reckoningEffectIds;
+  const seaReckoning = state.ancientOneId === "cthulhu" && effects?.length === 1
+    && effects[0] === "cthulhu_sea_reckoning";
+  if (!effects || state.awakened || (state.ancientOneId === "cthulhu" ? !seaReckoning : effects.length > 0)) {
     return failure("RECKONING_UNSUPPORTED", "The Ancient One's Reckoning is not executable yet.");
   }
   for (const instance of state.monsters ?? []) {
@@ -85,6 +88,19 @@ export function resolveReckoning(
     conditionTriggers.set(player.id, triggers);
   }
   let next = structuredClone(state);
+  // Monsters precede the Ancient One, then Ongoing cards and possessions.
+  // Resuming an Ongoing choice can re-enter here with tokens already placed.
+  if (seaReckoning) {
+    const locations = new Set(next.eldritchTokenLocationIds);
+    for (const player of ordered) {
+      const location = player.locationId;
+      if (!location || !content.map.locationTypes[location]) {
+        return failure("RECKONING_UNSUPPORTED", "Cannot determine the investigator's space for Reckoning.");
+      }
+      if (content.map.locationTypes[location] === "sea") locations.add(location);
+    }
+    if (locations.size) next.eldritchTokenLocationIds = [...locations];
+  }
   const events: GameEvent[] = [];
   const sources = [...(next.ongoingMythosCardIds ?? [])];
   if (firstSourceId && !sources.includes(firstSourceId)) return failure("MYTHOS_CONTENT_MISSING", "The selected Ongoing source is no longer retained.");

@@ -270,6 +270,7 @@ export interface GameState {
   usedAssetRerollIds?: string[];
   /** Physical once-per-round die-result modifier sources, independent of rerolls. */
   usedAssetDieModifierIds?: string[];
+  eldritchTokenLocationIds?: LocationId[];
   monsterLocationIds: LocationId[];
   monsters?: MonsterInstance[];
   activeGateIds?: string[];
