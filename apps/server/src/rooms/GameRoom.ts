@@ -56,7 +56,7 @@ function serverMythosContext(): EngineContext {
     },
   };
 }
-const baseGameContent: GameContent = {
+export const baseGameContent: GameContent = {
   expeditionEncounters: baseGameExpeditionSetup,
   privateSpellCastingRules: privateFeedTheMindRules,
   spells: baseGameSpells.map(({ id, kind, trait, timing }) => ({ id, kind, trait, timing })),

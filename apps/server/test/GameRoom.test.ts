@@ -1,3 +1,4 @@
+import { registerFirstRoundTests } from "./first-round-scenario.js";
 import { registerSilverKeyOtherWorldRoomTests } from "./SilverKeyOtherWorld.test.js";
 import { registerSilverKeyEncounterRoomTests } from "./SilverKeyEncounter.test.js";
 import { registerSilverKeyConditionRoomTests } from "./SilverKeyCondition.test.js";
@@ -132,6 +133,7 @@ describe("authoritative game room", () => {
   before(async () => { colyseus = await boot(appConfig); });
   after(async () => colyseus.shutdown());
   beforeEach(async () => colyseus.cleanup());
+  registerFirstRoundTests(() => colyseus);
   registerBurdenGreedTests(() => colyseus);
   registerNightmaresTests(() => colyseus);
   registerRallySearchTests(() => colyseus);
