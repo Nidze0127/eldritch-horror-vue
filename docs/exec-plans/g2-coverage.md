@@ -23,7 +23,7 @@
 
 ## Где проверять
 
-В [тестах движка](../../packages/engine/test) личные действия покрывают engine.test.ts, norman-action.test.ts и silver-key-norman.test.ts. Для пассивных эффектов сверять location-encounter.test.ts, other-world-encounter.test.ts, trish-peer-nonkey-world.test.ts и spell-casting-guards.test.ts. [G1](../../apps/server/test/first-round-scenario.ts) проверяет Акэчи и Триш против Ктулху до начала второго раунда. Сам факт выбора сыщика не проверяет его способности.
+В [тестах движка](../../packages/engine/test) личные действия покрывают engine.test.ts, norman-action.test.ts и silver-key-norman.test.ts. Для пассивных эффектов сверять location-encounter.test.ts, other-world-encounter.test.ts, trish-peer-nonkey-world.test.ts и spell-casting-guards.test.ts. [G1](../../apps/server/test/first-round-scenario.ts) проверяет Акэчи и Триш против Ктулху до контакта Триш во втором раунде (версия 23, общий контакт № 5 требует G2.3). Сам факт выбора сыщика не проверяет его способности.
 
 ## Как объединять работу
 
