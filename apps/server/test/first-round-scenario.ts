@@ -51,6 +51,13 @@ step(0, { type: "ADVANCE_MYTHOS" }, "15 mythos host encounter_general_03 mythos_
 step(0, { type: "ADVANCE_MYTHOS" }, "16 mythos host encounter_general_03");
 step(0, { type: "BEGIN_NEXT_ROUND" }, "17 action host encounter_general_03");
 
+step(0, { type: "REST" }, "18 action host encounter_general_03");
+step(0, { type: "END_ACTIONS" }, "19 action guest encounter_general_03");
+step(1, { type: "REST" }, "20 action guest encounter_general_03");
+step(1, { type: "END_ACTIONS" }, "21 encounter host encounter_general_03");
+step(0, { type: "RESOLVE_LOCATION_ENCOUNTER", deck: "general" }, "22 encounter host decision:host encounter_general_03");
+step(0, resolve([]), "23 encounter guest encounter_general_04");
+
 function randomInputs(version: number) {
   return createDeterministicEngineContext({
     dice: Array(64).fill(6),
@@ -64,6 +71,23 @@ function checkpoint(state: GameState) {
   if (state.stateVersion === 17) {
     assert.equal(state.turnNumber, 2);
     assert.equal(state.actionsRemaining, 2);
+  }
+  if (state.stateVersion >= 18 && state.stateVersion <= 23) {
+    assert.equal(state.turnNumber, 2);
+    assert.equal(state.actionsRemaining, [1, 2, 1, 0, 0, 0][state.stateVersion - 18]);
+    assert.deepEqual(state.players.map(player => player.clues), [1, 1]);
+  }
+  if (state.stateVersion === 22) {
+    assert.equal(state.currentLocationEncounterCardId, "encounter_general_04");
+    assert.equal(state.activeTest?.skill, "influence");
+    assert.deepEqual(state.activeTest?.dice, [6, 6]);
+  }
+  if (state.stateVersion === 23) {
+    const trish = state.players[1];
+    assert.equal(trish.locationId, "space_16");
+    assert.deepEqual(state.privateState.tokenPoolById[`held_clues:${trish.id}`], ["clue_rome"]);
+    assert.equal(state.privateState.deckOrderById["encounter:general"]?.[0], "encounter_general_05");
+    assert.equal(state.privateState.deckOrderById.artifacts?.length, 14);
   }
   if (state.stateVersion === 13 || state.stateVersion === 14) {
     assert.deepEqual(state.players.map(player => [player.locationId, player.assetIds]), [
@@ -81,9 +105,34 @@ function checkpoint(state: GameState) {
   ].filter(Boolean).join(" ");
 }
 
+// General 05, wilderness: spending a Clue for an Artifact is optional.
+// Until unnamed draws are supported, only an atomic rejection is safe.
+const trishEncounter = { type: "RESOLVE_LOCATION_ENCOUNTER", deck: "general" } as const;
+
+function probeArtifactOffer(state: GameState) {
+  const before = structuredClone(state);
+  const result = executeCommand(state, state.players[1].id, trishEncounter, baseGameContent, randomInputs(state.stateVersion));
+  assert.deepEqual(state, before);
+  if (result.ok === false) {
+    assert.equal(result.error.code, "ENCOUNTER_UNSUPPORTED");
+    return result.error.code;
+  }
+  assertArtifactOffer(result.state);
+}
+
+function assertArtifactOffer(state: GameState) {
+  assert.equal(state.stateVersion, 24);
+  assert.equal(state.currentLocationEncounterCardId, "encounter_general_05");
+  assert.equal(state.pendingDecision?.playerId, state.players[1].id);
+  assert.equal(state.pendingDecision?.visibility, "owner");
+  assert.deepEqual(state.pendingDecision?.optionIds, ["accept", "skip"]);
+  assert.equal(state.players[1].clues, 1);
+  assert.equal(state.privateState.deckOrderById.artifacts?.length, 14);
+}
+
 export function registerFirstRoundTests(getServer: () => ColyseusTestServer<typeof appConfig>) {
   describe("G1 first round", () => {
-    it("replays the engine from lobby to round two", () => {
+    it("replays both rounds through Trish’s Artifact offer or safe refusal", () => {
       for (let replay = 0; replay < 2; replay++) {
         let state = createLobby(["host"]);
         for (const { seat, command, expected, error } of steps) {
@@ -102,6 +151,7 @@ export function registerFirstRoundTests(getServer: () => ColyseusTestServer<type
           }
           assert.equal(checkpoint(state), expected, intent.type);
         }
+        probeArtifactOffer(state);
       }
     });
 
@@ -135,6 +185,19 @@ export function registerFirstRoundTests(getServer: () => ColyseusTestServer<type
           assert.deepEqual(internals.toEngineState(), before, intent.type);
         }
         assert.equal(checkpoint(internals.toEngineState()), expected, intent.type);
+      }
+
+      const before = internals.toEngineState();
+      const error = probeArtifactOffer(before);
+      const guest = clients[1];
+      const receipt = error ? guest.waitForMessage(commandErrorMessageType) : guest.waitForMessage(pendingDecisionMessageType);
+      guest.send(commandMessageType, { command: trishEncounter, expectedStateVersion: before.stateVersion });
+      const response = await receipt;
+      if (error) {
+        assert.equal((response as { code: string }).code, error);
+        assert.deepEqual(internals.toEngineState(), before);
+      } else {
+        assertArtifactOffer(internals.toEngineState());
       }
     });
   });
