@@ -61,6 +61,7 @@ export const pendingDecisionKinds = [
   "spell_reverse_choice",
   "artifact_target",
   "artifact_payment",
+  "pack_reaction",
 ] as const;
 export type PendingDecisionKind = (typeof pendingDecisionKinds)[number];
 
@@ -227,6 +228,7 @@ export type GameEvent =
   | { type: "SKILL_IMPROVED"; playerId: string; skill: SkillId; improvement: number }
   | { type: "INVESTIGATOR_SELECTED"; playerId: string; investigatorId: InvestigatorId }
   | { type: "ANCIENT_ONE_SELECTED"; ancientOneId: AncientOneId }
+  | { type: "PACK_REACTION_RESOLVED"; playerId: string }
   | { type: "GAME_STARTED"; activePlayerId: string }
   | { type: "CLUES_GIVEN"; playerId: string; recipientPlayerId: string; amount: number; sourceAssetId: string }
   | { type: "ITEMS_GIVEN"; playerId: string; recipientPlayerId: string; possessionIds: string[]; sourceAssetId: string }

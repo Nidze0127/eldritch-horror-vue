@@ -22,7 +22,7 @@ import {
 } from "@eldritch/content";
 import { privateConditionBackEffectById } from "./private-condition-backs.js";
 import { typedMonsterSpawnEffect } from "./private-monster-spawn-effects.js";
-import { assembleProfile, type GameContent } from "@eldritch/engine";
+import { assembleProfile, type SetupPack, type GameContent } from "@eldritch/engine";
 import { ancientOneIds } from "@eldritch/protocol";
 
 for (const catalog of [
@@ -224,11 +224,13 @@ const content: GameContent = {
     ]),
   ),
 };
-export const { content: baseGameContent, manifest: baseManifest } =
-  assembleProfile({ id: "base", version: "0.1.0", content });
-
-export const serverProfile = {
-  engineVersion: "0.1.0",
-  protocolVersion: "0.1.0",
-  packs: baseManifest,
-};
+export function createServerProfile(packs: readonly SetupPack[] = [], enabled: readonly string[] = []) {
+  const assembled = assembleProfile({ id: "base", version: "0.1.0", content }, packs, enabled);
+  return {
+    content: assembled.content,
+    profile: { engineVersion: "0.1.0", protocolVersion: "0.1.0", packs: assembled.manifest },
+  };
+}
+export const baseRuntime = createServerProfile();
+export const { content: baseGameContent, profile: serverProfile } = baseRuntime;
+export const baseManifest = serverProfile.packs;

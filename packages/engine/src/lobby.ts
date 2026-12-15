@@ -1,3 +1,4 @@
+import { beginReaction } from "./start-reaction.js";
 import type { GameCommand, GameEvent } from "@eldritch/protocol";
 import { spawnClueFromPool } from "./board-clues.js";
 import { openGateFromStack } from "./board-spawn.js";
@@ -250,5 +251,6 @@ function startGame(
       setupState.privateState.deckOrderById[`pack:${deck.id}`] = shufflePhysicalIds(deck.cardIds, context.shuffle);
     }
   }
+  beginReaction(setupState, content);
   return success(setupState, events);
 }

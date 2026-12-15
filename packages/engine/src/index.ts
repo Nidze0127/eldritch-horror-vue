@@ -156,7 +156,10 @@ export interface EnginePlayer {
   skillImprovements: Partial<Record<SkillId, number>>;
 }
 
+import { validReaction, resolveReaction, type ReactionSection, type StartReaction } from "./start-reaction.js";
+export { validReaction, registerReaction, type StartReaction } from "./start-reaction.js";
 export interface PrivateGameState {
+  reactions?: Record<string, ReactionSection>;
   purchaseGain?: PurchaseGainCheckpoint;
   usedStatueIds?: string[];
   silverKey?: import("./silver-key.js").PrivateSilverKeyUsage;
@@ -333,6 +336,7 @@ export type ConditionBackEffect =
   | { type: "discard_all_clues_then_discard" };
 
 export interface GameContent {
+  startReaction?: StartReaction & { packId: string };
   setupDecks?: readonly import("./game-profile.js").SetupDeck[];
   expeditionEncounters?: readonly ExpeditionSetupCard[];
   privateSpellCastingRules?: import("./spell-casting.js").PrivateSpellCastingRules;
@@ -501,7 +505,7 @@ export function projectStateForPlayer(state: GameState, viewerPlayerId?: string)
     pendingDecision: pendingDecision
       ? pendingDecision.visibility === "public" || pendingDecision.playerId === viewerPlayerId
         ? cloneDecision(pendingDecision)
-        : decisionSummary(pendingDecision)
+        : pendingDecision.kind === "pack_reaction" ? undefined : decisionSummary(pendingDecision)
       : undefined,
   };
 }
@@ -2939,6 +2943,8 @@ const spellAdapters = { beginTest: beginSkillTest, damage: damageInvestigator, c
 export function executeCommand(state: GameState, actorPlayerId: string, command: GameCommand, content: GameContent, context?: EngineContext): CommandResult {
   const map = currentBoard(content.map, state.boardChanges);
   if (map !== content.map) content = { ...content, map };
+  if (!validReaction(state, content)) return failure("INVALID_DECISION_SELECTION", "Invalid reaction state.");
+  if (state.pendingDecision?.kind === "pack_reaction" && command.type !== "RESOLVE_DECISION") return failure("DECISION_PENDING", "Resolve the pending decision first.");
   if ((state.privateState.lightningAction || state.pendingDecision?.continuation === "lightning_damage_prevention")
     && (command.type !== "RESOLVE_DECISION" || !state.privateState.lightningAction || state.pendingDecision?.continuation !== "lightning_damage_prevention")) return failure("ARTIFACT_UNAVAILABLE", "Finish the original Lightning Gun action first.");
   if (!trishWorldCheckpointValid(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The original Trish encounter source changed.");
@@ -3223,6 +3229,7 @@ function executeCommandImpl(
       ...(state.privateState.silverKeyInformation ? { silverKeyInformation: state.privateState.silverKeyInformation } : {}),
       ...(state.privateState.silverKeyRest ? { silverKeyRest: state.privateState.silverKeyRest } : {}),
       ...(state.privateState.silverKey ? { silverKey: structuredClone(state.privateState.silverKey) } : {}),
+      ...(state.privateState.reactions ? { reactions: structuredClone(state.privateState.reactions) } : {}),
       ...(state.privateState.purchaseGain ? { purchaseGain: structuredClone(state.privateState.purchaseGain) } : {}),
       ...(state.privateState.usedStatueIds ? { usedStatueIds: [...state.privateState.usedStatueIds] } : {}),
       ...(state.privateState.allForNothing ? { allForNothing: structuredClone(state.privateState.allForNothing) } : {}),
@@ -3412,6 +3419,7 @@ function executeCommandImpl(
     ) {
       return failure("INVALID_DECISION_SELECTION", "The selected options are not legal for this decision.");
     }
+    if (decision.kind === "pack_reaction") return resolveReaction(next, content, selections[0]!);
     if (decision.continuation === "trish_peer_consent") {
       const pending = next.pendingLocationEncounter;
       const peer = pending?.trishPeer;

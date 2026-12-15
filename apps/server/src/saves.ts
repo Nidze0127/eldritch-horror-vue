@@ -1,3 +1,4 @@
+import { baseRuntime } from "./base-profile.js";
 import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { decodeSnapshot, encodeSnapshot, SnapshotError, type Snapshot } from "./snapshot.js";
@@ -6,7 +7,7 @@ export type { Snapshot } from "./snapshot.js";
 export class SaveStore {
   private db: DatabaseSync;
 
-  constructor(path: string) {
+  constructor(path: string, readonly runtime = baseRuntime) {
     this.db = new DatabaseSync(path);
     this.db.exec(`CREATE TABLE IF NOT EXISTS rooms (
       id TEXT PRIMARY KEY, version INTEGER NOT NULL, snapshot TEXT NOT NULL
@@ -16,7 +17,7 @@ export class SaveStore {
   save(id: string, snapshot: Snapshot) {
     const result = this.db.prepare(`INSERT INTO rooms VALUES (?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET version=excluded.version, snapshot=excluded.snapshot
-      WHERE rooms.version < excluded.version`).run(id, snapshot.state.stateVersion, encodeSnapshot(snapshot));
+      WHERE rooms.version < excluded.version`).run(id, snapshot.state.stateVersion, encodeSnapshot(snapshot, this.runtime));
     if (!result.changes) throw new Error("Stale room version");
   }
 
@@ -29,7 +30,7 @@ export class SaveStore {
       try {
         if (typeof row.id !== "string" || !row.id.trim() || typeof row.snapshot !== "string" ||
             typeof row.version !== "bigint") throw new SnapshotError("Invalid SQLite row");
-        const snapshot = decodeSnapshot(row.snapshot, Number(row.version));
+        const snapshot = decodeSnapshot(row.snapshot, Number(row.version), this.runtime);
         pending.set(key, { id: row.id, snapshot });
         await create(key);
       } catch (error) {

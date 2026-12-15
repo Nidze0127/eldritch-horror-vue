@@ -8,6 +8,9 @@ import {
   createDeterministicEngineContext,
   createLobby,
   executeCommand,
+  registerReaction,
+  projectStateForPlayer,
+  type StartReaction,
   type GameContent,
 } from "../src/index.js";
 
@@ -49,7 +52,7 @@ it.each(
 
 type Fixture = PackDefinition & {
   assets: GameContent["assets"];
-  onStart?: (reserve: readonly string[]) => number;
+  reaction?: StartReaction;
 };
 
 const fixtures: Fixture[] = [
@@ -65,7 +68,14 @@ const fixtures: Fixture[] = [
     ...probe,
     requires: [base],
     assets: [{ id: "probe_card", value: 1, engineEffects: [] }],
-    onStart: (reserve) => reserve.filter((id) => id === "probe_card").length,
+    reaction: {
+      charges: (reserve) => reserve.filter((id) => id === "probe_card").length,
+      prompt: "Private probe",
+      choices: [
+        { id: "boost", cost: 1, modifier: 2 },
+        { id: "pass", cost: 0, modifier: 0 },
+      ],
+    },
   },
 ];
 
@@ -81,6 +91,7 @@ function simulate(enabled: string[]) {
     skills: { lore: 1, influence: 1, observation: 1, strength: 1, will: 1 },
   } as const;
   const content: GameContent = {
+    startReaction: registerReaction(ordered),
     assets: ordered.flatMap((pack) => pack.assets),
     map: {
       adjacentLocationIds: {},
@@ -106,12 +117,7 @@ function simulate(enabled: string[]) {
     rng,
   );
   if (!result.ok) throw new Error(result.error.message);
-  const extensions: Record<string, number> = {};
-  for (const pack of ordered) {
-    if (pack.onStart)
-      extensions[pack.id] = pack.onStart(result.state.reserveAssetIds);
-  }
-  return { manifest, state: result.state, extensions };
+  return { manifest, state: result.state };
 }
 
 it("runs the real setup, round-trips the private extension envelope and isolates base sessions", () => {
@@ -123,11 +129,56 @@ it("runs the real setup, round-trips the private extension envelope and isolates
     restored.manifest,
   );
   expect(restored).toEqual(session);
-  expect(restored.extensions).toEqual({ probe: 1 });
+  expect(restored.state.privateState.reactions.probe.remaining).toBe(1);
   expect(restored.state.privateState.deckOrderById.assets).toHaveLength(1);
   expect(simulate(["probe"])).toEqual(session);
   expect(simulate([])).toEqual(before);
-  expect(before.extensions).toEqual({});
+  expect(before.state.privateState.reactions).toBeUndefined();
   expect(before.state.reserveAssetIds).not.toContain("probe_card");
   expect(before.state.privateState.deckOrderById.assets).toEqual([]);
+});
+
+it("rechecks the reserve, spends once, and keeps the selection out of events and guest views", () => {
+  const { state } = simulate(["probe"]);
+  const content = {
+    startReaction: registerReaction(fixtures),
+    map: { routes: [], adjacentLocationIds: {}, locationTypes: {} },
+  } as GameContent;
+  const decision = state.pendingDecision!;
+  expect(projectStateForPlayer(state, "guest").pendingDecision).toBeUndefined();
+  expect(projectStateForPlayer(state, "host").pendingDecision).toEqual(
+    decision,
+  );
+  const command = {
+    type: "RESOLVE_DECISION",
+    decisionId: decision.id,
+    selectedOptionIds: ["boost"],
+  } as const;
+  const run = (input = state, selected = "boost") =>
+    executeCommand(
+      input,
+      "host",
+      { ...command, selectedOptionIds: [selected] },
+      content,
+    );
+  expect(run({ ...state, reserveAssetIds: [] }).ok).toBe(false);
+  expect(run(state, "unknown").ok).toBe(false);
+  expect(executeCommand(state, "host", { type: "REST" }, content).ok).toBe(
+    false,
+  );
+  const result = run();
+  if (!result.ok) throw new Error(result.error.message);
+  expect(result.events).toEqual([
+    { type: "PACK_REACTION_RESOLVED", playerId: "host" },
+  ]);
+  expect(result.state.privateState.reactions?.probe).toEqual({
+    initial: 1,
+    remaining: 0,
+    selected: "boost",
+    modifier: 2,
+  });
+  expect(run(result.state).ok).toBe(false);
+  expect(state.privateState.reactions?.probe.remaining).toBe(1);
+  const pass = run(state, "pass");
+  expect(pass.ok && pass.state.privateState.reactions?.probe.remaining).toBe(1);
 });

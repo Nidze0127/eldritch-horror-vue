@@ -1,6 +1,6 @@
-import { serverProfile } from "./base-profile.js";
+import { baseRuntime } from "./base-profile.js";
 import { z } from "zod";
-import { assertPackManifest, validEffectPosition, type GameState } from "@eldritch/engine";
+import { assertPackManifest, validReaction, validEffectPosition, type GameState } from "@eldritch/engine";
 import { baseGameMythosCards } from "@eldritch/content";
 import { locationIdSchema, pendingDecisionSchema } from "@eldritch/protocol";
 
@@ -10,9 +10,7 @@ export interface Snapshot {
 }
 
 // Compatibility revisions change independently of the optimistic state counter.
-const compatibility = {
-  formatVersion: 1, ...serverProfile,
-};
+const formatVersion = 1;
 const envelope = z.strictObject({
   formatVersion: z.int(), engineVersion: z.string(), protocolVersion: z.string(),
   packs: z.array(z.strictObject({ id: z.string(), version: z.string() })),
@@ -56,8 +54,9 @@ const payload = z.strictObject({
   }),
 });
 
-function validate(value: unknown, version: unknown): Snapshot {
+function validate(value: unknown, version: unknown, runtime = baseRuntime): Snapshot {
   const { seats, state } = payload.parse(value);
+  if (!validReaction((value as Snapshot).state, runtime.content)) throw new Error("Invalid reaction");
   const owners = new Set(seats.map(s => s.id));
   if (state.stateVersion !== version || seats.length !== state.players.length ||
       owners.size !== seats.length || new Set(seats.map(s => s.token)).size !== seats.length ||
@@ -77,14 +76,14 @@ function validate(value: unknown, version: unknown): Snapshot {
   return value as Snapshot;
 }
 
-export function encodeSnapshot(snapshot: Snapshot) {
-  validate(snapshot, snapshot.state.stateVersion);
-  return JSON.stringify({ ...compatibility, snapshot });
+export function encodeSnapshot(snapshot: Snapshot, runtime = baseRuntime) {
+  validate(snapshot, snapshot.state.stateVersion, runtime);
+  return JSON.stringify({ formatVersion, ...runtime.profile, snapshot });
 }
 
 export class SnapshotError extends Error {}
 
-export function decodeSnapshot(json: string, version: unknown): Snapshot {
+export function decodeSnapshot(json: string, version: unknown, runtime = baseRuntime): Snapshot {
   let value;
   try {
     value = JSON.parse(json);
@@ -93,19 +92,19 @@ export function decodeSnapshot(json: string, version: unknown): Snapshot {
   }
   // Only the exact unwrapped payload is legacy v0. Never downgrade a broken envelope.
   if (value && Object.hasOwn(value, "formatVersion")) {
-    if (value.formatVersion !== compatibility.formatVersion) throw new SnapshotError("Unsupported format");
-    if (value.engineVersion !== compatibility.engineVersion) throw new SnapshotError("Incompatible engine");
-    if (value.protocolVersion !== compatibility.protocolVersion) throw new SnapshotError("Incompatible protocol");
+    if (value.formatVersion !== formatVersion) throw new SnapshotError("Unsupported format");
+    if (value.engineVersion !== runtime.profile.engineVersion) throw new SnapshotError("Incompatible engine");
+    if (value.protocolVersion !== runtime.profile.protocolVersion) throw new SnapshotError("Incompatible protocol");
     try {
-      assertPackManifest(compatibility.packs, value.packs);
+      assertPackManifest(runtime.profile.packs, value.packs);
     } catch {
       throw new SnapshotError("Incompatible content packs");
     }
     if (!envelope.safeParse(value).success) throw new SnapshotError("Invalid envelope");
     value = value.snapshot;
-  }
+  } else if (runtime.profile.packs.length !== 1) throw new SnapshotError("Incompatible content packs");
   try {
-    return validate(value, version);
+    return validate(value, version, runtime);
   } catch {
     throw new SnapshotError("Invalid snapshot data");
   }

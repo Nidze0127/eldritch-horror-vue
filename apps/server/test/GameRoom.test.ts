@@ -1,3 +1,4 @@
+import { registerReactionTests } from "./StartReaction.test.js";
 import { baseClientProfile } from "@eldritch/protocol";
 import { registerFirstRoundTests } from "./first-round-scenario.js";
 import { registerSilverKeyOtherWorldRoomTests } from "./SilverKeyOtherWorld.test.js";
@@ -159,6 +160,7 @@ describe("authoritative game room", () => {
   });
 
   registerFirstRoundTests(() => colyseus);
+  registerReactionTests(() => colyseus);
   registerBurdenGreedTests(() => colyseus);
   registerNightmaresTests(() => colyseus);
   registerRallySearchTests(() => colyseus);

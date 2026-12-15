@@ -20,7 +20,9 @@ export interface SetupDeck {
   cardIds: readonly string[];
   ancientOneId?: AncientOneId;
 }
+import { registerReaction, type StartReaction } from "./start-reaction.js";
 export interface SetupPack extends PackDefinition {
+  reaction?: StartReaction;
   decks?: readonly SetupDeck[];
 }
 
@@ -190,6 +192,9 @@ export function assembleProfile(
     }
   }
   const content: GameContent = { ...base.content };
+  delete content.startReaction;
+  const reaction = registerReaction(ordered);
+  if (reaction) content.startReaction = reaction;
   delete content.setupDecks;
   if (decks.length) content.setupDecks = decks;
   return { content, manifest };

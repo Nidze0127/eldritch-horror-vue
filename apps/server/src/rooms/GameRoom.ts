@@ -1,4 +1,4 @@
-import { baseGameContent, serverProfile } from "../base-profile.js";
+import { baseGameContent, baseRuntime } from "../base-profile.js";
 import { saves, takeRestore } from "../saves.js";
 import { validateLocationState } from "@eldritch/engine";
 import { validateLocationContinuationState } from "@eldritch/engine";
@@ -9,7 +9,7 @@ import { trishWorldCheckpointValid, keyEncounterCheckpointValid, keyConditionChe
 import type { GameCommand } from "@eldritch/protocol";
 import { randomInt, randomUUID } from "node:crypto";
 import { Client, CloseCode, Room } from "colyseus";
-import { createDeterministicEngineContext, executeCommand, publicConditionId, type EngineContext, type GameState, type PrivateGameState } from "@eldritch/engine";
+import { validReaction, createDeterministicEngineContext, executeCommand, publicConditionId, type EngineContext, type GameState, type PrivateGameState } from "@eldritch/engine";
 import {
   commandErrorMessageType,
   commandMessageType,
@@ -58,6 +58,8 @@ function serverMythosContext(): EngineContext {
 class SaveFailure extends Error {}
 
 export class GameRoom extends Room<{ state: GameRoomState }> {
+  protected store = saves;
+  private get runtime() { return this.store?.runtime ?? baseRuntime; }
   maxClients = 4;
   state = new GameRoomState();
 
@@ -96,7 +98,7 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
 
   onJoin(client: Client, rawOptions: unknown): void {
     const parsed = joinOptionsSchema.safeParse(rawOptions);
-    if (!parsed.success || !matchesGameProfile(serverProfile, parsed.data.profile)) {
+    if (!parsed.success || !matchesGameProfile(this.runtime.profile, parsed.data.profile)) {
       throw new Error("Invalid join or incompatible game profile. Use a compatible build.");
     }
     const options = parsed.data;
@@ -131,7 +133,7 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
 
   onReconnect(client: Client): void {
     // Colyseus transfers userData from the validated session on token rotation.
-    if (!matchesGameProfile(serverProfile, client.userData)) {
+    if (!matchesGameProfile(this.runtime.profile, client.userData)) {
       throw new Error("Incompatible game profile. Use a compatible build.");
     }
     const player = this.playerFor(client);
@@ -175,12 +177,12 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
       return;
     }
     const context = this.createEngineContext(parsed.data.command);
-    const result = executeCommand(this.toEngineState(), playerId, parsed.data.command, baseGameContent, context);
+    const result = executeCommand(this.toEngineState(), playerId, parsed.data.command, this.runtime.content, context);
     if (result.ok === false) {
       client.send(commandErrorMessageType, result.error);
       return;
     }
-    if (saves && result.state.phase !== "lobby") {
+    if (this.store && result.state.phase !== "lobby") {
       try {
         this.applyEngineState(result.state, true);
       } catch (error) {
@@ -312,58 +314,59 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
     }
     if (Object.keys(this.privateState.deckOrderById).some(key => key.startsWith("encounter:research_")
       && !engineState.privateState.deckOrderById[key])) throw new Error("Research restoration rejected: missing initialized deck.");
-    const physicalResearchInvalid = validateResearchState(engineState, baseGameContent);
+    const physicalResearchInvalid = validateResearchState(engineState, this.runtime.content);
     if (physicalResearchInvalid) throw new Error(`Research restoration rejected: ${physicalResearchInvalid}`);
-    const researchInvalid = validateResearchContinuationState(engineState, baseGameContent);
+    const researchInvalid = validateResearchContinuationState(engineState, this.runtime.content);
     if (researchInvalid) throw new Error(`Research restoration rejected: ${researchInvalid}`);
     for (const deck of ["general", "america", "europe", "asia_australia"]) {
       const key = `encounter:${deck}`;
       if (this.privateState.deckOrderById[key] !== undefined && engineState.privateState.deckOrderById[key] === undefined) throw new Error("Location restoration rejected: missing initialized deck.");
     }
-    const locationInventoryInvalid = validateLocationState(engineState, baseGameContent);
+    const locationInventoryInvalid = validateLocationState(engineState, this.runtime.content);
     if (locationInventoryInvalid) throw new Error(`Location restoration rejected: ${locationInventoryInvalid}`);
-    const locationInvalid = validateLocationContinuationState(engineState, baseGameContent);
+    const locationInvalid = validateLocationContinuationState(engineState, this.runtime.content);
     if (locationInvalid) throw new Error(`Location restoration rejected: ${locationInvalid}`);
     if (this.privateState.deckOrderById["encounter:other_world"] && !engineState.privateState.deckOrderById["encounter:other_world"]) {
       throw new Error("Other World restoration rejected: missing initialized deck.");
     }
-    const otherWorldInvalid = validateOtherWorldState(engineState, baseGameContent);
+    const otherWorldInvalid = validateOtherWorldState(engineState, this.runtime.content);
     if (otherWorldInvalid) throw new Error(`Other World restoration rejected: ${otherWorldInvalid}`);
     if (this.privateState.deckOrderById["encounter:expedition"] && !engineState.privateState.deckOrderById["encounter:expedition"]) {
       throw new Error("Expedition restoration rejected: missing initialized deck.");
     }
-    const expeditionInvalid = validateExpeditionState(engineState, baseGameContent);
+    const expeditionInvalid = validateExpeditionState(engineState, this.runtime.content);
     if (expeditionInvalid) throw new Error(`Expedition restoration rejected: ${expeditionInvalid}`);
     if (this.privateState.investigatorAbilityUsage && !engineState.privateState.investigatorAbilityUsage) throw new Error("Investigator ability usage restoration rejected: missing ledger.");
     const usageInvalid = validateInvestigatorAbilityUsage(engineState);
     if (usageInvalid) throw new Error(`Investigator ability restoration rejected: ${usageInvalid}`);
-    if (!trishWorldCheckpointValid(engineState, baseGameContent)) throw new Error("Trish Other World restoration rejected: source changed.");
-    if (!keyEncounterCheckpointValid(engineState, baseGameContent)) throw new Error("Silver Key encounter restoration rejected: source changed.");
-    if (!keyConditionCheckpointValid(engineState, baseGameContent)) throw new Error("Silver Key Condition action restoration rejected: source changed.");
-    if (!keyPatrollingCheckpointValid(engineState, baseGameContent)) throw new Error("Silver Key Patrolling restoration rejected: source changed.");
-    if (!keyArrestsCheckpointValid(engineState, baseGameContent)) throw new Error("Silver Key Arrests restoration rejected: source changed.");
-    if (!keyInformationCheckpointValid(engineState, baseGameContent)) throw new Error("Silver Key Buying Information restoration rejected: source changed.");
-    if (!keyRestCheckpointValid(engineState, baseGameContent)) throw new Error("Silver Key Rest restoration rejected: source changed.");
-    if (!keyTomeCheckpointValid(engineState, baseGameContent)) throw new Error("Silver Key Tome restoration rejected: source changed.");
-    if (!keySpellCheckpointValid(engineState, baseGameContent)) throw new Error("Silver Key Spell restoration rejected: source changed.");
-    if (!keyAcquireCheckpointValid(engineState, baseGameContent)) throw new Error("Silver Key acquisition restoration rejected: source changed.");
-    const acquisitionInvalid = validateNormanAcquireRerollState(engineState, baseGameContent);
+    if (!trishWorldCheckpointValid(engineState, this.runtime.content)) throw new Error("Trish Other World restoration rejected: source changed.");
+    if (!keyEncounterCheckpointValid(engineState, this.runtime.content)) throw new Error("Silver Key encounter restoration rejected: source changed.");
+    if (!keyConditionCheckpointValid(engineState, this.runtime.content)) throw new Error("Silver Key Condition action restoration rejected: source changed.");
+    if (!keyPatrollingCheckpointValid(engineState, this.runtime.content)) throw new Error("Silver Key Patrolling restoration rejected: source changed.");
+    if (!keyArrestsCheckpointValid(engineState, this.runtime.content)) throw new Error("Silver Key Arrests restoration rejected: source changed.");
+    if (!keyInformationCheckpointValid(engineState, this.runtime.content)) throw new Error("Silver Key Buying Information restoration rejected: source changed.");
+    if (!keyRestCheckpointValid(engineState, this.runtime.content)) throw new Error("Silver Key Rest restoration rejected: source changed.");
+    if (!keyTomeCheckpointValid(engineState, this.runtime.content)) throw new Error("Silver Key Tome restoration rejected: source changed.");
+    if (!keySpellCheckpointValid(engineState, this.runtime.content)) throw new Error("Silver Key Spell restoration rejected: source changed.");
+    if (!keyAcquireCheckpointValid(engineState, this.runtime.content)) throw new Error("Silver Key acquisition restoration rejected: source changed.");
+    const acquisitionInvalid = validateNormanAcquireRerollState(engineState, this.runtime.content);
     if (acquisitionInvalid) throw new Error(`Norman acquisition restoration rejected: ${acquisitionInvalid}`);
     // Validate before touching any synchronized/private room field. A restored
     // snapshot may not silently regenerate inventory that the room already had.
     if (engineState.phase !== "lobby" || engineState.privateState.spells || this.privateState.spells) {
-      const invalid = validateSpellInventory(engineState, baseGameContent.spells!);
+      const invalid = validateSpellInventory(engineState, this.runtime.content.spells!);
       if (invalid) throw new Error(`Spell inventory restoration rejected: ${invalid}`);
     }
-    const castingInvalid = validateSpellCastingState(engineState,baseGameContent);
+    const castingInvalid = validateSpellCastingState(engineState,this.runtime.content);
     if(castingInvalid) throw new Error(`Spell casting restoration rejected: ${castingInvalid}`);
+    if (!validReaction(engineState, this.runtime.content)) throw new Error("Invalid reaction checkpoint");
     const publicState = projectPublicState(engineState);
-    if (persist && saves) {
+    if (persist && this.store) {
       const seats = [...this.state.players.values()].map(({ id, displayName, isHost }) => ({
         id, displayName, isHost, token: this.seatTokens.get(id)!,
       }));
       try {
-        saves.save(this.roomId, { state: engineState, seats });
+        this.store.save(this.roomId, { state: engineState, seats });
       } catch (cause) {
         throw new SaveFailure("Could not commit room", { cause });
       }
@@ -424,7 +427,7 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
     for (const enginePlayer of engineState.players) {
       const player = this.state.players.get(enginePlayer.id);
       if (!player) continue;
-      player.castableSpellIds = canCastFeedTheMind(engineState,enginePlayer.id,baseGameContent) ? "spell_feed_the_mind" : "";
+      player.castableSpellIds = canCastFeedTheMind(engineState,enginePlayer.id,this.runtime.content) ? "spell_feed_the_mind" : "";
       player.investigatorId = enginePlayer.investigatorId ?? "";
       player.locationId = enginePlayer.locationId ?? "";
       player.health = enginePlayer.health ?? 0;
@@ -452,7 +455,7 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
   }
 
   private syncPendingDecisionSummary(): void {
-    if (!this.pendingDecision) {
+    if (!this.pendingDecision || this.pendingDecision.kind === "pack_reaction") {
       this.state.pendingDecision = undefined;
       return;
     }
