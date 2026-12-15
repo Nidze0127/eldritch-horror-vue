@@ -1,6 +1,5 @@
 import type { ActiveTest, GameEvent, PendingDecision } from "@eldritch/protocol";
 import { assetEffectsForPlayer, type SkillTestRequest } from "./active-test-roll.js";
-import { artifactPhysicalIds, recycleArtifacts } from "./artifact-lifecycle.js";
 import { failure, success } from "./command-result.js";
 import { recoverableConditionIds, returnConditionToPool } from "./condition-inventory.js";
 import { publicConditionId } from "./conditions.js";
@@ -12,14 +11,14 @@ import { recoverResource } from "./resources.js";
 import { keyAcquireSourcePresent, keyAcquireTrishUnsupported } from "./silver-key-acquire.js";
 import { silverKeyId, silverKeyStateBinding } from "./silver-key.js";
 import { calculateDicePool } from "./skill-tests.js";
-import { artifactCluesAreValid, statueId } from "./statue.js";
+import { artifactCluesAreValid } from "./statue.js";
 
 interface RestDependencies {
   completeAction(state: GameState, actorIndex: number, action: "rest", events: GameEvent[]): void;
   beginSkillTest(state: GameState, actor: EnginePlayer, request: SkillTestRequest, content: GameContent, context: EngineContext): GameEvent[];
   supportedArtifact(id: string, content: GameContent): boolean;
-  validateArtifactClues(state: GameState, content: GameContent, gainRecipientId: string): CommandResult | undefined;
-  gainCluesFromPool(state: GameState, playerId: string, amount: number, content: GameContent, context: EngineContext): CommandResult;
+  validateTopArtifact(state: GameState, playerId: string, content: GameContent): CommandResult | undefined;
+  gainTopArtifact(state: GameState, player: EnginePlayer, content: GameContent, context: EngineContext): CommandResult;
 }
 
 function restAssetSources(state: GameState, actor: EnginePlayer, content: GameContent): string[] {
@@ -46,7 +45,7 @@ function validateRestAssets(state: GameState, actor: EnginePlayer, content: Game
 
 /** Bind shared engine operations once. Each command works on its own draft. */
 export function createRestAction({
-  completeAction, beginSkillTest, supportedArtifact, validateArtifactClues, gainCluesFromPool,
+  completeAction, beginSkillTest, supportedArtifact, validateTopArtifact, gainTopArtifact,
 }: RestDependencies) {
   function prepareRestContinuation(state: GameState, actorIndex: number, content: GameContent, context: EngineContext | undefined, events: GameEvent[]): CommandResult | undefined {
     const actor = state.players[actorIndex]!;
@@ -106,15 +105,7 @@ export function createRestAction({
     if ([...actor.assetIds, ...auraSources].some(id => !physicalAssetIsUnique(state, id))) return failure("ASSET_CONTENT_MISSING", "The test possession identities are inconsistent.");
     if (actor.assetIds.some(id => !content.assets.find(card => card.id === id)?.nonCombatEncounterSupport || content.assets.find(card => card.id === id)?.nonCombatEncounterSupport === "unsupported")
       || actor.artifactIds?.some(id => !(id === silverKeyId ? !!silverKeyStateBinding(state, content) : supportedArtifact(id, content)))) return failure("ARTIFACT_EFFECT_UNSUPPORTED", "Carried possessions have unsupported test effects.");
-    const catalog = content.artifacts?.map(card => card.id);
-    const deck = state.privateState.deckOrderById.artifacts;
-    const physical = artifactPhysicalIds(state);
-    if (!catalog || !deck || new Set(catalog).size !== catalog.length || new Set(physical).size !== physical.length || physical.length !== catalog.length || physical.some(id => !catalog.includes(id))) {
-      return failure("ARTIFACT_CONTENT_MISSING", "The physical Artifact supply is inconsistent.");
-    }
-    if ((deck.length ? [deck[0]!] : state.artifactDiscardIds ?? []).some(id => !supportedArtifact(id, content))) return failure("ARTIFACT_EFFECT_UNSUPPORTED", "The next Artifact's gain/effects are not implemented; skip Puzzle Box to finish Rest.");
-    if (deck[0] === statueId || !deck.length && state.artifactDiscardIds?.includes(statueId)) return validateArtifactClues(state, content, actor.id);
-    return undefined;
+    return validateTopArtifact(state, actor.id, content);
   }
 
   function finishRestTest(state: GameState, test: ActiveTest, content: GameContent, context: EngineContext): CommandResult {
@@ -128,23 +119,9 @@ export function createRestAction({
       player.assetIds = player.assetIds.filter(id => id !== source);
       state.assetDiscardIds.push(source);
       events.push({ type: "ASSET_DISCARDED", playerId: player.id, assetId: source, reason: "rest" });
-      if (!recycleArtifacts(state, context)) return failure("RANDOM_INPUT_REQUIRED", "Artifact recycling requires valid shuffle input.");
-      const artifact = state.privateState.deckOrderById.artifacts![0];
-      if (artifact) {
-        // Acceptance and every resumed test command preflight this exact top card.
-        state.privateState.deckOrderById.artifacts!.shift();
-        if (!recycleArtifacts(state, context)) return failure("RANDOM_INPUT_REQUIRED", "Artifact recycling requires valid shuffle input.");
-        player.artifactIds = [...(player.artifactIds ?? []), artifact];
-        events.push({ type: "ARTIFACT_GAINED", playerId: player.id, artifactId: artifact });
-        if (artifact === statueId) {
-          const gained = gainCluesFromPool(state, player.id, 5, content, context);
-          if (!gained.ok) return gained;
-          // Keep the current Rest/test references; only the physical Clue transfer changes.
-          state.privateState.tokenPoolById = gained.state.privateState.tokenPoolById;
-          player.clues = gained.state.players.find(holder => holder.id === player.id)!.clues;
-          events.push(...gained.events);
-        }
-      }
+      const gained = gainTopArtifact(state, player, content, context);
+      if (!gained.ok) return gained;
+      events.push(...gained.events);
     }
     rest.testingAssetId = undefined;
     rest.remainingAssetIds = rest.remainingAssetIds.filter(id => id !== source);

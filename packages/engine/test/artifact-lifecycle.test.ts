@@ -3,7 +3,7 @@ import { baseGameArtifacts } from "../../content/src/artifacts.js";
 import { baseGameAssets } from "../../content/src/assets.js";
 import { baseGameClues } from "../../content/src/clues.js";
 import { locationEncounterRule } from "../../content/src/location-encounter-rules.js";
-import { executeCommand, gainNamedArtifact, projectPublicState, resolveLocationEncounter, type CommandResult, type GameContent, type GameState } from "../src/index.js";
+import { createDeterministicEngineContext, executeCommand, gainNamedArtifact, projectPublicState, resolveLocationEncounter, type CommandResult, type GameContent, type GameState } from "../src/index.js";
 import { spellContent, spellContext, spellState } from "./spell-fixtures.js";
 import { canUseStatue } from "../src/statue.js";
 import { validateSpellTestApplicability } from "../src/spell-test-assets.js";
@@ -33,6 +33,7 @@ describe("live physical Artifact discard lifecycle", () => {
     s.privateState.deckOrderById.artifacts = empty ? [] : [ruby]; setPile(s, empty ? [statue, ruby] : [statue]);
     const paused = ok(executeCommand(s, "host", { type: "REST" }, c, ctx));
     const after = ok(choose(paused, c, "asset_puzzle_box:attempt", "host", spellContext));
+    expect(after.stateVersion).toBe(paused.stateVersion + 1);
     expect(after.players[0]!.artifactIds).toEqual([empty ? statue : ruby]);
     expect(after.players[0]!.clues).toBe(empty ? 5 : 0); expect(after.privateState.deckOrderById.artifacts).toEqual([empty ? ruby : statue]);
     expect(pile(after)).toEqual([]); expect(after.assetDiscardIds).toEqual(["asset_puzzle_box"]);
@@ -142,5 +143,82 @@ describe("live physical Artifact discard lifecycle", () => {
   it("defeated-held named card remains unavailable", () => {
     const { s, c } = fixture(); s.players[0]!.artifactIds = [statue]; s.defeatedInvestigators = [{ investigatorId: "akachi_onyele", locationId: "london", cause: "sanity", artifactIds: [ruby], assetIds: [], clues: 0, travelTickets: [] }];
     expect(ok(gainNamedArtifact(s, "host", ruby, c, ctx)).players[0]!.artifactIds).toEqual([statue]);
+  });
+});
+
+describe("ordinary encounter Artifact draws", () => {
+  const book = "artifact_ttka_halot";
+  const sword = "artifact_sword_of_saint_jerome";
+  function encounter(section: "sea" | "wilderness", number = "05", deck = [book, ruby, sword], discard: string[] = []) {
+    const { s, c } = fixture();
+    const id = `encounter_general_${number}`;
+    c.map.locationTypes.arkham = section;
+    c.locationEncounters = [{ id, deck: "general", sections: { [section]: locationEncounterRule(id, section)! } }];
+    c.artifacts = baseGameArtifacts.filter(card => [...deck, ...discard].includes(card.id));
+    s.players[0]!.artifactIds = [];
+    s.players[0]!.assetIds = [];
+    s.players[0]!.clues = 1;
+    const pool = s.privateState.tokenPoolById;
+    pool["held_clues:host"] = [pool.clues!.shift()!];
+    s.privateState.deckOrderById = { "encounter:general": [id], artifacts: deck };
+    s.artifactDiscardIds = discard;
+    return { s, c };
+  }
+
+  it.each(["sea", "wilderness"] as const)("restores, declines or pays General 05 in %s exactly once", section => {
+    const { s, c } = encounter(section);
+    const offer = ok(resolveLocationEncounter(s, "host", "general", c, spellContext));
+    expect(offer.pendingDecision?.optionLabels?.accept).toContain("Gain 1 Artifact");
+    expect(JSON.stringify(projectPublicState(offer))).not.toContain(book);
+    expect(JSON.stringify(offer.pendingDecision)).not.toContain(book);
+    expect(choose(offer, c, "accept", "guest")).toMatchObject({ ok: false, error: { code: "NOT_DECISION_OWNER" } });
+    const declined = ok(choose(offer, c, "skip"));
+    expect(declined.players[0]).toEqual(s.players[0]);
+    expect(declined.privateState.deckOrderById.artifacts).toEqual([book, ruby, sword]);
+    const restored = JSON.parse(JSON.stringify(offer)) as GameState;
+    const result = choose(restored, c, "accept", "host", createDeterministicEngineContext({}));
+    const paid = ok(result);
+    expect(result).toEqual(choose(offer, c, "accept"));
+    expect(paid.players[0]!.artifactIds).toEqual([book]);
+    expect(paid.players[0]!.clues).toBe(section === "sea" ? 1 : 0);
+    expect(!!paid.players[0]!.delayed).toBe(section === "sea");
+    expect(paid.privateState.deckOrderById.artifacts).toEqual([ruby, sword]);
+    expect(executeCommand(paid, "host", { type: "RESOLVE_DECISION", decisionId: offer.pendingDecision!.id, selectedOptionIds: ["accept"] }, c, spellContext).ok).toBe(false);
+  });
+
+  it.each([["01", "sea"], ["12", "wilderness"]] as const)("draws after passing General %s", (number, section) => {
+    const { s, c } = encounter(section, number);
+    const test = ok(resolveLocationEncounter(s, "host", "general", c, spellContext));
+    const done = ok(executeCommand(test, "host", { type: "RESOLVE_DECISION", decisionId: test.pendingDecision!.id, selectedOptionIds: [] }, c, spellContext));
+    expect(done.players[0]!.artifactIds).toEqual([book]);
+  });
+
+  it("recycles before drawing Statue and grants its five Clues", () => {
+    const { s, c } = encounter("sea", "05", [], [ruby, statue]);
+    const offer = ok(resolveLocationEncounter(s, "host", "general", c, spellContext));
+    const done = ok(choose(offer, c, "accept", "host", createDeterministicEngineContext({ shuffleIndexes: [0], tokenIndexes: [0,0,0,0,0] })));
+    expect(done.players[0]).toMatchObject({ artifactIds: [statue], clues: 6 });
+    expect(done.privateState.deckOrderById.artifacts).toEqual([ruby]);
+    expect(done.artifactDiscardIds).toEqual([]);
+  });
+
+  it("rolls back payment, draw and RNG on a failed final-card recycle", () => {
+    const { s, c } = encounter("wilderness", "05", [book], [ruby, sword, statue]);
+    const offer = ok(resolveLocationEncounter(s, "host", "general", c, spellContext));
+    const before = structuredClone(offer);
+    const random = createDeterministicEngineContext({ shuffleIndexes: [0] });
+    expect(choose(offer, c, "accept", "host", random)).toMatchObject({ ok: false, error: { code: "RANDOM_INPUT_REQUIRED" } });
+    expect(offer).toEqual(before);
+    expect(random.shuffle([1, 2])).toEqual([2, 1]);
+    const done = ok(choose(offer, c, "accept", "host", spellContext));
+    expect(done.privateState.deckOrderById.artifacts).toEqual([ruby, sword, statue]);
+    expect(done.artifactDiscardIds).toEqual([]);
+  });
+
+  it("never skips unsupported tops or accepts duplicate physical cards", () => {
+    const { s, c } = encounter("sea", "05", ["artifact_mi_go_brain_case", book]);
+    expect(resolveLocationEncounter(s, "host", "general", c, spellContext)).toMatchObject({ ok: false, error: { code: "ARTIFACT_EFFECT_UNSUPPORTED" } });
+    s.artifactDiscardIds = [book];
+    expect(resolveLocationEncounter(s, "host", "general", c, spellContext)).toMatchObject({ ok: false, error: { code: "ARTIFACT_CONTENT_MISSING" } });
   });
 });

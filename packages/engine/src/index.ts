@@ -520,6 +520,43 @@ export function resolveConditionReckoning(
   return resolveConditionReckoningEffect(state, playerId, cardId, content, context, beginSkillTest);
 }
 
+function validateTopArtifact(state: GameState, playerId: string, content: GameContent): CommandResult | undefined {
+  if (!artifactSupplyIsValid(state, content)) return failure("ARTIFACT_CONTENT_MISSING", "The physical Artifact supply is inconsistent.");
+  const deck = state.privateState.deckOrderById.artifacts!;
+  // Preflight never shuffles. An empty deck can produce any card from discard.
+  const candidates = deck.length ? [deck[0]!] : state.artifactDiscardIds ?? [];
+  if (candidates.some(id => !supportedArtifact(id, content))) return failure("ARTIFACT_EFFECT_UNSUPPORTED", "The Artifact gain or effects are unsupported.");
+  if (candidates.includes(statueId)) return validateArtifactClues(state, content, playerId);
+}
+
+/** Mutates only the command's working copy. Ordinary draws preserve the remaining order. */
+function gainTopArtifact(state: GameState, player: EnginePlayer, content: GameContent, context: EngineContext): CommandResult {
+  const invalid = validateTopArtifact(state, player.id, content);
+  if (invalid) return invalid;
+  const events: GameEvent[] = [];
+  if (!recycleArtifacts(state, context)) return failure("RANDOM_INPUT_REQUIRED", "Artifact recycling requires valid shuffle input.");
+  const artifact = state.privateState.deckOrderById.artifacts![0];
+  if (artifact) {
+    state.privateState.deckOrderById.artifacts!.shift();
+    if (!recycleArtifacts(state, context)) return failure("RANDOM_INPUT_REQUIRED", "Artifact recycling requires valid shuffle input.");
+    player.artifactIds = [...(player.artifactIds ?? []), artifact];
+    events.push({ type: "ARTIFACT_GAINED", playerId: player.id, artifactId: artifact });
+    if (artifact === statueId) {
+      const gained = gainCluesFromPool(state, player.id, 5, content, context);
+      if (!gained.ok) return gained;
+      // Keep the current continuation references; only the physical Clue transfer changes.
+      state.privateState.tokenPoolById = gained.state.privateState.tokenPoolById;
+      player.clues = gained.state.players.find(holder => holder.id === player.id)!.clues;
+      events.push(...gained.events);
+    }
+  }
+  return { ok: true, state, events };
+}
+
+function validateEncounterArtifact(state: GameState, playerId: string, effect: Extract<LocationEncounterEffect, { kind: "artifact" }>, content: GameContent) {
+  return "id" in effect ? validateNamedArtifactGain(state, playerId, effect.id, content) : validateTopArtifact(state, playerId, content);
+}
+
 /** Pure preflight: offering an optional reward must not search or consume RNG. */
 function validateNamedArtifactGain(state: GameState, playerId: string, artifactId: string, content: GameContent): CommandResult | undefined {
   if (state.gameResult) return failure("GAME_ENDED", "The game has ended.");
@@ -2000,7 +2037,9 @@ function applyLocationEncounterEffects(
       next = gained.state; events.push(...gained.events); continue;
     }
     if (effect.kind === "artifact") {
-      const gained = gainNamedArtifact(next, playerId, effect.id, content, context);
+      const gained = "id" in effect
+        ? gainNamedArtifact(next, playerId, effect.id, content, context)
+        : gainTopArtifact(next, next.players.find(player => player.id === playerId)!, content, context);
       if (!gained.ok) return gained;
       next = gained.state;
       events.push(...gained.events);
@@ -2176,7 +2215,7 @@ function validateEncounterDynamicInstructions(state: GameState, nodes: readonly 
         if (effect.kind !== "artifact") continue;
         const ownerId = state.pendingLocationEncounter?.playerId ?? state.activePlayerId;
         if (!ownerId) return failure("PLAYER_NOT_FOUND", "The encounter investigator is missing.");
-        const invalid = validateNamedArtifactGain(state, ownerId, effect.id, content);
+        const invalid = validateEncounterArtifact(state, ownerId, effect, content);
         if (invalid) return invalid;
       }
     }
@@ -2312,7 +2351,7 @@ function continueLocationEncounter(state: GameState, content: GameContent, conte
       if (node.reward.kind === "effects") {
         for (const effect of node.reward.effects) {
           if (effect.kind !== "artifact") continue;
-          const invalid = validateNamedArtifactGain(next, player.id, effect.id, content);
+          const invalid = validateEncounterArtifact(next, player.id, effect, content);
           if (invalid) return invalid;
         }
       }
@@ -2994,7 +3033,7 @@ function beginSkillTest(
 }
 
 const acquisition = createAcquisitionAction({ beginSkillTest, completeAction });
-const restAction = createRestAction({ completeAction, beginSkillTest, supportedArtifact, validateArtifactClues, gainCluesFromPool });
+const restAction = createRestAction({ completeAction, beginSkillTest, supportedArtifact, validateTopArtifact, gainTopArtifact });
 const lightningAdapters = { damage: damageInvestigator, complete: completeArtifactAction, possessionsSupported: boardCombatAssetsSupported };
 const spellAdapters = { beginTest: beginSkillTest, damage: damageInvestigator, completeAction };
 export function executeCommand(state: GameState, actorPlayerId: string, command: GameCommand, content: GameContent, context?: EngineContext): CommandResult {

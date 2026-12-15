@@ -4,7 +4,7 @@ import {
   createDeterministicEngineContext, createLobby, executeCommand, type GameState,
 } from "@eldritch/engine";
 import {
-  commandErrorMessageType, commandMessageType, pendingDecisionMessageType, type GameCommand,
+  commandErrorMessageType, commandMessageType, pendingDecisionMessageType, type GameCommand, type PendingDecision,
 } from "@eldritch/protocol";
 import type appConfig from "../src/app.config.js";
 import { baseGameContent, GameRoom } from "../src/rooms/GameRoom.js";
@@ -58,6 +58,12 @@ step(1, { type: "END_ACTIONS" }, "21 encounter host encounter_general_03");
 step(0, { type: "RESOLVE_LOCATION_ENCOUNTER", deck: "general" }, "22 encounter host decision:host encounter_general_03");
 step(0, resolve([]), "23 encounter guest encounter_general_04");
 
+step(1, { type: "RESOLVE_LOCATION_ENCOUNTER", deck: "general" }, "24 encounter guest decision:guest encounter_general_04");
+step(1, resolve(["accept"]), "25 mythos host encounter_general_05");
+
+step(0, { type: "ADVANCE_MYTHOS" }, "26 mythos host encounter_general_05 mythos_blue_02:1");
+step(0, { type: "ADVANCE_MYTHOS" }, "26 mythos host encounter_general_05 mythos_blue_02:1", "MYTHOS_EFFECT_UNSUPPORTED");
+
 function randomInputs(version: number) {
   return createDeterministicEngineContext({
     dice: Array(64).fill(6),
@@ -68,6 +74,15 @@ function randomInputs(version: number) {
 }
 
 function checkpoint(state: GameState) {
+  if (state.stateVersion === 24) assertArtifactOffer(state);
+  if (state.stateVersion >= 25) {
+    const trish = state.players[1];
+    assert.equal(trish.clues, 0);
+    assert.deepEqual(state.privateState.tokenPoolById[`held_clues:${trish.id}`], []);
+    assert.deepEqual(state.privateState.tokenPoolById.clue_discard, ["clue_rome"]);
+    assert.deepEqual(trish.artifactIds, ["artifact_sword_of_saint_jerome"]);
+    assert.equal(state.privateState.deckOrderById.artifacts?.length, 13);
+  }
   if (state.stateVersion === 17) {
     assert.equal(state.turnNumber, 2);
     assert.equal(state.actionsRemaining, 2);
@@ -105,23 +120,8 @@ function checkpoint(state: GameState) {
   ].filter(Boolean).join(" ");
 }
 
-// General 05, wilderness: spending a Clue for an Artifact is optional.
-// Until unnamed draws are supported, only an atomic rejection is safe.
-const trishEncounter = { type: "RESOLVE_LOCATION_ENCOUNTER", deck: "general" } as const;
-
-function probeArtifactOffer(state: GameState) {
-  const before = structuredClone(state);
-  const result = executeCommand(state, state.players[1].id, trishEncounter, baseGameContent, randomInputs(state.stateVersion));
-  assert.deepEqual(state, before);
-  if (result.ok === false) {
-    assert.equal(result.error.code, "ENCOUNTER_UNSUPPORTED");
-    return result.error.code;
-  }
-  assertArtifactOffer(result.state);
-}
-
 function assertArtifactOffer(state: GameState) {
-  assert.equal(state.stateVersion, 24);
+  assert.equal(state.privateState.deckOrderById.artifacts?.[0], "artifact_sword_of_saint_jerome");
   assert.equal(state.currentLocationEncounterCardId, "encounter_general_05");
   assert.equal(state.pendingDecision?.playerId, state.players[1].id);
   assert.equal(state.pendingDecision?.visibility, "owner");
@@ -132,7 +132,7 @@ function assertArtifactOffer(state: GameState) {
 
 export function registerFirstRoundTests(getServer: () => ColyseusTestServer<typeof appConfig>) {
   describe("G1 first round", () => {
-    it("replays both rounds through Trish’s Artifact offer or safe refusal", () => {
+    it("replays both rounds through the first unsupported Rumor icon", () => {
       for (let replay = 0; replay < 2; replay++) {
         let state = createLobby(["host"]);
         for (const { seat, command, expected, error } of steps) {
@@ -151,7 +151,6 @@ export function registerFirstRoundTests(getServer: () => ColyseusTestServer<type
           }
           assert.equal(checkpoint(state), expected, intent.type);
         }
-        probeArtifactOffer(state);
       }
     });
 
@@ -166,7 +165,8 @@ export function registerFirstRoundTests(getServer: () => ColyseusTestServer<type
       internals.createEngineContext = () => randomInputs(room.state.stateVersion);
       const host = await server.connectTo(room, { displayName: "Host" });
       const clients = [host];
-      host.onMessage(pendingDecisionMessageType, () => undefined);
+      const hostDecisions: PendingDecision[] = [];
+      host.onMessage(pendingDecisionMessageType, decision => hostDecisions.push(decision));
       for (const { seat, command, expected, error } of steps) {
         if (seat === 1 && clients.length === 1) {
           const guest = await server.connectTo(room, { displayName: "Guest" });
@@ -176,9 +176,11 @@ export function registerFirstRoundTests(getServer: () => ColyseusTestServer<type
         const before = internals.toEngineState();
         const intent = command(before);
         const client = clients[seat];
+        const offer = before.stateVersion === 23 ? client.waitForMessage(pendingDecisionMessageType) : undefined;
         const receipt = error ? client.waitForMessage(commandErrorMessageType) : room.waitForMessage(commandMessageType);
         client.send(commandMessageType, { command: intent, expectedStateVersion: before.stateVersion });
         const response = await receipt;
+        if (offer) assert.deepEqual(await offer, internals.toEngineState().pendingDecision);
         if (error) {
           const rejection = response as { code: string; message: string };
           assert.equal(rejection.code, error);
@@ -186,19 +188,8 @@ export function registerFirstRoundTests(getServer: () => ColyseusTestServer<type
         }
         assert.equal(checkpoint(internals.toEngineState()), expected, intent.type);
       }
-
-      const before = internals.toEngineState();
-      const error = probeArtifactOffer(before);
-      const guest = clients[1];
-      const receipt = error ? guest.waitForMessage(commandErrorMessageType) : guest.waitForMessage(pendingDecisionMessageType);
-      guest.send(commandMessageType, { command: trishEncounter, expectedStateVersion: before.stateVersion });
-      const response = await receipt;
-      if (error) {
-        assert.equal((response as { code: string }).code, error);
-        assert.deepEqual(internals.toEngineState(), before);
-      } else {
-        assertArtifactOffer(internals.toEngineState());
-      }
+      const hostId = internals.toEngineState().players[0].id;
+      assert.ok(hostDecisions.length > 0 && hostDecisions.every(decision => decision.playerId === hostId));
     });
   });
 }

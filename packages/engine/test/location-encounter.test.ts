@@ -141,7 +141,7 @@ describe("guarded location encounter", () => {
   it("rejects any unmodeled nested outcome before rolling or applying sequence prefixes", () => {
     const rules = withInstruction({ kind: "sequence", steps: [
       { kind: "effects", effects: [{ kind: "clues", amount: 1 }] },
-      { kind: "choice", options: [{ kind: "effects", effects: [{ kind: "artifact", amount: 1 }] }] },
+      { kind: "choice", options: [{ kind: "effects", effects: [{ kind: "artifact", amount: 1, trait: "tome" }] }] },
     ] });
     const before = state();
     expect(resolveLocationEncounter(before, "host", "general", rules, createDeterministicEngineContext({})))

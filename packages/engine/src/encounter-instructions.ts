@@ -10,6 +10,7 @@ export type LocationEncounterEffect =
   | { kind: "doom_advance"; amount: 1 }
   | { kind: "discard_item_assets"; amount: 1 | 2 }
   | { kind: "discard_item_possession" }
+  | { kind: "artifact"; amount: 1 }
   | { kind: "artifact"; id: "artifact_ttka_halot" | "artifact_ruby_of_rlyeh" | "artifact_grotesque_statue" }
   | { kind: "spell"; id: "spell_mists_of_releh" }
   | { kind: "spell"; amount: 1 }
@@ -60,6 +61,10 @@ export function parseLocationEncounterInstruction(value: unknown, depth = 0): Lo
       if (raw.kind === "discard_item_assets" && "amount" in raw && (raw.amount === 1 || raw.amount === 2)) { effects.push({ kind: raw.kind, amount: raw.amount }); continue; }
       if (raw.kind === "discard" && Object.keys(raw).length === 2 && "target" in raw && raw.target === "item") { effects.push({ kind: "discard_item_possession" }); continue; }
       if (raw.kind === "artifact") {
+        if (Object.keys(raw).length === 2 && Object.hasOwn(raw, "kind") && Object.hasOwn(raw, "amount") && "amount" in raw && raw.amount === 1) {
+          effects.push({ kind: "artifact", amount: 1 });
+          continue;
+        }
         if (Object.keys(raw).length !== 2 || !("id" in raw) || (raw.id !== "artifact_ttka_halot" && raw.id !== "artifact_ruby_of_rlyeh" && raw.id !== "artifact_grotesque_statue")) return undefined;
         effects.push({ kind: "artifact", id: raw.id });
         continue;
@@ -139,6 +144,7 @@ export function encounterInstructionLabel(instruction: LocationEncounterInstruct
     if (effect.kind === "doom_advance") return "Advance Doom by 1";
     if (effect.kind === "discard_item_assets") return `Discard ${effect.amount} Item Assets`;
     if (effect.kind === "discard_item_possession") return "Discard 1 Item possession";
+    if (effect.kind === "artifact" && "amount" in effect) return "Gain 1 Artifact";
     if (effect.kind === "artifact") return effect.id === "artifact_grotesque_statue" ? "Gain Grotesque Statue" : effect.id === "artifact_ruby_of_rlyeh" ? "Gain Ruby of R'lyeh" : "Gain T'tka Halot";
     if (effect.kind === "spell") return "id" in effect ? "Gain Mists of Releh" : "Gain 1 random Spell";
     if (effect.kind === "return_solved_mystery") return "Shuffle a random solved Mystery back into its deck";

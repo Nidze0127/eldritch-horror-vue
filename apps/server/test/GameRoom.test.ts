@@ -3125,7 +3125,10 @@ describe("authoritative game room", () => {
     assert.equal(internal.toEngineState().replacementWindow, true);
   });
 
-  it("resolves a supported location encounter through the room and leaves unsupported cards private", async () => {
+  for (const [nextCard, expectedError] of [
+    ["encounter_general_01", "ARTIFACT_CONTENT_MISSING"], // The fixture has no Artifact supply.
+    ["encounter_general_02", "ENCOUNTER_UNSUPPORTED"], // Sea movement is still unsupported.
+  ] as const) it(`resolves a supported location encounter through the room and keeps ${nextCard} private on rejection`, async () => {
     const room = await colyseus.createRoom<GameRoom>("game", {});
     const host = await colyseus.connectTo(room, { displayName: "Host" });
     const guest = await colyseus.connectTo(room, { displayName: "Guest" });
@@ -3141,7 +3144,7 @@ describe("authoritative game room", () => {
       player.skillImprovements = {};
       state.privateState.tokenPoolById[`held_clues:${player.id}`] = [];
     }
-    seedPhysicalLocation(state, ["encounter_general_08", "encounter_general_01"]);
+    seedPhysicalLocation(state, ["encounter_general_08", nextCard]);
     state.privateState.tokenPoolById.clues = ["clue_arkham"];
     state.privateState.tokenPoolById.clue_discard = [];
     internal.applyEngineState(state);
@@ -3154,10 +3157,12 @@ describe("authoritative game room", () => {
     assert.equal(room.state.lastLocationEncounterCardId, "encounter_general_08");
     assert.deepEqual(internal.toEngineState().privateState.deckOrderById["encounter:general"], state.privateState.deckOrderById["encounter:general"]!.slice(1));
     assert.deepEqual(internal.toEngineState().locationDiscardIdsByDeck?.general, ["encounter_general_08"]);
-    assert.ok(!JSON.stringify(room.state).includes("encounter_general_01"));
+    assert.ok(!JSON.stringify(room.state).includes(nextCard));
+    const before = internal.toEngineState();
     const unsupported = guest.waitForMessage(commandErrorMessageType);
     sendCommand(room, guest, { type: "RESOLVE_LOCATION_ENCOUNTER", deck: "general" });
-    assert.equal((await unsupported as { code: string }).code, "ENCOUNTER_UNSUPPORTED");
+    assert.equal((await unsupported as { code: string }).code, expectedError);
+    assert.deepEqual(internal.toEngineState(), before);
     assert.equal(room.state.phase, "encounter");
   });
 
