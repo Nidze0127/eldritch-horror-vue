@@ -1,10 +1,11 @@
+import { baseClientProfile } from "@eldritch/protocol";
 import { Client, Room } from "@colyseus/sdk";
 import { cli, Options } from "@colyseus/loadtest";
 
 export async function main(options: Options) {
   const client = new Client(options.endpoint);
   const room: Room = await client.joinOrCreate(options.roomName, {
-    // your join options here...
+    profile: baseClientProfile,
   });
 
   console.log("joined successfully!");

@@ -291,7 +291,31 @@ export interface PublicGameState {
   players: PublicPlayerState[];
 }
 
+export const gameProfileSchema = z.strictObject({
+  engineVersion: z.string(),
+  protocolVersion: z.string(),
+  packs: z.array(z.strictObject({ id: z.string(), version: z.string() })),
+});
+export type GameProfile = z.infer<typeof gameProfileSchema>;
+export const baseClientProfile: GameProfile = {
+  engineVersion: "0.1.0",
+  protocolVersion: "0.1.0",
+  packs: [{ id: "base", version: "0.1.0" }],
+};
+
+export function matchesGameProfile(expected: GameProfile, candidate: unknown): boolean {
+  const result = gameProfileSchema.safeParse(candidate);
+  if (!result.success) return false;
+  const actual = result.data;
+  return expected.engineVersion === actual.engineVersion &&
+    expected.protocolVersion === actual.protocolVersion &&
+    expected.packs.length === actual.packs.length &&
+    expected.packs.every(({ id, version }, index) =>
+      actual.packs[index]?.id === id && actual.packs[index]?.version === version);
+}
+
 export const joinOptionsSchema = z.object({
+  profile: gameProfileSchema,
   resumeToken: z.string().uuid().optional(),
   displayName: z.string().trim().min(1).max(32).default("Investigator"),
 }).strict();

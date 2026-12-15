@@ -1,4 +1,4 @@
-import { baseGameContent } from "../base-profile.js";
+import { baseGameContent, serverProfile } from "../base-profile.js";
 import { saves, takeRestore } from "../saves.js";
 import { validateLocationState } from "@eldritch/engine";
 import { validateLocationContinuationState } from "@eldritch/engine";
@@ -15,6 +15,7 @@ import {
   commandMessageType,
   gameCommandMessageSchema,
   joinOptionsSchema,
+  matchesGameProfile,
   pendingDecisionMessageType,
   type AncientOneId,
   type ActiveTest,
@@ -94,7 +95,12 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
   }
 
   onJoin(client: Client, rawOptions: unknown): void {
-    const options = joinOptionsSchema.parse(rawOptions);
+    const parsed = joinOptionsSchema.safeParse(rawOptions);
+    if (!parsed.success || !matchesGameProfile(serverProfile, parsed.data.profile)) {
+      throw new Error("Invalid join or incompatible game profile. Use a compatible build.");
+    }
+    const options = parsed.data;
+    client.userData = options.profile;
     if (options.resumeToken) {
       const entry = [...this.seatTokens.entries()].find(([, token]) => token === options.resumeToken);
       const seat = entry ? this.state.players.get(entry[0]) : undefined;
@@ -124,6 +130,10 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
   }
 
   onReconnect(client: Client): void {
+    // Colyseus transfers userData from the validated session on token rotation.
+    if (!matchesGameProfile(serverProfile, client.userData)) {
+      throw new Error("Incompatible game profile. Use a compatible build.");
+    }
     const player = this.playerFor(client);
     if (player) {
       player.connected = true;

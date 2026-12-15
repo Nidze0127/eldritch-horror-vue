@@ -1,3 +1,4 @@
+import { baseClientProfile } from '@eldritch/protocol';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -44,6 +45,7 @@ function harness() {
   let next: ReturnType<typeof room> | Error | Promise<ReturnType<typeof room>>;
   const reconnectTokens: string[] = [];
   class Client {
+    http = { get: async () => ({ data: baseClientProfile }) };
     async create() { if (next instanceof Error) throw next; return next; }
     async joinById() { return this.create(); }
     async reconnect(token: string) { reconnectTokens.push(token); return this.create(); }

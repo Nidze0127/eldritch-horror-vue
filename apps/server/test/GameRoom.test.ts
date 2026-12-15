@@ -1,3 +1,4 @@
+import { baseClientProfile } from "@eldritch/protocol";
 import { registerFirstRoundTests } from "./first-round-scenario.js";
 import { registerSilverKeyOtherWorldRoomTests } from "./SilverKeyOtherWorld.test.js";
 import { registerSilverKeyEncounterRoomTests } from "./SilverKeyEncounter.test.js";
@@ -130,9 +131,33 @@ function physicalResearchOrder(top: string[]): string[] {
 describe("authoritative game room", () => {
   let colyseus: ColyseusTestServer<typeof appConfig>;
 
-  before(async () => { colyseus = await boot(appConfig); });
+  before(async () => {
+    colyseus = await boot(appConfig);
+    const connect = colyseus.connectTo.bind(colyseus);
+    colyseus.connectTo = (room, options) => connect(room, { profile: baseClientProfile, ...options });
+  });
   after(async () => colyseus.shutdown());
   beforeEach(async () => colyseus.cleanup());
+  it("S2 rejects missing or incompatible profiles without changing seats", async () => {
+    const room = await colyseus.createRoom<GameRoom>("game", {});
+    const host = await colyseus.connectTo(room, { displayName: "Host" });
+    const before = room.state.toJSON();
+    for (const profile of [
+      undefined,
+      { ...baseClientProfile, protocolVersion: "future" },
+      { ...baseClientProfile, engineVersion: "future" },
+      { ...baseClientProfile, packs: [] },
+      { ...baseClientProfile, packs: [{ id: "base", version: "future" }] },
+    ]) {
+      await assert.rejects(colyseus.sdk.joinById(room.roomId, { profile }), /incompatible game profile/);
+      assert.deepEqual(room.state.toJSON(), before);
+    }
+    const guest = await colyseus.connectTo(room, { displayName: "Guest" });
+    assert.equal(room.state.players.size, 2);
+    assert.deepEqual(Array.from(room.clients, client => client.userData), [baseClientProfile, baseClientProfile]);
+    await Promise.all([guest.leave(), host.leave()]);
+  });
+
   registerFirstRoundTests(() => colyseus);
   registerBurdenGreedTests(() => colyseus);
   registerNightmaresTests(() => colyseus);
@@ -3376,12 +3401,17 @@ describe("authoritative game room", () => {
     await eventually(() => !hostSeat.connected);
     const formerClient = room.clients.find(client => client.sessionId === host.sessionId);
     if (formerClient) room.onLeave(formerClient);
-    const restored = await colyseus.sdk.joinById(room.roomId, { displayName: "Impostor name", resumeToken: seatToken });
+    const beforeResume = room.state.toJSON();
+    await assert.rejects(colyseus.sdk.joinById(room.roomId, {
+      profile: { ...baseClientProfile, packs: [] }, resumeToken: seatToken,
+    }), /incompatible game profile/);
+    assert.deepEqual(room.state.toJSON(), beforeResume);
+    const restored = await colyseus.sdk.joinById(room.roomId, { profile: baseClientProfile, displayName: "Impostor name", resumeToken: seatToken });
     assert.equal(hostSeat.id, [...room.state.players.values()].find(player => player.isHost)?.id);
     assert.equal(hostSeat.sessionId, restored.sessionId);
     assert.equal(hostSeat.investigatorId, "akachi_onyele");
     assert.equal(room.state.players.size, 2);
-    await assert.rejects(() => colyseus.sdk.joinById(room.roomId, { resumeToken: seatToken }));
+    await assert.rejects(() => colyseus.sdk.joinById(room.roomId, { profile: baseClientProfile, resumeToken: seatToken }));
   });
 
   it("runs investigator selection, game start, and movement for two players", async () => {

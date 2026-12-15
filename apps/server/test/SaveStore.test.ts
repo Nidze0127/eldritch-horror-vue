@@ -1,3 +1,4 @@
+import { baseClientProfile } from "@eldritch/protocol";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import type { Client } from "colyseus";
@@ -65,7 +66,7 @@ it("restores v0 without rewriting, commits v1 and resumes only the owner's choic
           if (type === "pending-decision") messages.push(data);
         } } as Client;
         assert.equal(room.state.players.get(seat.id)?.connected, false);
-        room.onJoin(client, { resumeToken: seat.token });
+        room.onJoin(client, { profile: baseClientProfile, resumeToken: seat.token });
         room.messages["request-seat-token"](client);
         assert.deepEqual(messages, seat.id === "guest" ? [original.state.pendingDecision] : []);
       }

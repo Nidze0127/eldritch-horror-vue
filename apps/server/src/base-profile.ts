@@ -226,3 +226,9 @@ const content: GameContent = {
 };
 export const { content: baseGameContent, manifest: baseManifest } =
   assembleProfile({ id: "base", version: "0.1.0", content });
+
+export const serverProfile = {
+  engineVersion: "0.1.0",
+  protocolVersion: "0.1.0",
+  packs: baseManifest,
+};

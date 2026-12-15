@@ -58,3 +58,25 @@ test('automatic reconnect rotates credentials and reload preserves the same host
     await Promise.allSettled([hostContext.close(), guestContext.close()])
   }
 })
+
+test('incompatible profile blocks reload before matchmaking and preserves credentials', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.getByLabel('Display name').fill('Profile host')
+  await page.getByRole('button', { name: 'Create game' }).click()
+  await expect(page.getByText('Investigator roster')).toBeVisible()
+  const saved = () => page.evaluate(() => localStorage.getItem('eldritch-reconnection-token'))
+  const token = await saved()
+  expect(Boolean(token)).toBe(true)
+  await page.route('**/api/game-profile', route => route.fulfill({
+    json: { engineVersion: 'future', protocolVersion: 'future', packs: [] },
+  }))
+  const attempts: string[] = []
+  page.on('request', request => {
+    if (request.url().includes('/matchmake/')) attempts.push(request.method())
+  })
+  await page.reload()
+  await expect(page.getByRole('alert')).toContainText('Incompatible game profile')
+  expect(attempts).toEqual([])
+  expect(await saved() === token).toBe(true)
+})

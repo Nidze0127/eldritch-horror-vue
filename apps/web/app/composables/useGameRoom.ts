@@ -6,6 +6,7 @@ import { replaceAttachedRoom } from '../game/replace-attached-room'
 import { currentRoomCallback } from '../game/current-room-callback'
 import { createLatestConnectionRequest } from '../game/latest-connection-request'
 import {
+  baseClientProfile, matchesGameProfile,
   commandErrorMessageType,
   commandMessageType,
   pendingDecisionMessageType,
@@ -293,20 +294,31 @@ export function useGameRoom() {
     }
   }
 
+  async function checkProfile() {
+    const { data } = await client.http.get('/api/game-profile')
+    if (!matchesGameProfile(baseClientProfile, data)) {
+      throw new Error('Incompatible game profile. Use a compatible build.')
+    }
+  }
+
   async function createGame(displayName: string) {
     attachedRoomActive = false
     status.value = 'connecting'
     errorMessage.value = ''
-    await connectionRequests.run(() => client.create<ClientGameState>('game', { displayName }), attach, handleConnectionError, discardRoom)
+    await connectionRequests.run(async () => {
+      await checkProfile()
+      return client.create<ClientGameState>('game', { displayName, profile: baseClientProfile })
+    }, attach, handleConnectionError, discardRoom)
   }
 
   async function joinGame(targetRoomId: string, displayName: string) {
     attachedRoomActive = false
     status.value = 'connecting'
     errorMessage.value = ''
-    await connectionRequests.run(() => {
+    await connectionRequests.run(async () => {
+      await checkProfile()
       const resumeToken = localStorage.getItem(`eldritch-seat-${targetRoomId}`) ?? undefined
-      return client.joinById<ClientGameState>(targetRoomId, { displayName, resumeToken })
+      return client.joinById<ClientGameState>(targetRoomId, { displayName, resumeToken, profile: baseClientProfile })
     }, attach, handleConnectionError, discardRoom)
   }
 
@@ -326,7 +338,13 @@ export function useGameRoom() {
     if (!token) return false
     attachedRoomActive = false
     status.value = 'connecting'
-    return connectionRequests.run(() => client.reconnect<ClientGameState>(token), attach, () => {
+    let checked = false
+    return connectionRequests.run(async () => {
+      await checkProfile()
+      checked = true
+      return client.reconnect<ClientGameState>(token)
+    }, attach, (error) => {
+      if (!checked) return handleConnectionError(error)
       localStorage.removeItem(storageKey)
       status.value = 'idle'
     }, discardRoom)

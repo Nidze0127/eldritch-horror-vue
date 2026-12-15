@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gameCommandMessageSchema, gameCommandSchema, pendingDecisionSchema, skillIds } from "../src/index.js";
+import { baseClientProfile, matchesGameProfile, gameCommandMessageSchema, gameCommandSchema, pendingDecisionSchema, skillIds } from "../src/index.js";
 
 describe("gameCommandSchema", () => {
   it("accepts only Ruby ability intent without client-authored costs or outcomes", () => {
@@ -152,4 +152,13 @@ describe("Spell cast intent", () => {
     for (const spellId of ["spell_wither", "spell_feed_the_mind_01"]) expect(gameCommandSchema.safeParse({type: "CAST_SPELL", spellId}).success).toBe(false);
     expect(gameCommandSchema.safeParse({type: "CAST_SPELL", spellId: "spell_feed_the_mind", dice: [6]}).success).toBe(false);
   });
+});
+
+it("matches only the ordered public manifest", () => {
+  const packs = [...baseClientProfile.packs, { id: "extra", version: "1" }];
+  const expected = { ...baseClientProfile, packs };
+  expect(matchesGameProfile(expected, structuredClone(expected))).toBe(true);
+  expect(matchesGameProfile(expected, { ...expected, packs: [...packs].reverse() })).toBe(false);
+  expect(matchesGameProfile(expected, { ...expected, snapshot: {} })).toBe(false);
+  expect(matchesGameProfile(expected, baseClientProfile)).toBe(false);
 });

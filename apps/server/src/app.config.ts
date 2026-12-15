@@ -1,3 +1,4 @@
+import { serverProfile } from "./base-profile.js";
 import {
   defineServer,
   defineRoom,
@@ -39,6 +40,10 @@ const server = defineServer({
    * Read more: https://expressjs.com/en/starter/basic-routing.html
    */
   express: (app) => {
+
+    app.get("/api/game-profile", (_req, res) => {
+      res.set("Cache-Control", "no-store").json(serverProfile);
+    });
 
     app.get("/hi", (req, res) => {
       res.send("It's time to kick ass and chew bubblegum!");
