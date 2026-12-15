@@ -352,12 +352,88 @@ describe("passive items in named ambushes", () => {
   });
 
   const noRoll = { ...rng, rollDie: () => { throw new Error("unexpected RNG"); } };
+  const fuel = "asset_kerosene";
+  it.each([1, 4])("applies Horror before offering Kerosene at %i Sanity", sanity => {
+    const s = equipped([fuel]);
+    Object.assign(s.players[0]!, { sanity, clues: 0 });
+    let rolls = 0;
+    const after = accept(resolveLocationEncounter(s, "host", "general", content, {
+      ...rng, rollDie: () => { rolls++; return 1; },
+    }));
+    expect(rolls).toBe(4);
+    if (sanity === 1) {
+      expect(after.pendingDefeat?.causes).toContain("sanity");
+      expect(after.pendingDecision?.optionIds).not.toEqual([fuel, "skip"]);
+    } else {
+      expect(after.players[0]!.sanity).toBeLessThan(sanity);
+      expect(after.pendingDecision?.optionIds).toEqual([fuel, "skip"]);
+    }
+  });
+
+  function offer() {
+    const horror = accept(resolveLocationEncounter(equipped([fuel]), "host", "general", content, rng));
+    return accept(choose(horror, content, [], noRoll));
+  }
+
+  it.each([
+    { selection: fuel, withSword: false, expected: 6 },
+    { selection: "skip", withSword: false, expected: 4 },
+    { selection: fuel, withSword: true, expected: 6 },
+  ])("resolves $selection once before Strength with Sword $withSword", ({ selection, withSword, expected }) => {
+    const c = structuredClone(content);
+    const section = c.locationEncounters![0]!.sections;
+    section.city = { kind: "sequence", steps: [section.city,
+      { kind: "test", skill: "strength", modifier: 0, pass: empty, fail: empty }] };
+    const horror = accept(resolveLocationEncounter(equipped([automatic, fuel], withSword), "host", "general", c, rng));
+    expect(horror.activeTest?.skill).toBe("will");
+    const paused = accept(choose(horror, c, [], noRoll));
+    expect(paused.activeTest).toBeUndefined();
+    expect(paused.pendingDecision).toMatchObject({ playerId: "host", visibility: "owner", optionIds: [fuel, "skip"] });
+    const command = { type: "RESOLVE_DECISION" as const, decisionId: paused.pendingDecision!.id, selectedOptionIds: [selection] };
+    expect(executeCommand(paused, "guest", command, c, noRoll).ok).toBe(false);
+    const result = executeCommand(paused, "host", command, c, rng);
+    expect(executeCommand(JSON.parse(JSON.stringify(paused)), "host", command, c, rng)).toEqual(result);
+    const strength = accept(result);
+    expect(strength.activeTest).toMatchObject({ skill: "strength", dicePool: expected });
+    expect(strength.players[0]!.assetIds.includes(fuel)).toBe(selection === "skip");
+    expect(strength.assetDiscardIds.filter(id => id === fuel)).toHaveLength(selection === fuel ? 1 : 0);
+    expect(executeCommand(strength, "host", command, c, noRoll).ok).toBe(false);
+    const ordinary = accept(choose(JSON.parse(JSON.stringify(strength)), c));
+    expect(ordinary.activeTest?.dicePool).toBe(2);
+    expect(accept(choose(ordinary, c)).pendingLocationEncounter).toBeUndefined();
+  });
+
+  it("rejects changed ownership, duplicate cards and altered offers before Strength", () => {
+    const paused = offer();
+    for (const change of ["owner", "duplicate", "offer", "id"]) {
+      const s = structuredClone(paused);
+      if (change === "owner") s.players[0]!.assetIds = [];
+      if (change === "duplicate") s.reserveAssetIds.push(fuel);
+      if (change === "offer") s.pendingDecision!.optionIds.reverse();
+      if (change === "id") s.pendingDecision!.id += "-changed";
+      for (const option of [fuel, "skip"]) {
+        expect(choose(s, content, [option], noRoll)).toMatchObject({ ok: false, error: { code: "ENCOUNTER_CONTENT_MISSING" } });
+      }
+    }
+  });
+
+  it("rolls back failed Strength input and leaves the original choice payable", () => {
+    const paused = offer(), before = structuredClone(paused);
+    let rolls = 0;
+    const context = { ...rng, checkpoint: () => ({ rollback: () => { rolls = 0; }, commit: () => {} }),
+      rollDie: () => { if (++rolls === 2) throw new Error("interrupt"); return 6; } };
+    expect(choose(paused, content, [fuel], context)).toMatchObject({ ok: false, error: { code: "RANDOM_INPUT_REQUIRED" } });
+    expect(rolls).toBe(0);
+    expect(paused).toEqual(before);
+    expect(accept(choose(paused, content, [fuel])).activeTest?.dicePool).toBe(6);
+  });
+
   it.each(["duplicate", "definition", "kerosene"])("rejects %s before rolling", variant => {
     const s = equipped([automatic]);
     const c = structuredClone(content);
     if (variant === "duplicate") s.reserveAssetIds.push(automatic);
     if (variant === "definition") c.assets.find(card => card.id === automatic)!.traits = ["item"];
-    if (variant === "kerosene") s.players[0]!.assetIds.push("asset_kerosene");
+    if (variant === "kerosene") s.players[0]!.assetIds.push(fuel, fuel);
     const snapshot = structuredClone(s);
     expect(resolveLocationEncounter(s, "host", "general", c, noRoll)).toMatchObject({ ok: false, error: { code: "ENCOUNTER_UNSUPPORTED" } });
     expect(s).toEqual(snapshot);

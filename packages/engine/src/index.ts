@@ -232,7 +232,7 @@ export interface GameState {
   activeExpeditionLocationId?: import("@eldritch/protocol").ExpeditionLocationId;
   /** Private continuation: every Rest trigger resolves at most once before one action is charged. */
   pendingRest?: { playerId: string; remainingAssetIds: string[]; testingAssetId?: string };
-  pendingLocationEncounter?: { swordWorldCheckpointRequired?: true; trishWorldCheckpointRequired?: true; trishPeer?: { version: 1; peerId: string; requested?: string; approved?: string }; silverKeyCheckpointRequired?: true; ambushCombat?: { schemaVersion: 1; monsterId: string; profile: string; source: string; stage: "will" | "horror" | "before_strength" | "strength" | "result"; binding?: string }; playerId: string; cardId: string; deck: EncounterDeckId; queue: LocationEncounterInstruction[]; dice: number[]; successes: number; gateId?: string; gateLocationId?: LocationId; gateClosed?: boolean; gateBoxBinding?: string; researchMarkerBinding?: { markerId: string; clueId: string }; cardRemovedFromDeck?: true };
+  pendingLocationEncounter?: { swordWorldCheckpointRequired?: true; trishWorldCheckpointRequired?: true; trishPeer?: { version: 1; peerId: string; requested?: string; approved?: string }; silverKeyCheckpointRequired?: true; ambushCombat?: { schemaVersion: 1; monsterId: string; profile: string; source: string; kerosene?: "offered" | "spent" | "kept"; stage: "will" | "horror" | "before_strength" | "strength" | "result"; binding?: string }; playerId: string; cardId: string; deck: EncounterDeckId; queue: LocationEncounterInstruction[]; dice: number[]; successes: number; gateId?: string; gateLocationId?: LocationId; gateClosed?: boolean; gateBoxBinding?: string; researchMarkerBinding?: { markerId: string; clueId: string }; cardRemovedFromDeck?: true };
   boxedInvestigatorIds?: InvestigatorId[];
   defeatedInvestigators?: { investigatorId: InvestigatorId; locationId: LocationId; cause: "health" | "sanity"; assetIds: string[]; artifactIds?: string[]; clues: number; travelTickets: TravelTicketType[] }[];
   pendingDefeat?: { playerId: string; cityIds: LocationId[]; causes: ("health" | "sanity")[] };
@@ -2334,14 +2334,26 @@ function continueLocationEncounter(state: GameState, content: GameContent, conte
     if (node.kind === "test") {
       const investigator = player.investigatorId && content.investigators[player.investigatorId];
       if (!investigator) return failure("INVESTIGATOR_CONTENT_MISSING", "Investigator skills are unavailable.");
+      const bonuses = node.combatStage === "strength" ? combatStrengthBonuses(next, player, content)
+        : node.combatStage === "will" ? combatItemBonuses(next, player, content, "will") : [];
       if (node.combatStage) {
         const combat = pending.ambushCombat;
         if (!combat || node.combatStage === "will" && combat.stage !== "will" || node.combatStage === "strength" && combat.stage !== "before_strength") return failure("ENCOUNTER_CONTENT_MISSING", "Invalid combat stage.");
+        if (node.combatStage === "strength") {
+          if (!combat.kerosene && player.assetIds.includes(keroseneId)) {
+            combat.kerosene = "offered";
+            createEncounterChoice(next, context, "Choose an Item effect before the Strength test.",
+              [[keroseneId, "Discard Kerosene for +5 Strength"], ["skip", "Keep Kerosene"]]);
+            next.stateVersion = state.stateVersion;
+            return success(next, events);
+          }
+          if (combat.kerosene === "spent") bonuses.push(5);
+          delete combat.kerosene;
+        }
         combat.stage = node.combatStage;
       }
       const dicePool = calculateDicePool({ skill: node.skill, baseSkill: investigator.skills[node.skill], improvement: player.skillImprovements[node.skill], modifier: node.modifier,
-        itemBonuses: node.combatStage === "strength" ? combatStrengthBonuses(next, player, content)
-          : node.combatStage === "will" ? combatItemBonuses(next, player, content, "will") : [],
+        itemBonuses: bonuses,
         otherBonuses: [otherWorldGateBoxBonus(next, player, content), node.diceBonus === "held_clues" ? player.clues : 0, nonCombatEncounterAuraBonus(next, player, content), ...assetEffectsForPlayer(player, content).flatMap(effect => effect.type === "skill_bonus" && effect.skill === node.skill ? [effect.amount] : [])] }).dicePool;
       if ((pending.deck !== "other_world" || !keyWorldTrishSupported(next, player.id)) && keyAcquireTrishUnsupported(next, player.id, dicePool, content) || pending.deck === "other_world" && !keyWorldTrishSupported(next, player.id) && !pending.trishWorldCheckpointRequired && otherWorldTrishUnsupported(next, player.id, dicePool)) return failure("ENCOUNTER_UNSUPPORTED", "Trish's applicable Clue reroll interaction is not executable yet.");
       const dice = Array.from({ length: dicePool }, () => context.rollDie());
@@ -3022,6 +3034,7 @@ function ambushResumeBinding(state: GameState, content: GameContent): string {
     player: player && { id: player.id, investigatorId: player.investigatorId, skills: player.skillImprovements, conditions: player.conditionIds },
     investigator: player?.investigatorId && content.investigators[player.investigatorId],
     assets: player?.assetIds.length ? player.assetIds : undefined,
+    kerosene: pending.ambushCombat?.kerosene && { decision: state.pendingDecision, health: player?.health, sanity: player?.sanity },
     stage: pending.ambushCombat?.stage });
 }
 function validAmbushSource(state: GameState, content: GameContent): boolean {
@@ -3038,6 +3051,8 @@ function validAmbushResume(state: GameState, content: GameContent): boolean {
     || state.pendingDecision?.continuation === "location_encounter_choice")) return false;
   const combat = state.pendingLocationEncounter?.ambushCombat;
   if (!combat) return !state.pendingLocationEncounter?.queue.some(node => node.kind === "test" && node.combatStage);
+  if (combat.kerosene !== undefined && (combat.kerosene !== "offered" || combat.stage !== "before_strength"
+    || !state.pendingDecision || !state.players.find(player => player.id === state.pendingLocationEncounter?.playerId)?.assetIds.includes(keroseneId))) return false;
   return validAmbushSource(state, content) && combat.binding === ambushResumeBinding(state, content);
 }
 function sealAmbushResult(result: CommandResult, content: GameContent): CommandResult {
@@ -3946,7 +3961,14 @@ function executeCommandImpl(
       const selected = selections[0]!;
       const events: GameEvent[] = [{ type: "DECISION_RESOLVED", decisionId: decision.id, playerId: actorPlayerId, selectedOptionIds: [...selections] }];
       next.pendingDecision = undefined;
-      if (node.kind === "damage_reaction") {
+      if (node.kind === "test" && node.combatStage === "strength" && pending.ambushCombat?.kerosene === "offered") {
+        pending.ambushCombat.kerosene = selected === keroseneId ? "spent" : "kept";
+        if (selected === keroseneId) {
+          actor.assetIds.splice(actor.assetIds.indexOf(keroseneId), 1);
+          next.assetDiscardIds.push(keroseneId);
+          events.push({ type: "ASSET_DISCARDED", playerId: actor.id, assetId: keroseneId, reason: "encounter" });
+        }
+      } else if (node.kind === "damage_reaction") {
         const recipient = next.players.find(player => player.id === pending.playerId);
         // Bind even a decline to the exact card originally offered, not another
         // card belonging to the same holder after checkpoint restoration.

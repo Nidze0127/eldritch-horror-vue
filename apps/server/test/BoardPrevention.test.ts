@@ -3,15 +3,15 @@ import type { ColyseusTestServer } from "@colyseus/testing";
 import type config from "../src/app.config.js";
 import { GameRoom } from "../src/rooms/GameRoom.js";
 import { createSpellInventory, createDeterministicEngineContext, type GameState, type EngineContext } from "@eldritch/engine";
-import { baseGameArtifacts, baseGameSpells } from "@eldritch/content";
+import { baseGameArtifacts, baseGameSpells, baseGameScannedTokenEncounters } from "@eldritch/content";
 import { commandErrorMessageType, commandMessageType, pendingDecisionMessageType, type GameCommand, type PendingDecision } from "@eldritch/protocol";
 
 export function registerBoardPreventionTests(getServer: () => ColyseusTestServer<typeof config>): void {
   describe("Board combat prevention room", () => {
-    it("restores Mark’s private Strength choice and spends Kerosene once", async () => {
+    for (const ambush of [false, true]) it(`restores Mark’s private Strength choice and spends Kerosene once (ambush=${ambush})`, async () => {
       const server = getServer();
       const room = await server.createRoom<GameRoom>("game", {});
-      const host = await server.connectTo(room, { displayName: "Host" });
+      let host = await server.connectTo(room, { displayName: "Host" });
       const guest = await server.connectTo(room, { displayName: "Guest" });
       const internal = room as unknown as {
         toEngineState(): GameState;
@@ -32,18 +32,28 @@ export function registerBoardPreventionTests(getServer: () => ColyseusTestServer
       Object.assign(owner, { investigatorId: "mark_harrigan", locationId: "arkham", health: 8, sanity: 4,
         assetIds: ["asset_38_revolver", "asset_kerosene"] });
       Object.assign(state.players[1]!, { investigatorId: "jim_culver", locationId: "london", health: 5, sanity: 4 });
+      if (ambush) {
+        state.ancientOneId = "cthulhu";
+        state.monsters = [];
+        state.monsterLocationIds = [];
+        state.boardClues = [{ id: "bound-clue", locationId: "arkham" }];
+        state.privateState.tokenPoolById = { "board_clue:bound-clue": ["clue_arkham"], [`held_clues:${owner.id}`]: [], clues: [], monsters: ["monster_deep_one"] };
+        const first = "encounter_research_cthulhu_04";
+        state.privateState.deckOrderById["encounter:research_cthulhu"] = [first,
+          ...baseGameScannedTokenEncounters.filter(card => card.deck === "research_cthulhu" && card.id !== first).map(card => card.id)];
+      }
       internal.applyEngineState(state);
       const original = internal.createEngineContext.bind(room);
       let rolls = 0;
-      internal.createEngineContext = command => ({ ...original(command), rollDie: () => { rolls++; return 6; } });
+      internal.createEngineContext = command => ({ ...original(command), rollDie: () => { rolls++; return ambush && rolls === 1 ? 1 : 6; } });
       const messages: PendingDecision[] = [];
       guest.onMessage(pendingDecisionMessageType, (decision: PendingDecision) => messages.push(decision));
       const offer = host.waitForMessage(pendingDecisionMessageType);
       host.send(commandMessageType, { expectedStateVersion: state.stateVersion,
-        command: { type: "FIGHT_MONSTER", monsterInstanceId: "night1" } });
+        command: ambush ? { type: "RESOLVE_RESEARCH_ENCOUNTER", clueId: "bound-clue" } : { type: "FIGHT_MONSTER", monsterInstanceId: "night1" } });
       const choice = await offer as PendingDecision;
       assert.deepEqual(choice.optionIds, ["asset_kerosene", "skip"]);
-      assert.equal(rolls, 4);
+      assert.equal(rolls, ambush ? 5 : 4);
       assert.equal(JSON.stringify(room.state).includes("Discard Kerosene"), false);
       const command = { type: "RESOLVE_DECISION", decisionId: choice.id, selectedOptionIds: ["asset_kerosene"] };
       const reject = guest.waitForMessage(commandErrorMessageType);
@@ -52,11 +62,26 @@ export function registerBoardPreventionTests(getServer: () => ColyseusTestServer
       const refreshed = host.waitForMessage(pendingDecisionMessageType);
       internal.applyEngineState(JSON.parse(JSON.stringify(internal.toEngineState())));
       assert.deepEqual(await refreshed, choice);
+      if (ambush) {
+        const token = host.reconnectionToken;
+        host.reconnection.enabled = false;
+        host.connection.close();
+        const deadline = Date.now() + 5000;
+        while ([...room.state.players.values()][0]!.connected && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 20));
+        assert.equal([...room.state.players.values()][0]!.connected, false);
+        host = await server.sdk.reconnect(token);
+        host.onMessage("seat-token", () => undefined);
+        const restored = host.waitForMessage(pendingDecisionMessageType);
+        host.send("request-seat-token");
+        assert.deepEqual(await restored, choice);
+        assert.doesNotMatch(JSON.stringify(guest.state), /ambushCombat|Discard Kerosene|Keep Kerosene/);
+      }
       const received = room.waitForMessage(commandMessageType);
       host.send(commandMessageType, { expectedStateVersion: room.state.stateVersion, command });
       await received;
       const done = internal.toEngineState();
-      assert.equal(rolls, 11);
+      assert.equal(rolls, ambush ? 13 : 11);
+      assert.equal(done.pendingLocationEncounter, undefined);
       assert.equal(done.stateVersion, state.stateVersion + 2);
       assert.deepEqual(done.players[0]!.assetIds, ["asset_38_revolver"]);
       assert.deepEqual(done.assetDiscardIds, ["asset_kerosene"]);

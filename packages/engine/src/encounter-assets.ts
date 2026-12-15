@@ -1,4 +1,4 @@
-import { boardWeaponStrengthBonuses, verifiedCombatItem } from "./board-combat.js";
+import { verifiedCombatItem } from "./board-combat.js";
 import { glassId, hasUniqueGlass } from "./glass-of-mortlan.js";
 import { gateBoxId, hasUniqueGateBox } from "./gate-box.js";
 import { lightningId, hasUniqueLightning } from "./lightning-gun.js";
@@ -154,8 +154,7 @@ export function supportsEncounterArtifacts(state: GameState, player: EnginePlaye
     || !all.some(node => node.kind === "effects" && node.effects.some(effect => effect.kind === "discard_item_assets"));
 }
 export function validAmbushAssets(state: GameState, player: EnginePlayer, content: GameContent): boolean {
-  return player.assetIds.every(id => boardWeaponStrengthBonuses.has(id)
-    && verifiedCombatItem(content, id) && physicalAssetIsUnique(state, id));
+  return player.assetIds.every(id => verifiedCombatItem(content, id) && physicalAssetIsUnique(state, id));
 }
 
 /** Preflight every branch before prefix effects, dice, choices or component changes. */

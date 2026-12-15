@@ -1,4 +1,5 @@
 // Browser-only fixture; production never imports this room.
+import { serverProfile } from "../../src/base-profile.js";
 import { defineServer, defineRoom } from "colyseus";
 import { listen } from "@colyseus/tools";
 import type { GameState, EngineContext } from "@eldritch/engine";
@@ -36,5 +37,8 @@ class SwordCombatFixtureRoom extends GameRoom {
   }
 }
 await listen(defineServer({ rooms: { game: defineRoom(SwordCombatFixtureRoom) }, express: app => {
+  app.get("/api/game-profile", (_req, res) => {
+    res.set("Cache-Control", "no-store").json(serverProfile);
+  });
   app.get("/hi", (_req, res) => res.send("Sword fixture"));
 } }), Number(process.env.PORT ?? 2571));
