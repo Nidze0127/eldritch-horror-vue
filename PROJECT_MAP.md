@@ -1,6 +1,6 @@
 # Карта проекта
 
-От корня. Столбец «Вход» задаёт область чтения и владельца изменений. Поиск по символу — `rg -n 'символ' путь`. Тесты лежат в test рядом с src. Для конкретного правила сначала найти имя в docs/architecture и docs/rules. Исторические планы проверять по коду.
+От корня. Столбец «Вход» задаёт область чтения. [Владение и передача контрактов](docs/exec-plans/manual-development.md) определяют права изменения. [Аудит и матрица механизмов](docs/exec-plans/audit-c183b9e.md) показывают границы исполнения. Поиск по символу — `rg -n 'символ' путь`. Тесты лежат в test рядом с src. Для конкретного правила сначала найти имя в docs/architecture и docs/rules. Исторические планы проверять по коду.
 
 | Область | Вход | Связи и проверки |
 | --- | --- | --- |
@@ -16,6 +16,8 @@
 | Бой на карте | packages/engine/src/index.ts, board-combat.ts, combat.ts | FIGHT_MONSTER → Ужас → личный выбор керосина → Сила. Предотвращение потерь, восстановление и приватность в board-prevention.test.ts и apps/server/test/BoardPrevention.test.ts |
 | Именная засада | packages/engine/src/index.ts, encounter-assets.ts, named-ambush.ts | continueLocationEncounter → закрытый выбор керосина перед Силой. validAmbushAssets и ambushResumeBinding проверяют владение и решение. sword-combat.test.ts, apps/server/test/BoardPrevention.test.ts (Ктулху № 4) |
 | Фазы | packages/engine/src/index.ts, encounter-instructions.ts, mythos-resolution.ts, mythos-zones.ts, rumor-icons.ts (значки слухов, currentRumorTokens → snapshot.ts, GameRoom и useGameRoom) | board-spawn.ts, board-clues.ts, condition-reckoning.ts, reckoning-order.ts → test/sea-reckoning.test.ts. Тесты искать по continuation |
+| Действующие Мифы | packages/content/src/mythos.ts → packages/engine/src/rumor-icons.ts, mythos-zones.ts, reckoning-order.ts, mythos-resolution.ts | Проверить отдельно открытую карту, ongoing, сброс и восстановление. apps/server/test/RumorIcons.test.ts, first-round-scenario.ts |
+| Тайны и исходы | packages/content/src/mysteries.ts → apps/server/src/base-profile.ts → packages/engine/src/game-profile.ts, lobby.ts, index.ts | Сверять подготовку, событие прогресса и момент решения. Искать applyMysteryProgress, AWAKENING_UNSUPPORTED, gameResult, openReplacementWindow |
 | Сеть | apps/server/src/rooms/GameRoom.ts, apps/server/src/rooms/schema, apps/server/src/app.config.ts | GET /api/game-profile → serverProfile в base-profile.ts. Colyseus → engine, protocol и content. Закрытые данные в apps/server/src/private-*.ts. GameRoom.test.ts, first-round-scenario.ts (G1), RoomSnapshotIsolation.test.ts |
 | Сохранения | apps/server/src/saves.ts, apps/server/src/snapshot.ts, apps/server/src/rooms/GameRoom.ts | v0 → v1, base, fixtures/snapshot-v0.json, SaveStore, takeRestore → test/SaveStore.test.ts. Общая граница с сетью |
 | Клиент | apps/web/app/app.vue, apps/web/app/composables/useGameRoom.ts и apps/web/app/game/ | Компоненты, подключение, личные решения, UI. Локализация пока в текстах. tests/e2e и playwright*.config.ts |
