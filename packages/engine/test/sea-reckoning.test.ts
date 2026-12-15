@@ -1,6 +1,7 @@
 import { baseGameAssets } from "../../content/src/assets.js";
 import { baseGameInvestigators } from "../../content/src/investigators.js";
 import { describe, expect, it } from "vitest";
+import { baseGameLocationEncounterRules } from "../../content/src/location-encounter-rules.js";
 import { baseGameMap } from "../../content/src/map.js";
 import { baseGameMythosCards } from "../../content/src/mythos.js";
 import { createLobby, createDeterministicEngineContext, executeCommand, projectStateForPlayer, resolveMythosReckoning, type GameContent, type GameState } from "../src/index.js";
@@ -120,6 +121,70 @@ it("G2 keeps Mark’s starting Assets through Reckoning and replays from a priva
     expect(JSON.stringify(view)).not.toContain("asset_puzzle_box");
   }
   expect(resolve(JSON.parse(JSON.stringify(result.state))).ok).toBe(false);
+});
+
+describe("G2 Mark’s starting Assets in a non-combat encounter", () => {
+  const cardId = "encounter_general_12";
+  const nextCardId = "encounter_general_10";
+  const mark = baseGameInvestigators.find(card => card.id === "mark_harrigan")!;
+  const content: GameContent = {
+    map: baseGameMap,
+    investigators: { [mark.id]: mark },
+    assets: baseGameAssets,
+    locationEncounters: baseGameLocationEncounterRules,
+    mysteryIdsByAncientOne: {}, mysteryTargetsById: {},
+  };
+
+  function encounterState() {
+    const state = fixture();
+    state.phase = "encounter";
+    state.activePlayerId = state.leadInvestigatorId = "host";
+    Object.assign(state.players[0]!, {
+      investigatorId: mark.id, health: mark.health, maxHealth: mark.health,
+      sanity: mark.sanity, maxSanity: mark.sanity, assetIds: [...mark.startingAssetIds],
+    });
+    state.privateState.deckOrderById["encounter:general"] = [cardId, nextCardId];
+    state.privateState.deckOrderById.assets = ["asset_puzzle_box"];
+    return state;
+  }
+
+  function resolve(state: GameState) {
+    return executeCommand(state, "host", { type: "RESOLVE_LOCATION_ENCOUNTER", deck: "general" },
+      content, createDeterministicEngineContext({ dice: [6, 6, 6, 6] }));
+  }
+
+  it("rolls unmodified Strength, keeps both Assets and advances once", () => {
+    const state = encounterState();
+    const snapshot = JSON.stringify(state);
+    const result = resolve(state);
+    if (!result.ok) throw new Error(result.error.code);
+    expect(result.events).toContainEqual({
+      type: "LOCATION_ENCOUNTER_RESOLVED", playerId: "host", cardId, deck: "general",
+      dice: [6, 6, 6, 6], successes: 4,
+    });
+    expect(result.state.activePlayerId).toBe("guest");
+    expect(result.state.pendingDecision).toBeUndefined();
+    expect(result.state.players[0]!.assetIds).toEqual(mark.startingAssetIds);
+    expect(result.state.assetDiscardIds).toEqual([]);
+    expect(result.state.privateState.deckOrderById["encounter:general"]).toEqual([nextCardId]);
+    expect(result.state.privateState.deckOrderById.assets).toEqual(["asset_puzzle_box"]);
+    for (const viewer of [undefined, "host", "guest"]) {
+      const view = JSON.stringify(projectStateForPlayer(result.state, viewer));
+      expect(view).not.toContain(nextCardId);
+      expect(view).not.toContain("asset_puzzle_box");
+    }
+    expect(JSON.stringify(state)).toBe(snapshot);
+    expect(resolve(JSON.parse(snapshot))).toEqual(result);
+    expect(resolve(result.state)).toMatchObject({ ok: false, error: { code: "WRONG_PHASE" } });
+  });
+
+  it("rejects an additional unverified Asset before resolving the encounter", () => {
+    const state = encounterState();
+    state.players[0]!.assetIds.push("asset_spirit_dagger");
+    const before = structuredClone(state);
+    expect(resolve(state)).toMatchObject({ ok: false, error: { code: "ENCOUNTER_UNSUPPORTED" } });
+    expect(state).toEqual(before);
+  });
 });
 
 describe.each([automatic.id, "asset_38_revolver", "asset_kerosene"])("%s", id => {

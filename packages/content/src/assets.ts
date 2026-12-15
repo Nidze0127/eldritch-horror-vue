@@ -74,7 +74,7 @@ const engineEffectsByAssetId: Readonly<Partial<Record<AssetId, readonly AssetEng
 // Explicitly scan-verified scopes. An empty effect list alone never means safe.
 const nonCombatIrrelevantAssetIds: readonly string[] = [
   "asset_arcane_manuscripts", "asset_fine_clothes", "asset_king_james_bible",
-  "asset_protective_amulet", "asset_38_revolver", "asset_45_automatic", "asset_holy_cross",
+  "asset_protective_amulet", "asset_38_revolver", "asset_45_automatic", "asset_kerosene", "asset_holy_cross",
   "asset_witch_doctor",
   "asset_puzzle_box",
 ];

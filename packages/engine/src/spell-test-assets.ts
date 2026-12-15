@@ -39,7 +39,7 @@ export function validateSpellTestApplicability(state: GameState, playerId: strin
   // cards as well as supported generic test effects; missing metadata fails shut.
   for (const id of player.assetIds) {
     const asset = content.assets.find(card => card.id === id);
-    if (!asset || !asset.nonCombatEncounterSupport || asset.nonCombatEncounterSupport === "unsupported" && id !== "asset_kerosene" || !physicalAssetIsUnique(state,id)) return reject();
+    if (!asset || !asset.nonCombatEncounterSupport || asset.nonCombatEncounterSupport === "unsupported" || !physicalAssetIsUnique(state,id)) return reject();
   }
   for (const holder of state.players.filter(p => !p.defeated && !p.eliminated && p.locationId === player.locationId)) {
     for (const id of holder.assetIds) if (content.assets.find(card => card.id === id)?.engineEffects.some(effect => effect.type === "city_test_aura") && !physicalAssetIsUnique(state,id)) return reject();

@@ -86,11 +86,11 @@ describe("base-game Asset cards", () => {
     expect(baseGameAssets.filter(({ engineEffects }) => engineEffects.length > 0)).toHaveLength(18);
   });
 
-  it("explicitly scopes sixteen scan-verified Assets to non-combat encounters", () => {
-    expect(baseGameAssets.filter(asset => asset.nonCombatEncounterSupport !== "unsupported")).toHaveLength(16);
+  it("explicitly scopes seventeen scan-verified Assets to non-combat encounters", () => {
+    expect(baseGameAssets.filter(asset => asset.nonCombatEncounterSupport !== "unsupported")).toHaveLength(17);
     expect(baseGameAssets.find(asset => asset.id === "asset_lucky_cigarette_case")?.nonCombatEncounterSupport).toBe("skill_test");
     expect(baseGameAssets.filter(asset => asset.nonCombatEncounterSupport === "irrelevant").map(asset => asset.id).sort()).toEqual([
-      "asset_38_revolver", "asset_45_automatic", "asset_arcane_manuscripts", "asset_fine_clothes", "asset_holy_cross", "asset_king_james_bible", "asset_protective_amulet", "asset_puzzle_box", "asset_witch_doctor",
+      "asset_38_revolver", "asset_45_automatic", "asset_arcane_manuscripts", "asset_fine_clothes", "asset_holy_cross", "asset_kerosene", "asset_king_james_bible", "asset_protective_amulet", "asset_puzzle_box", "asset_witch_doctor",
     ]);
     expect(baseGameAssets.find(asset => asset.id === "asset_urban_guide")?.nonCombatEncounterSupport).toBe("city_test_aura");
     expect(baseGameAssets.find(asset => asset.id === "asset_personal_assistant")?.nonCombatEncounterSupport).toBe("skill_test");
