@@ -59,7 +59,7 @@ import { type PurchaseGainCheckpoint } from "./sanctuary-gain.js";
 import { artifactPhysicalIds, artifactSupplyIsValid, recycleArtifacts } from "./artifact-lifecycle.js";
 import { validateItemRewards, reserveItemRewardIds, gainEncounterItem, recycleEncounterAssets } from "./encounter-item-rewards.js";
 import { hasStatueDefinition, artifactCluesAreValid, uniqueStatue, statueId } from "./statue.js";
-import { keroseneId, revolverId, verifiedCombatItem, type BoardCombatCheckpoint } from "./board-combat.js";
+import { boardWeaponStrengthBonuses, keroseneId, verifiedCombatItem, type BoardCombatCheckpoint } from "./board-combat.js";
 import { mythosPreventionSources, offerMythosPrevention, boundMythosPrevention, consumePrevention, isPreventionSelection, type MythosLossCheckpoint } from "./mythos-prevention.js";
 import { namedAmbushStats } from "./named-ambush.js";
 import { validateLocationState, removeLocationEncounterCard, finishLocationEncounterCard } from "./location-state.js";
@@ -872,7 +872,10 @@ export function resolveCombatEncounter(state: GameState, playerId: string, monst
 
 function boardStrengthBonuses(state: GameState, player: EnginePlayer, content: GameContent): number[] {
   const bonuses = combatItemBonuses(state, player, content, "strength");
-  if (player.assetIds.includes(revolverId)) bonuses.push(2);
+  for (const id of player.assetIds) {
+    const bonus = boardWeaponStrengthBonuses.get(id);
+    if (bonus !== undefined) bonuses.push(bonus);
+  }
   return bonuses;
 }
 
@@ -883,7 +886,7 @@ function boardCombatAssetsSupported(state: GameState, player: EnginePlayer, cont
   const withoutKey = key ? { ...player, artifactIds: player.artifactIds!.filter(id => id !== silverKeyId) } : player;
   return (!key || !!silverKeyStateBinding(state, content)) && supportsEncounterArtifacts(state, withoutKey, content, []) && player.assetIds.every(id => {
     const asset = content.assets.find(candidate => candidate.id === id);
-    if (boardEncounter && (id === revolverId || id === keroseneId)) {
+    if (boardEncounter && (id === keroseneId || boardWeaponStrengthBonuses.has(id))) {
       return verifiedCombatItem(content, id) && physicalAssetIsUnique(state, id);
     }
     const resource = id === "asset_whiskey" ? "sanity" : id === "asset_bandages" ? "health" : undefined;
@@ -896,7 +899,7 @@ function boardCombatAssetsSupported(state: GameState, player: EnginePlayer, cont
 
 function boardCombatBinding(state: GameState, playerId: string, content: GameContent): string {
   const player = state.players.find(player => player.id === playerId);
-  const items = player?.assetIds.filter(id => id === keroseneId || id === revolverId);
+  const items = player?.assetIds.filter(id => id === keroseneId || boardWeaponStrengthBonuses.has(id));
   const pending = state.privateState.boardCombat;
   return JSON.stringify({ phase: state.phase, activePlayerId: state.activePlayerId, turn: state.turnNumber,
     items: items?.length ? items : undefined,

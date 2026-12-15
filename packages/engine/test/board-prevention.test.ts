@@ -197,3 +197,81 @@ describe("Mark’s combat Items", () => {
     expect(done.players[0]!.assetIds).toEqual([revolver, kerosene]);
   });
 });
+
+describe("Trish’s .45 Automatic in board combat", () => {
+  const trish = baseGameInvestigators.find(card => card.id === "trish_scarborough")!;
+  const automatic = "asset_45_automatic";
+  const revolver = "asset_38_revolver";
+  const fight = { type: "FIGHT_MONSTER", monsterInstanceId: "m1" } as const;
+
+  function combat() {
+    const { state, rules } = fixture();
+    rules.assets = baseGameAssets;
+    rules.investigators = { [trish.id]: trish };
+    Object.assign(state.players[0]!, {
+      investigatorId: trish.id, health: trish.health, sanity: trish.sanity, assetIds: [...trish.startingAssetIds],
+    });
+    return { state, rules };
+  }
+
+  it.each([{ assets: [], label: "alone" }, { assets: [revolver], label: "alongside the revolver" }])("adds +3 only to Strength $label", ({ assets }) => {
+    const { state, rules } = combat();
+    state.players[0]!.assetIds.push(...assets);
+    state.players[1]!.assetIds = [];
+    const result = executeCommand(state, "host", fight, rules, ctx(Array<number>(8).fill(6)));
+    if (!result.ok) throw new Error(result.error.code);
+    const done = result.state;
+    expect(result.events).toContainEqual(expect.objectContaining({
+      type: "COMBAT_RESOLVED", horrorDice: [6, 6], strengthDice: Array<number>(6).fill(6),
+    }));
+    expect(done.players[0]!.assetIds).toEqual([automatic, ...assets]);
+    expect(done.assetDiscardIds).toEqual([]);
+    expect(done.pendingDecision).toBeUndefined();
+    expect(executeCommand(done, "host", fight, rules, ctx())).toMatchObject({ ok: false, error: { code: "INVALID_COMBAT" } });
+  });
+
+  it("restores the weapon bonus after private Horror prevention", () => {
+    const { state, rules } = combat();
+    const paused = start(state, rules, [1, 1]);
+    expect(projectStateForPlayer(paused, "guest").pendingDecision?.optionIds).toContain("asset_whiskey");
+    const view = projectStateForPlayer(paused, "host");
+    expect(view.pendingDecision).not.toHaveProperty("optionIds");
+    expect(view).not.toHaveProperty("privateState");
+
+    const resume = (input: GameState) => choose(input, rules, "asset_whiskey", Array<number>(6).fill(6));
+    const result = resume(restore(paused));
+    expect(result).toEqual(resume(paused));
+    if (!result.ok) throw new Error(result.error.code);
+    const done = result.state;
+    expect(result.events).toContainEqual(expect.objectContaining({
+      type: "COMBAT_RESOLVED", horrorDice: [1, 1], strengthDice: Array<number>(6).fill(6), sanityLost: 0,
+    }));
+    expect(done.players[0]!.assetIds).toEqual([automatic]);
+    expect(done.assetDiscardIds).toEqual(["asset_whiskey"]);
+    expect(executeCommand(done, "guest", { type: "RESOLVE_DECISION", decisionId: paused.pendingDecision!.id,
+      selectedOptionIds: ["asset_whiskey"] }, rules, ctx())).toMatchObject({ ok: false, error: { code: "NO_PENDING_DECISION" } });
+  });
+
+  it.each(["duplicate copy", "duplicate definition", "changed definition", "missing weapon trait"])("rejects a %s at start and after restore", (change) => {
+    const { state, rules } = combat();
+    const paused = restore(start(state, rules, [1, 1]));
+    if (change === "duplicate copy") {
+      state.privateState.deckOrderById.assets = [automatic];
+      paused.privateState.deckOrderById.assets = [automatic];
+    } else if (change === "duplicate definition") {
+      rules.assets = [...rules.assets, rules.assets.find(asset => asset.id === automatic)!];
+    } else {
+      rules.assets = rules.assets.map(asset => {
+        if (asset.id !== automatic) return asset;
+        return change === "changed definition"
+          ? { ...asset, engineEffects: [{ type: "acquire_six_counts_as_two" }] }
+          : { ...asset, traits: ["item"] };
+      });
+    }
+    const before = structuredClone(paused);
+    expect(executeCommand(state, "host", fight, rules, ctx()))
+      .toMatchObject({ ok: false, error: { code: "MONSTER_EFFECT_UNSUPPORTED" } });
+    expect(choose(paused, rules, "asset_whiskey")).toMatchObject({ ok: false, error: { code: "INVALID_COMBAT" } });
+    expect(paused).toEqual(before);
+  });
+});
