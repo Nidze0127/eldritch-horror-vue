@@ -1,10 +1,10 @@
-# Продолжение после G2 • керосин Марка вне боя
+# Продолжение после G2 • бой Марка на карте
 
-Репозиторий Nidze0127/eldritch-horror-vue. Ветка **codex/automation-baseline**. Последний проверенный код **dfd202a1ee2fa7f88f76cfab824c4f975009029b**. Сверить HEAD и дельту. Один пакет. Node 24, pnpm 10.28.0.
+Репозиторий Nidze0127/eldritch-horror-vue. Ветка **codex/automation-baseline**. Последний проверенный код **9cb08118fb9efc4bc2fc71a56266fa78563904d4**. Сверить HEAD и дельту. Один пакет. Node 24, pnpm 10.28.0.
 
-## G2 • стартовые активы Марка в бою • рекомендация GPT-6.3 Medium
+## G2 • стартовый актив Триш в бою на карте • рекомендация GPT-6.2 Medium
 
-1. Прочесть AGENTS.md, G2 в ROADMAP.md, PROJECT_MAP.md и уровни docs/exec-plans/manual-development.md. Сверить карты `.38 Revolver` и `Kerosene` и правило единственного наибольшего бонуса из docs/rules/base-game-rulebook.md.
-2. Воспроизвести отказ `MONSTER_EFFECT_UNSUPPORTED` при `RESOLVE_COMBAT_ENCOUNTER` с обоими стартовыми активами Марка на поле с обычным монстром. Проверить `boardCombatAssetsSupported`, продолжение в packages/engine/src/index.ts и расчёт бонусов в lightning-gun.ts.
-3. В одном боевом контакте проверить пассивные +2 Силы револьвера и добровольный сброс керосина для +5 Силы. Проверить выбор наибольшего бонуса, сохранение керосина при отказе, закрытый выбор владельца, восстановление, отказ при непроверенном владении и запрет повторного расхода. Начать с боя на карте, оставив вложенные засады под действующей проверкой применимости.
-4. L3 и content:validate при изменении каталога. Сохранить G1 на версии 17 напрямую и через Colyseus, а также регрессии Марка в sea-reckoning.test.ts. Если нужен сетевой контракт для боевого выбора, сверить EXPANSIONS.md и границу приватных сообщений. GPT-6.3 Medium рекомендована из-за состояния выбора, расхода физической карты и восстановления.
+1. Прочесть AGENTS.md, G2 в ROADMAP.md, PROJECT_MAP.md и уровни docs/exec-plans/manual-development.md. Сверить apps/web/public/cards/assets/45_automatic.webp и правило наибольшего бонуса из docs/rules/base-game-rulebook.md.
+2. Воспроизвести отказ `MONSTER_EFFECT_UNSUPPORTED` команды `FIGHT_MONSTER` со стартовым `asset_45_automatic` Триш. Проверить `boardCombatAssetsSupported`, `boardStrengthBonuses`, `boardCombatBinding` в packages/engine/src/index.ts и `verifiedCombatItem` в board-combat.ts. Расширить уже существующую проверку пассивного бонуса Силы.
+3. Пройти бой с обычным монстром. Проверить +3 только к Силе, наибольший предметный бонус при нескольких источниках, отсутствие сброса, сохранность при прерывании, повтор, приватность, отказ при дубликате или подмене определения. Вложенные засады требуют отдельной проверки.
+4. L3. Регрессии Марка в packages/engine/test/board-prevention.test.ts, sea-reckoning.test.ts и apps/server/test/BoardPrevention.test.ts. Проверить G1 до версии 17 напрямую и через Colyseus. При изменениях сети — multiplayer и automatic-reconnect. Для текущего среза достаточно GPT-6.2 Medium благодаря существующему обработчику пассивного бонуса.
