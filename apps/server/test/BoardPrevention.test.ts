@@ -8,6 +8,62 @@ import { commandErrorMessageType, commandMessageType, pendingDecisionMessageType
 
 export function registerBoardPreventionTests(getServer: () => ColyseusTestServer<typeof config>): void {
   describe("Board combat prevention room", () => {
+    it("restores Mark’s private Strength choice and spends Kerosene once", async () => {
+      const server = getServer();
+      const room = await server.createRoom<GameRoom>("game", {});
+      const host = await server.connectTo(room, { displayName: "Host" });
+      const guest = await server.connectTo(room, { displayName: "Guest" });
+      const internal = room as unknown as {
+        toEngineState(): GameState;
+        applyEngineState(state: GameState): void;
+        createEngineContext(command: GameCommand): EngineContext;
+      };
+      const state = internal.toEngineState();
+      const owner = state.players[0]!;
+      state.privateState.spells = createSpellInventory(baseGameSpells, state.players.map(player => player.id),
+        createDeterministicEngineContext({ shuffleIndexes: Array<number>(19).fill(0) }));
+      state.phase = "encounter";
+      state.activePlayerId = state.leadInvestigatorId = owner.id;
+      state.ancientOneId = "azathoth";
+      state.doom = 8;
+      state.monsters = [{ id: "night1", monsterId: "monster_nightgaunt", locationId: "arkham", damage: 0 }];
+      state.monsterLocationIds = ["arkham"];
+      state.privateState.tokenPoolById.monsters = [];
+      Object.assign(owner, { investigatorId: "mark_harrigan", locationId: "arkham", health: 8, sanity: 4,
+        assetIds: ["asset_38_revolver", "asset_kerosene"] });
+      Object.assign(state.players[1]!, { investigatorId: "jim_culver", locationId: "london", health: 5, sanity: 4 });
+      internal.applyEngineState(state);
+      const original = internal.createEngineContext.bind(room);
+      let rolls = 0;
+      internal.createEngineContext = command => ({ ...original(command), rollDie: () => { rolls++; return 6; } });
+      const messages: PendingDecision[] = [];
+      guest.onMessage(pendingDecisionMessageType, (decision: PendingDecision) => messages.push(decision));
+      const offer = host.waitForMessage(pendingDecisionMessageType);
+      host.send(commandMessageType, { expectedStateVersion: state.stateVersion,
+        command: { type: "FIGHT_MONSTER", monsterInstanceId: "night1" } });
+      const choice = await offer as PendingDecision;
+      assert.deepEqual(choice.optionIds, ["asset_kerosene", "skip"]);
+      assert.equal(rolls, 4);
+      assert.equal(JSON.stringify(room.state).includes("Discard Kerosene"), false);
+      const command = { type: "RESOLVE_DECISION", decisionId: choice.id, selectedOptionIds: ["asset_kerosene"] };
+      const reject = guest.waitForMessage(commandErrorMessageType);
+      guest.send(commandMessageType, { expectedStateVersion: room.state.stateVersion, command });
+      assert.equal((await reject as { code: string }).code, "NOT_DECISION_OWNER");
+      const refreshed = host.waitForMessage(pendingDecisionMessageType);
+      internal.applyEngineState(JSON.parse(JSON.stringify(internal.toEngineState())));
+      assert.deepEqual(await refreshed, choice);
+      const received = room.waitForMessage(commandMessageType);
+      host.send(commandMessageType, { expectedStateVersion: room.state.stateVersion, command });
+      await received;
+      const done = internal.toEngineState();
+      assert.equal(rolls, 11);
+      assert.equal(done.stateVersion, state.stateVersion + 2);
+      assert.deepEqual(done.players[0]!.assetIds, ["asset_38_revolver"]);
+      assert.deepEqual(done.assetDiscardIds, ["asset_kerosene"]);
+      assert.equal(done.privateState.boardCombat, undefined);
+      assert.deepEqual(messages, []);
+    });
+
     for (const option of ["asset_whiskey", "skip", "tamper"]) it(`privately restores colleague prevention and resolves once (${option})`, async () => {
       const server = getServer(), room = await server.createRoom<GameRoom>("game", {});
       const host = await server.connectTo(room, { displayName: "Host" }), guest = await server.connectTo(room, { displayName: "Guest" });

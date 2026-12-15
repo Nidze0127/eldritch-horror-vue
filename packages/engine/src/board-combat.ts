@@ -1,5 +1,5 @@
 import type { StandardCombatInput, StandardCombatResult } from "./combat.js";
-import type { MonsterInstance } from "./index.js";
+import type { GameContent, MonsterInstance } from "./index.js";
 import type { MythosLossCheckpoint } from "./mythos-prevention.js";
 
 /** Server-private single combat, retained across the two distinct ordinary-loss effects. */
@@ -8,9 +8,22 @@ export interface BoardCombatCheckpoint {
   instance: MonsterInstance;
   binding: string;
   input: StandardCombatInput;
-  stage: "horror" | "strength";
+  stage: "horror" | "kerosene" | "strength";
+  keroseneDecisionId?: string;
+  spentKerosene?: true;
   result: StandardCombatResult;
   loss: MythosLossCheckpoint;
   sanityLost: number;
   advanceEncounter: boolean;
+}
+
+export const keroseneId = "asset_kerosene";
+export const revolverId = "asset_38_revolver";
+
+export function verifiedCombatItem(content: GameContent, id: string): boolean {
+  const definitions = content.assets.filter(card => card.id === id);
+  const card = definitions[0];
+  return definitions.length === 1 && card?.nonCombatEncounterSupport === "irrelevant"
+    && card.engineEffects.length === 0 && !!card.traits?.includes("item")
+    && (id === keroseneId || id === revolverId && card.traits.includes("weapon"));
 }

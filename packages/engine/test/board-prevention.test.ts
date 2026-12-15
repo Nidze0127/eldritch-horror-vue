@@ -1,3 +1,5 @@
+import { baseGameAssets } from "../../content/src/assets.js";
+import { baseGameInvestigators } from "../../content/src/investigators.js";
 import { describe, expect, it } from "vitest";
 import { createDeterministicEngineContext, executeCommand, projectStateForPlayer, type GameContent, type GameState, type CommandResult } from "../src/index.js";
 
@@ -91,5 +93,107 @@ describe("standard board combat prevention",()=>{
     const {state,rules}=fixture();const first=start(state,rules);const health=unwrap(choose(first,rules,"skip",[1,1]));
     expect(health.activePlayerId).toBe("host");expect(health.encounteredMonsterInstanceIds??[]).toEqual([]);
     const done=unwrap(choose(restore(health),rules,"skip"));expect(done.activePlayerId).toBe("guest");expect(done.players[0]!.health).toBe(3);expect(done.monsters![0]!.damage).toBe(0);
+  });
+});
+
+describe("Mark’s combat Items", () => {
+  const mark = baseGameInvestigators.find(card => card.id === "mark_harrigan")!;
+  const kerosene = "asset_kerosene";
+  const revolver = "asset_38_revolver";
+
+  function combat() {
+    const { state, rules } = fixture();
+    rules.assets = baseGameAssets;
+    rules.investigators = { [mark.id]: mark };
+    Object.assign(state.players[0]!, {
+      investigatorId: mark.id, health: mark.health, sanity: mark.sanity, assetIds: [...mark.startingAssetIds],
+    });
+    state.players[1]!.assetIds = [];
+    return { state, rules };
+  }
+
+  it.each([[kerosene, 9], ["skip", 6]] as const)("uses the highest Item bonus for %s after Horror", (option, count) => {
+    const { state, rules } = combat();
+    const paused = start(state, rules, [1, 1, 1, 1]);
+    expect(paused.players[0]!.sanity).toBe(2);
+    expect(projectStateForPlayer(paused, "host").pendingDecision).toMatchObject({ optionIds: [kerosene, "skip"] });
+    for (const viewer of ["guest", undefined]) {
+      const view = projectStateForPlayer(paused, viewer);
+      expect(view.pendingDecision).not.toHaveProperty("optionIds");
+      expect(view.pendingDecision).not.toHaveProperty("optionLabels");
+      expect(view).not.toHaveProperty("privateState");
+    }
+    expect(choose(paused, rules, option)).toMatchObject({ ok: false, error: { code: "NOT_DECISION_OWNER" } });
+    const resolve = (input: GameState) => choose(input, rules, option, Array(count).fill(6), "host");
+    const result = resolve(restore(paused));
+    expect(resolve(paused)).toEqual(result);
+    const done = unwrap(result);
+    expect(done.players[0]!.assetIds).toEqual(option === "skip" ? [revolver, kerosene] : [revolver]);
+    expect(done.assetDiscardIds).toEqual(option === "skip" ? [] : [kerosene]);
+    expect(done.players[0]!.sanity).toBe(2);
+    expect(done.monsters).toEqual([]);
+    expect(done.privateState.boardCombat).toBeUndefined();
+    if (result.ok) expect(result.events).toContainEqual(expect.objectContaining({
+      type: "COMBAT_RESOLVED", strengthDice: Array(count).fill(6), horrorDice: [1, 1, 1, 1], sanityLost: 2,
+    }));
+    expect(executeCommand(done, "host", { type: "RESOLVE_DECISION", decisionId: paused.pendingDecision!.id,
+      selectedOptionIds: [option] }, rules, ctx()).ok).toBe(false);
+  });
+
+  it.each(["missing", "duplicate", "definition", "options", "owner", "input"])("rejects changed %s before rolling", mode => {
+    const { state, rules } = combat();
+    const paused = restore(start(state, rules, [6, 6, 6, 6]));
+    if (mode === "missing") paused.players[0]!.assetIds.pop();
+    if (mode === "duplicate") paused.privateState.deckOrderById.assets = [kerosene];
+    if (mode === "definition") rules.assets = [...rules.assets, rules.assets.find(asset => asset.id === revolver)!];
+    if (mode === "options") paused.pendingDecision!.optionIds.push("extra");
+    if (mode === "owner") paused.pendingDecision!.playerId = "guest";
+    if (mode === "input") paused.privateState.boardCombat!.input.strength++;
+    const before = structuredClone(paused);
+    expect(choose(paused, rules, "skip", [], paused.pendingDecision!.playerId)).toMatchObject({
+      ok: false, error: { code: "INVALID_COMBAT" },
+    });
+    expect(paused).toEqual(before);
+  });
+
+  it("rejects unverified Items before Horror", () => {
+    const { state, rules } = combat();
+    state.players[0]!.assetIds.push("asset_spirit_dagger");
+    expect(executeCommand(state, "host", { type: "FIGHT_MONSTER", monsterInstanceId: "m1" }, rules, ctx()))
+      .toMatchObject({ ok: false, error: { code: "MONSTER_EFFECT_UNSUPPORTED" } });
+  });
+
+  it("rolls back a failed payment and restores prevention after spending once", () => {
+    const { state, rules } = combat();
+    state.players[1]!.assetIds = ["asset_whiskey", "asset_bandages"];
+    const horror = start(state, rules, [1, 1, 1, 1]);
+    const paused = unwrap(choose(restore(horror), rules, "asset_whiskey"));
+    const before = structuredClone(paused);
+    const random = ctx([1, 2, 3]);
+    expect(executeCommand(paused, "host", { type: "RESOLVE_DECISION", decisionId: paused.pendingDecision!.id,
+      selectedOptionIds: [kerosene] }, rules, random)).toMatchObject({ ok: false, error: { code: "RANDOM_INPUT_REQUIRED" } });
+    expect(random.rollDie()).toBe(1);
+    expect(paused).toEqual(before);
+    const health = unwrap(choose(restore(paused), rules, kerosene, Array(9).fill(1), "host"));
+    expect(health.assetDiscardIds).toEqual(["asset_whiskey", kerosene]);
+    const tampered = restore(health);
+    tampered.assetDiscardIds.pop();
+    expect(choose(tampered, rules, "asset_bandages")).toMatchObject({ ok: false, error: { code: "INVALID_COMBAT" } });
+    const done = unwrap(choose(restore(health), rules, "asset_bandages"));
+    expect(done.players[0]).toMatchObject({ sanity: 4, health: 8, assetIds: [revolver] });
+    expect(done.assetDiscardIds).toEqual(["asset_whiskey", kerosene, "asset_bandages"]);
+    expect(done.activePlayerId).toBe("guest");
+  });
+
+  it("skips the Item choice after lethal Horror or without a Strength check", () => {
+    const { state, rules } = combat();
+    state.players[0]!.sanity = 1;
+    const dead = start(state, rules, [1, 1, 1, 1]);
+    expect(dead.pendingDefeat?.causes).toEqual(["sanity"]);
+    expect(dead.pendingDecision).toBeUndefined();
+    rules.monsters = [{ ...rules.monsters![0]!, damageCheck: null }];
+    const done = start(state, rules, [6, 6, 6, 6]);
+    expect(done.pendingDecision).toBeUndefined();
+    expect(done.players[0]!.assetIds).toEqual([revolver, kerosene]);
   });
 });

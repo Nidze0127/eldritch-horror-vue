@@ -59,7 +59,7 @@ import { type PurchaseGainCheckpoint } from "./sanctuary-gain.js";
 import { artifactPhysicalIds, artifactSupplyIsValid, recycleArtifacts } from "./artifact-lifecycle.js";
 import { validateItemRewards, reserveItemRewardIds, gainEncounterItem, recycleEncounterAssets } from "./encounter-item-rewards.js";
 import { hasStatueDefinition, artifactCluesAreValid, uniqueStatue, statueId } from "./statue.js";
-import type { BoardCombatCheckpoint } from "./board-combat.js";
+import { keroseneId, revolverId, verifiedCombatItem, type BoardCombatCheckpoint } from "./board-combat.js";
 import { mythosPreventionSources, offerMythosPrevention, boundMythosPrevention, consumePrevention, isPreventionSelection, type MythosLossCheckpoint } from "./mythos-prevention.js";
 import { namedAmbushStats } from "./named-ambush.js";
 import { validateLocationState, removeLocationEncounterCard, finishLocationEncounterCard } from "./location-state.js";
@@ -851,7 +851,7 @@ export function resolveCombatEncounter(state: GameState, playerId: string, monst
   const input = {
     will: investigator.skills.will, strength: investigator.skills.strength,
     willItemBonuses: combatItemBonuses(state, player, content, "will"),
-    strengthItemBonuses: combatItemBonuses(state, player, content, "strength"),
+    strengthItemBonuses: boardStrengthBonuses(state, player, content),
     willImprovement: player.skillImprovements.will, strengthImprovement: player.skillImprovements.strength,
     successThreshold: conditionSuccessThreshold(player.conditionIds ?? []),
     currentHealth: player.health ?? 0, currentSanity: player.sanity ?? 0,
@@ -870,14 +870,22 @@ export function resolveCombatEncounter(state: GameState, playerId: string, monst
   return continueBoardCombat(next, content, context);
 }
 
-/** Only exact implemented discard-prevention Items may cross the existing Asset boundary. */
-function boardCombatAssetsSupported(state: GameState, player: EnginePlayer, content: GameContent, allowSilverKey = false): boolean {
+function boardStrengthBonuses(state: GameState, player: EnginePlayer, content: GameContent): number[] {
+  const bonuses = combatItemBonuses(state, player, content, "strength");
+  if (player.assetIds.includes(revolverId)) bonuses.push(2);
+  return bonuses;
+}
+
+function boardCombatAssetsSupported(state: GameState, player: EnginePlayer, content: GameContent, boardEncounter = false): boolean {
   // Board combat has no shared-test reroll checkpoint. The Key's applicable
   // payment here is the explicit Statue reaction; encounter test guards remain.
-  const key = allowSilverKey && player.artifactIds?.includes(silverKeyId);
+  const key = boardEncounter && player.artifactIds?.includes(silverKeyId);
   const withoutKey = key ? { ...player, artifactIds: player.artifactIds!.filter(id => id !== silverKeyId) } : player;
   return (!key || !!silverKeyStateBinding(state, content)) && supportsEncounterArtifacts(state, withoutKey, content, []) && player.assetIds.every(id => {
     const asset = content.assets.find(candidate => candidate.id === id);
+    if (boardEncounter && (id === revolverId || id === keroseneId)) {
+      return verifiedCombatItem(content, id) && physicalAssetIsUnique(state, id);
+    }
     const resource = id === "asset_whiskey" ? "sanity" : id === "asset_bandages" ? "health" : undefined;
     return resource && physicalAssetIsUnique(state, id) && asset?.nonCombatEncounterSupport === `${resource}_prevention`
       && asset.engineEffects.length === 1 && asset.engineEffects.every(effect =>
@@ -888,7 +896,13 @@ function boardCombatAssetsSupported(state: GameState, player: EnginePlayer, cont
 
 function boardCombatBinding(state: GameState, playerId: string, content: GameContent): string {
   const player = state.players.find(player => player.id === playerId);
+  const items = player?.assetIds.filter(id => id === keroseneId || id === revolverId);
+  const pending = state.privateState.boardCombat;
   return JSON.stringify({ phase: state.phase, activePlayerId: state.activePlayerId, turn: state.turnNumber,
+    items: items?.length ? items : undefined,
+    spentKerosene: pending?.spentKerosene,
+    kerosene: pending?.stage === "kerosene" ? { id: pending.keroseneDecisionId, input: pending.input,
+      result: pending.result, sanityLost: pending.sanityLost, advance: pending.advanceEncounter } : undefined,
     player: player && { id: player.id, investigatorId: player.investigatorId, locationId: player.locationId,
       health: player.health, sanity: player.sanity, defeated: player.defeated, eliminated: player.eliminated,
       improvements: player.skillImprovements, conditions: player.conditionIds },
@@ -907,13 +921,17 @@ function validBoardCombat(state: GameState, content: GameContent): boolean {
   const player = state.players.find(player => player.id === pending.playerId);
   return instances.length === 1 && JSON.stringify(instances[0]) === JSON.stringify(pending.instance)
     && !!player && JSON.stringify(pending.input.willItemBonuses ?? []) === JSON.stringify(combatItemBonuses(state, player, content, "will"))
-    && JSON.stringify(pending.input.strengthItemBonuses ?? []) === JSON.stringify(combatItemBonuses(state, player, content, "strength"))
+    && JSON.stringify(pending.input.strengthItemBonuses ?? []) === JSON.stringify(boardStrengthBonuses(state, player, content))
+    && (!pending.spentKerosene || pending.stage === "strength" && state.assetDiscardIds.includes(keroseneId)
+      && physicalAssetIsUnique(state, keroseneId) && verifiedCombatItem(content, keroseneId))
     && boardCombatAssetsSupported(state, player, content, true)
     && !spellEffectIsUnsupported(state, pending.playerId, "combat", content)
     && pending.loss.playerId === pending.playerId && pending.loss.cardId === pending.instance.id
     && pending.loss.clueLoss === 0 && Number.isInteger(pending.loss.healthLoss) && Number.isInteger(pending.loss.sanityLoss)
     && pending.loss.healthLoss >= 0 && pending.loss.sanityLoss >= 0
-    && (pending.stage === "horror" ? pending.loss.healthLoss === 0 && pending.loss.sanityLoss <= pending.result.sanityLost
+    && (pending.stage === "kerosene" ? !!pending.input.damageCheck && player.assetIds.includes(keroseneId)
+      && pending.loss.healthLoss === 0 && pending.loss.sanityLoss === 0
+      : pending.stage === "horror" ? pending.loss.healthLoss === 0 && pending.loss.sanityLoss <= pending.result.sanityLost
       : pending.stage === "strength" && pending.loss.sanityLoss === 0 && pending.loss.healthLoss <= pending.result.healthLost);
 }
 
@@ -931,6 +949,22 @@ function completeBoardCombat(state: GameState, events: GameEvent[], pending: Boa
     return success(advanced.state, [...events, ...advanced.events]);
   }
   return success(state, events);
+}
+
+function rollBoardStrength(state: GameState, pending: BoardCombatCheckpoint, content: GameContent,
+  context: EngineContext, events: GameEvent[]): CommandResult {
+  const horrorTest = pending.result.horrorTest;
+  const bonuses = [...(pending.input.strengthItemBonuses ?? [])];
+  if (pending.spentKerosene) bonuses.push(5);
+  pending.result = resolveStandardCombat({ ...pending.input, horrorCheck: null, strengthItemBonuses: bonuses }, context.rollDie);
+  pending.result.healthLost = pending.input.damageCheck ? Math.max(0, pending.input.damageCheck.damage - pending.result.strengthTest!.successes) : 0;
+  pending.result.horrorTest = horrorTest;
+  pending.stage = "strength";
+  delete pending.keroseneDecisionId;
+  pending.loss = { cardId: pending.instance.id, playerId: pending.playerId, healthLoss: pending.result.healthLost, sanityLoss: 0, clueLoss: 0, declinedAssetIds: [] };
+  pending.binding = boardCombatBinding(state, pending.playerId, content);
+  const continued = continueBoardCombat(state, content, context);
+  return continued.ok ? { ...continued, events: [...events, ...continued.events] } : continued;
 }
 
 function continueBoardCombat(state: GameState, content: GameContent, context: EngineContext): CommandResult {
@@ -956,17 +990,24 @@ function continueBoardCombat(state: GameState, content: GameContent, context: En
         horrorDice: pending.result.horrorTest?.dice ?? [], strengthDice: [], sanityLost: pending.sanityLost, healthLost: 0, monsterHealthLost: 0 });
       return completeBoardCombat(damaged.state, [...events, ...damaged.events], pending);
     }
-    const horrorTest = pending.result.horrorTest;
-    pending.input.currentSanity = damaged.state.players.find(player => player.id === pending.playerId)!.sanity!;
-    pending.result = resolveStandardCombat({ ...pending.input, horrorCheck: null }, context.rollDie);
-    pending.result.healthLost = pending.input.damageCheck ? Math.max(0, pending.input.damageCheck.damage - pending.result.strengthTest!.successes) : 0;
-    pending.result.horrorTest = horrorTest;
-    pending.stage = "strength";
-    pending.loss = { cardId: pending.instance.id, playerId: pending.playerId, healthLoss: pending.result.healthLost, sanityLoss: 0, clueLoss: 0, declinedAssetIds: [] };
+    const player = damaged.state.players.find(player => player.id === pending.playerId)!;
+    pending.input.currentSanity = player.sanity!;
     damaged.state.privateState.boardCombat = pending;
-    pending.binding = boardCombatBinding(damaged.state, pending.playerId, content);
-    const continued = continueBoardCombat(damaged.state, content, context);
-    return continued.ok ? { ...continued, events: [...damaged.events, ...continued.events] } : continued;
+    if (pending.input.damageCheck && player.assetIds.includes(keroseneId)) {
+      pending.stage = "kerosene";
+      pending.loss.sanityLoss = 0;
+      pending.keroseneDecisionId = context.createId();
+      pending.binding = boardCombatBinding(damaged.state, pending.playerId, content);
+      damaged.state.pendingDecision = {
+        id: pending.keroseneDecisionId, kind: "encounter_choice", playerId: pending.playerId, visibility: "owner",
+        prompt: "Choose an Item effect before the Strength test.", optionIds: [keroseneId, "skip"],
+        optionLabels: { [keroseneId]: "Discard Kerosene for +5 Strength", skip: "Keep Kerosene" },
+        minSelections: 1, maxSelections: 1,
+      };
+      damaged.state.stateVersion = state.stateVersion;
+      return success(damaged.state, damaged.events);
+    }
+    return rollBoardStrength(damaged.state, pending, content, context, damaged.events);
   }
   const result = pending.result;
   const target = next.monsters!.find(monster => monster.id === pending.instance.id)!;
@@ -2944,7 +2985,7 @@ export function executeCommand(state: GameState, actorPlayerId: string, command:
   const map = currentBoard(content.map, state.boardChanges);
   if (map !== content.map) content = { ...content, map };
   if (!validReaction(state, content)) return failure("INVALID_DECISION_SELECTION", "Invalid reaction state.");
-  if (state.pendingDecision?.kind === "pack_reaction" && command.type !== "RESOLVE_DECISION") return failure("DECISION_PENDING", "Resolve the pending decision first.");
+  if ((state.pendingDecision?.kind === "pack_reaction" || state.privateState.boardCombat?.stage === "kerosene") && command.type !== "RESOLVE_DECISION") return failure("DECISION_PENDING", "Resolve the pending decision first.");
   if ((state.privateState.lightningAction || state.pendingDecision?.continuation === "lightning_damage_prevention")
     && (command.type !== "RESOLVE_DECISION" || !state.privateState.lightningAction || state.pendingDecision?.continuation !== "lightning_damage_prevention")) return failure("ARTIFACT_UNAVAILABLE", "Finish the original Lightning Gun action first.");
   if (!trishWorldCheckpointValid(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The original Trish encounter source changed.");
@@ -2962,6 +3003,9 @@ export function executeCommand(state: GameState, actorPlayerId: string, command:
   if (!validAmbushResume(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The original ambush source or checkpoint changed.");
   const transition = () => sealTrishWorldResult(sealKeyEncounterResult(sealKeyConditionResult(sealKeyPatrollingResult(sealKeyArrestsResult(sealKeyInformationResult(sealKeyRestResult(sealKeyTomeResult(sealKeySpellResult(sealKeyAcquireResult(sealGlassResult(sealGateBoxResult(sealAmbushResult(executeCommandUnsealed(state, actorPlayerId, command, content, context), content), content), content), content), content), content), content), content), content), content), content), content), content);
   if (context && command.type === "RESOLVE_DECISION" && state.pendingLocationEncounter?.deck === "other_world") return withOtherWorldRandomTransaction(context, transition);
+  if (context && command.type === "RESOLVE_DECISION" && state.privateState.boardCombat?.stage === "kerosene") {
+    return withLocationRandomTransaction(context, transition);
+  }
   return transition();
 }
 
@@ -3418,6 +3462,27 @@ function executeCommandImpl(
       || selections.some((selection) => !decision.optionIds.includes(selection))
     ) {
       return failure("INVALID_DECISION_SELECTION", "The selected options are not legal for this decision.");
+    }
+    const combat = next.privateState.boardCombat;
+    if (combat?.stage === "kerosene") {
+      if (!context) return failure("RANDOM_INPUT_REQUIRED", "Combat continuation requires server dice.");
+      if (!validBoardCombat(next, content) || actorPlayerId !== combat.playerId || decision.id !== combat.keroseneDecisionId
+        || decision.kind !== "encounter_choice" || decision.visibility !== "owner" || decision.continuation !== undefined
+        || decision.minSelections !== 1 || decision.maxSelections !== 1 || decision.optionIds.length !== 2
+        || decision.optionIds[0] !== keroseneId || decision.optionIds[1] !== "skip") {
+        return failure("INVALID_COMBAT", "The original combat Item choice is no longer available.");
+      }
+      const events: GameEvent[] = [];
+      if (selections[0] === keroseneId) {
+        combat.spentKerosene = true;
+        actor.assetIds.splice(actor.assetIds.indexOf(keroseneId), 1);
+        next.assetDiscardIds.push(keroseneId);
+        events.push({ type: "ASSET_DISCARDED", playerId: actorPlayerId, assetId: keroseneId, reason: "encounter" });
+      }
+      next.pendingDecision = undefined;
+      const result = rollBoardStrength(next, combat, content, context, events);
+      if (result.ok) result.state.stateVersion = state.stateVersion + 1;
+      return result;
     }
     if (decision.kind === "pack_reaction") return resolveReaction(next, content, selections[0]!);
     if (decision.continuation === "trish_peer_consent") {
