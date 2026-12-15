@@ -1,21 +1,9 @@
-# Codex Repository Instructions
+# Codex • работа по команде
 
-This repository is an authoritative multiplayer web implementation of Eldritch Horror.
+По «Продолжай» прочти HANDOFF.md, строку следующего пакета в ROADMAP.md и нужную область PROJECT_MAP.md. Выполни **один** пакет. Явное задание пользователя имеет приоритет. Проверь текущий HEAD, изменения и принадлежность файлов. При расхождении со стабильной точкой изучи дельту. Ветка указана в HANDOFF. Расписание, новые параллельные сессии, merge и деплой требуют отдельной команды.
 
-Before non-trivial changes:
-
-1. Read `CODEX.md` for architecture, boundaries, testing, and working conventions.
-2. Read relevant files under `docs/` for the subsystem being changed.
-3. Inspect installed dependency versions before using framework-specific APIs, especially Colyseus.
-
-Core invariants:
-
-- Server owns canonical game state.
-- Clients send commands/intents; they do not decide authoritative rule outcomes.
-- `packages/engine` stays pure TypeScript and framework/network/database independent.
-- Hidden information stays server-side.
-- New rules and multiplayer behavior require tests.
-- Runtime-validate network input.
-- Do not overwrite unrelated user changes or commit secrets.
-
-Before completion, run the relevant repository checks (target baseline: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`) and report anything that could not be run.
+- Используй тематические разделы CODEX.md, ARCHITECTURE.md и заметки подсистемы. Перед вызовами SDK проверь установленную версию. Ищи через rg, читай определения, вызывающий код, тесты и зависимости по необходимости. Полный аудит повторяй при конкретном риске. Не загружай целиком каталоги, сканы, сборки, node_modules или успешные логи. Расширяй анализ при затронутых инвариантах.
+- Сервер проверяет вход, владеет состоянием и случайностью. Клиент отправляет намерения. Закрытые данные остаются у сервера. Движок — чистый TypeScript. Правила сверяй с источниками, покрывай изменения тестами. Сохраняй регрессии и ожидаемые результаты. Береги чужие правки и секреты. Без force push.
+- Уровни проверок и владение ветками — docs/exec-plans/manual-development.md. Для изменений контрактов проверь EXPANSIONS.md. Условие остановки рефакторинга — ROADMAP.md.
+- Выбирай минимальную надёжную доступную модель. Рутинные данные и переводы — экономичная, GPT-6.2 Low для локальных правок и тестов, 6.2 Medium для обычной разработки, 6.3 Medium для состояния, сети и архитектуры, 6.3 High для доказанно сложной диагностики или независимого глубокого аудита. При повышении запиши причину. Указывай рекомендацию отдельно от фактической модели.
+- Закрой пакет проверками и просмотром diff. Опубликуй код в рабочей ветке, зафиксируй проверенный SHA в HANDOFF.md следующим коммитом документации. Обнови PROGRESS.md, очередь и карту только по изменившимся фактам. Кратко по-русски сообщи результат, проверки, ограничения, следующий пакет и модель с reasoning. После крупной подсистемы предложи новый чат. Не вставляй большие листинги.

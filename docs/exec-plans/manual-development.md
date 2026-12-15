@@ -1,26 +1,25 @@
-# On-demand development
+# Проверки и независимые сессии
 
-Start work only on an explicit request in chat. No timer, issue watcher, model API or automatic merge is configured. The GitHub workflow runs verification only.
+Node 24, pnpm из package.json. На чистом checkout или при смене lockfile выполнить `pnpm install --frozen-lockfile`. Турбо учитывает зависимости сборки. Для локального повтора одной ошибки запускать исходную команду напрямую.
 
-## One iteration
+| Уровень | Минимум и расширение |
+| --- | --- |
+| L1 • правка | Один целевой файл, например `pnpm --filter @eldritch/engine exec vitest run test/content-packs.test.ts`. Для сервера `pnpm --filter server exec mocha -r tsx test/SaveStore.test.ts --exit --timeout 15000`. |
+| L2 • задача | L1 плюс тесты вызывающих и зависимых модулей, негативный путь, typecheck и lint затронутых пакетов. Для отдельного пакета `pnpm --filter @eldritch/engine test`. Для каталогов `pnpm content:validate`. |
+| L3 • пакет | L2 плюс интеграции, регрессии и сборка затронутых проектов. Для общих правил, состояния, RNG и сети — полные engine/protocol/server, проверки видимости, повтора и восстановления. Для UI и сетевого поведения — два браузера, reconnect, затронутые специальные конфиги. Сохранения проверять на старом файле, рестарте и ошибке записи. |
+| L4 • до merge | Все четыре команды из CODEX §15 из корня, `pnpm test:e2e --workers=1`, отдельно все отслеживаемые специальные playwright.*.config.ts с их фикстурами. Проверить git diff --check и отсутствие секретов. Устранить ошибки или зафиксировать блокировку merge. |
+| CI • интеграция | project-checks.yml запускает lint, typecheck, test, build на push и PR в master/main и codex/automation-baseline. Для ручного запуска с Chromium включить browser_smoke. Проверить итог для конкретного SHA. CI ничего не сливает. |
 
-1. Read AGENTS.md, CODEX.md, the relevant subsystem notes, current branch diff and latest test results. Pick the requested task or the first unverified milestone below. Avoid unrelated edits.
-2. Use an isolated codex/ branch from current master for each independent change. Resume the existing branch for unfinished work. Add a failing test for the behavior where practical.
-3. Make a focused change, run the smallest relevant check, correct failures and review the final diff. Preserve server authority and visibility boundaries.
-4. Verify using the commands below. Report the branch, commit, test results, blockers and next step in Russian. Distinguish unrun checks from failures. Stop at the end of the requested scope. Leave merge and deployment to an explicit decision.
+Кратко на Linux или в CI — `node scripts/check-summary.mjs pnpm test`. Скрипт передаёт код возврата, показывает время, доступные счётчики и при ошибке диагностику с хвостом. Подробный вывод получать повтором целевой команды. Web test сейчас вызывает typecheck. Реальный браузер требует Playwright. Число пропусков и непройденных проверок указывать отдельно.
 
-## First milestones
+## Что делает машина
 
-- Establish a reproducible baseline on Node 24 with pnpm pinned by package.json. Record failing commands and verify two separate browser sessions can join the same room.
-- Cover reconnect and stale commands with server tests. Assert that a second room cannot observe the first room's state.
-- Test the persistence boundary with a restart and a pending decision. Keep private state out of client snapshots.
+- content:validate уже запускает Vitest со схемами Zod, проверками уникальности, manifest, ссылок и непустых изображений. Каталоги пересобирать адресными *:generate и assets:data из package.json только при смене входов. Сверять diff. Для типовых случаев использовать it.each по валидированным данным, для уникальных — независимые ожидаемые результаты.
+- JSON проверять при загрузке через JSON.parse и схему семейства, TS через tsc/Nuxt. Для новых файлов `pnpm exec prettier --check <paths>`. Изменения зависимостей — frozen install и `pnpm audit` при доступности registry. Без автоматических обновлений.
+- До выделения словарей статистика переводов недоступна. В U1 сравнить множества ключей и placeholders по базовому языку, пустые строки и скрытые строки. Сырые тексты карт в браузер не выгружать.
 
-## Verification
+## Параллельная работа только по отдельной команде
 
-Run pnpm install --frozen-lockfile, then pnpm lint, pnpm typecheck, pnpm test and pnpm build. For UI changes run the relevant Playwright scenarios separately.
+От общего проверенного SHA создать `git worktree add -b codex/<package> ../eh-<package> <sha>`. Перед стартом согласовать пакет, владельца, файлы, входной контракт, тест и базовый SHA. Одна ветка на пакет. Владение по PROJECT_MAP. Тесты рядом меняет владелец модуля, отдельный QA владеет tests/e2e. Сервер и SQLite делят GameRoom.ts только последовательно. Один интегратор владеет protocol, engine/index.ts, общими схемами, lockfile, workflow и сводными документами. Сессии передают ему diff, SHA, проверки и риски. При пересечении файлов остановить второй поток и разбить работу.
 
-After project-checks.yml is present on the default branch and Actions is enabled, choose Actions > Project checks > Run workflow and select the branch to verify. Enable the optional browser smoke job to exercise multiplayer room creation, shared actions and reconnect in Chromium. This does not launch an AI coding session. Until then use the local commands above.
-
-## Browser baseline
-
-All four scenarios in multiplayer.spec.ts and automatic-reconnect.spec.ts passed locally in 22.4 seconds. The run used the built Nuxt client, Colyseus and headless Chromium. A local configuration override selected Chromium and launched the TypeScript server through Node with the tsx loader. These scenarios cover joining, synchronized actions and reconnecting to a running server. Recovery after a server restart requires a separate test.
+Сначала принять контракт и фикстуры, затем данные и движок, затем хранилище/сервер, клиент, локализацию и сквозные тесты. Обновить базу ветви без переписи опубликованной истории. После каждого шага проверить совместимость и L3, перед merge — L4. Миграции, секретность, RNG и протокол проверяет независимый ревьюер по diff и негативным сценариям. Интегратор обновляет общий HANDOFF по проверенному результату.

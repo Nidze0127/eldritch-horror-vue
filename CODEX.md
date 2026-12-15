@@ -1,7 +1,7 @@
 # Eldritch Horror Web — Codex Working Guide
 
 This file is the detailed engineering guide for AI-assisted work in this repository.
-Codex should read the root `AGENTS.md` first, then this file before making non-trivial changes.
+Codex should read the root `AGENTS.md` first, then consult the relevant sections of this guide for non-trivial changes.
 
 ## 1. Project Mission
 
@@ -325,7 +325,7 @@ Do not mark TODOs as complete simply because a UI placeholder exists.
 
 For non-trivial tasks:
 
-1. Read `AGENTS.md`, this file, and relevant local docs.
+1. Follow `AGENTS.md` and consult the sections and local docs relevant to the current package.
 2. Inspect the existing implementation before proposing changes.
 3. State a short implementation plan.
 4. Implement the smallest coherent vertical slice.
@@ -336,24 +336,9 @@ For non-trivial tasks:
 
 When uncertain about a rule, do not invent Eldritch Horror behavior. Find the repository rule source/structured content or ask for the missing rule reference if it cannot be inferred safely.
 
-## 19. MVP Priority Order
+## 19. Delivery order
 
-Unless a user task overrides this sequence, prefer work in this order:
-
-1. Monorepo/tooling baseline.
-2. Nuxt app boots.
-3. Colyseus server boots.
-4. One room with two simultaneous browser clients.
-5. Stable player identity + reconnect.
-6. Shared protocol package.
-7. Pure rules-engine skeleton.
-8. Vertical slice: lobby -> choose investigator -> start -> move -> synchronized board update.
-9. Core phases/actions/tests.
-10. Content ingestion/validation pipeline.
-11. Encounters/combat/decks.
-12. Mythos/mysteries/Ancient Ones.
-13. Persistent saves/accounts.
-14. Visual polish and production deployment.
+Use [HANDOFF.md](HANDOFF.md) and [ROADMAP.md](ROADMAP.md) for the active package and release gates. The verification tiers live in [manual-development.md](docs/exec-plans/manual-development.md).
 
 ## 20. Current Non-Goals
 

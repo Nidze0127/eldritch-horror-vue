@@ -1,0 +1,16 @@
+# Карта проекта
+
+От корня. Столбец «Вход» задаёт область чтения и владельца изменений. Поиск по символу — `rg -n 'символ' путь`. Тесты лежат в test рядом с src. Для конкретного правила сначала найти имя в docs/architecture и docs/rules. Исторические планы проверять по коду.
+
+| Область | Вход | Связи и проверки |
+| --- | --- | --- |
+| Протокол | packages/protocol/src/index.ts | ID, команды, события, видимые состояния → движок, GameRoom, web. Проверять совместно |
+| Данные | packages/content/src/index.ts, readiness.ts, card-scan-manifest.ts | Zod и каталоги по семействам, *-rules.ts → правила контактов. test/public-resources.test.ts → apps/web/public |
+| Ядро | packages/engine/src/index.ts | GameState, GameContent, executeCommand, projectPublicState, projectStateForPlayer. Искать команду, затем импорт |
+| Подготовка | packages/engine/src/lobby.ts, setup.ts, research-setup.ts, expeditions.ts | createLobby → START_GAME, engine-context.ts → случайность. content-packs.ts пока внутренний контракт с test/content-packs.test.ts |
+| Действия | packages/engine/src/travel-action.ts, trade-action.ts, rest-action.ts, acquire-assets.ts | active-test-roll.ts → test-reroll-decision.ts → test-reroll-resolution.ts. clue-payment.ts, condition-inventory.ts, reserve.ts |
+| Фазы | packages/engine/src/index.ts, encounter-instructions.ts, mythos-resolution.ts, mythos-zones.ts | board-spawn.ts, board-clues.ts, condition-reckoning.ts, reckoning-order.ts. Тесты искать по continuation |
+| Сеть | apps/server/src/rooms/GameRoom.ts, apps/server/src/rooms/schema, apps/server/src/app.config.ts | Colyseus → engine, protocol и content. Закрытые данные в apps/server/src/private-*.ts. GameRoom.test.ts, RoomSnapshotIsolation.test.ts |
+| Сохранения | apps/server/src/saves.ts, apps/server/src/rooms/GameRoom.ts | Snapshot, SaveStore, takeRestore → test/SaveStore.test.ts. Общая граница с сетью |
+| Клиент | apps/web/app/app.vue, apps/web/app/composables/useGameRoom.ts и apps/web/app/game/ | Компоненты, подключение, личные решения, UI. Локализация пока в текстах. tests/e2e и playwright*.config.ts |
+| Проверки | package.json, turbo.json, scripts/check-summary.mjs, .github/workflows/project-checks.yml | [Уровни и порядок интеграции](docs/exec-plans/manual-development.md) |
