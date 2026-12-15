@@ -1,5 +1,9 @@
 name: Project checks
 on:
+  push:
+    branches: [master, main, codex/automation-baseline]
+  pull_request:
+    branches: [master, main, codex/automation-baseline]
   workflow_dispatch:
     inputs:
       browser_smoke:
@@ -29,12 +33,12 @@ jobs:
           cache: pnpm
       - id: install
         run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
+      - run: node scripts/check-summary.mjs pnpm lint
+      - run: node scripts/check-summary.mjs pnpm typecheck
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-      - run: pnpm test
+      - run: node scripts/check-summary.mjs pnpm test
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-      - run: pnpm build
+      - run: node scripts/check-summary.mjs pnpm build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
   browser-smoke:
     if: ${{ inputs.browser_smoke }}
@@ -52,3 +56,4 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e --workers=1 tests/e2e/multiplayer.spec.ts tests/e2e/automatic-reconnect.spec.ts
+
