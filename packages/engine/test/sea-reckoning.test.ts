@@ -1,8 +1,9 @@
 import { baseGameAssets } from "../../content/src/assets.js";
-import { expect, it } from "vitest";
+import { baseGameInvestigators } from "../../content/src/investigators.js";
+import { describe, expect, it } from "vitest";
 import { baseGameMap } from "../../content/src/map.js";
 import { baseGameMythosCards } from "../../content/src/mythos.js";
-import { createLobby, createDeterministicEngineContext, executeCommand, resolveMythosReckoning, type GameContent, type GameState } from "../src/index.js";
+import { createLobby, createDeterministicEngineContext, executeCommand, projectStateForPlayer, resolveMythosReckoning, type GameContent, type GameState } from "../src/index.js";
 
 function fixture() {
   const state = createLobby(["host", "guest"]);
@@ -94,15 +95,49 @@ it("keeps the combat-only Asset without changing Reckoning order or allowing a s
   expect(resolve(result.state).ok).toBe(false);
 });
 
-it.each(["missing", "ambiguous", "duplicate", "other", "changed"])("rejects %s Asset sources before placing tokens", scenario => {
+it("G2 keeps Mark’s starting Assets through Reckoning and replays from a private snapshot", () => {
   const state = fixture();
+  const mark = baseGameInvestigators.find(card => card.id === "mark_harrigan")!;
+  const held = ["asset_38_revolver", "asset_kerosene"];
+  expect(mark.startingAssetIds).toEqual(held);
+  Object.assign(state.players[0]!, { investigatorId: mark.id, assetIds: [...mark.startingAssetIds] });
   state.players[1]!.assetIds = [automatic.id];
-  if (scenario === "duplicate") state.privateState.deckOrderById.assets = [automatic.id];
-  if (scenario === "other") state.players[0]!.assetIds = ["asset_38_revolver"];
-  const assets = scenario === "missing" ? [] : scenario === "ambiguous" ? [automatic, automatic]
-    : scenario === "changed" ? [{ ...automatic, engineEffects: [{ type: "acquire_six_counts_as_two" as const }] }] : baseGameAssets;
-  const before = structuredClone(state);
-  const code = scenario === "other" || scenario === "changed" ? "RECKONING_UNSUPPORTED" : "ASSET_CONTENT_MISSING";
-  expect(run(state, undefined, assets).result).toMatchObject({ ok: false, error: { code } });
-  expect(state).toEqual(before);
+  state.privateState.deckOrderById.assets = ["asset_puzzle_box"];
+  const snapshot = JSON.stringify(state);
+  const resolve = (input: GameState) => run(input, undefined, baseGameAssets).result;
+  const result = resolve(state);
+  if (!result.ok) throw Error(result.error.message);
+  expect(resolve(JSON.parse(snapshot))).toEqual(result);
+  expect(JSON.stringify(state)).toBe(snapshot);
+  expect(result.state.currentMythosIconIndex).toBe(2);
+  expect(result.state.eldritchTokenLocationIds).toEqual(["space_3", "space_2"]);
+  expect(result.state.assetDiscardIds).toEqual([]);
+  expect(result.state.privateState.deckOrderById.assets).toEqual(["asset_puzzle_box"]);
+  for (const viewer of [undefined, "host", "guest"]) {
+    const view = projectStateForPlayer(result.state, viewer);
+    expect(view.players.map(player => player.assetIds)).toEqual([held, [automatic.id]]);
+    expect(view).not.toHaveProperty("privateState");
+    expect(JSON.stringify(view)).not.toContain("asset_puzzle_box");
+  }
+  expect(resolve(JSON.parse(JSON.stringify(result.state))).ok).toBe(false);
+});
+
+describe.each([automatic.id, "asset_38_revolver", "asset_kerosene"])("%s", id => {
+  const asset = baseGameAssets.find(card => card.id === id)!;
+  it("has no registered engine effects", () => {
+    expect(asset.engineEffects).toEqual([]);
+  });
+
+  it.each(["missing", "ambiguous", "duplicate", "other", "changed"])("rejects %s Asset sources before placing tokens", scenario => {
+    const state = fixture();
+    state.players[1]!.assetIds = [id];
+    if (scenario === "duplicate") state.privateState.deckOrderById.assets = [id];
+    if (scenario === "other") state.players[0]!.assetIds = ["asset_puzzle_box"];
+    const assets = scenario === "missing" ? [] : scenario === "ambiguous" ? [asset, asset]
+      : scenario === "changed" ? [{ ...asset, engineEffects: [{ type: "acquire_six_counts_as_two" as const }] }] : baseGameAssets;
+    const before = structuredClone(state);
+    const code = scenario === "other" || scenario === "changed" ? "RECKONING_UNSUPPORTED" : "ASSET_CONTENT_MISSING";
+    expect(run(state, undefined, assets).result).toMatchObject({ ok: false, error: { code } });
+    expect(state).toEqual(before);
+  });
 });

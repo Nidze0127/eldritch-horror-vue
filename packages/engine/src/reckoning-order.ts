@@ -7,6 +7,9 @@ import { strangeSightingsId, validateMythosZones } from "./mythos-zones.js";
 import { patrollingId } from "./patrolling.js";
 import { bankruptcyId, refillAssetReserve } from "./reserve.js";
 
+// Only scan-verified combat Assets without a Reckoning trigger. Empty engineEffects alone is insufficient.
+const combatOnlyAssets = new Set(["asset_45_automatic", "asset_38_revolver", "asset_kerosene"]);
+
 interface ReckoningHandlers {
   resolveConditionReckoning(state: GameState, playerId: string, cardId: string, content: GameContent, context: EngineContext): CommandResult;
   continuePatrolling(state: GameState, content: GameContent, context: EngineContext, mode: "reckoning"): CommandResult;
@@ -63,8 +66,7 @@ export function resolveReckoning(
   const conditionTriggers = new Map<string, string[]>();
   for (const player of ordered) {
     for (const id of player.assetIds) {
-      // The base .45 Automatic front applies only during Combat Encounters.
-      if (id !== "asset_45_automatic") return failure("RECKONING_UNSUPPORTED", "Possession Reckoning effects are not executable yet.");
+      if (!combatOnlyAssets.has(id)) return failure("RECKONING_UNSUPPORTED", "Possession Reckoning effects are not executable yet.");
       const matches = content.assets.filter(asset => asset.id === id);
       if (matches.length !== 1 || !physicalAssetIsUnique(state, id)) {
         return failure("ASSET_CONTENT_MISSING", "The held Asset must be unique in content and play.");
