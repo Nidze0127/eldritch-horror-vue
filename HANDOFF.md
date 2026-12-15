@@ -1,11 +1,12 @@
-# Продолжение после C1
+# Продолжение после S2
 
-Репозиторий Nidze0127/eldritch-horror-vue. Ветка **codex/automation-baseline**. Последний проверенный код **3ffc82d0c03b45d7d151876da4599894acca656a**. Сверить HEAD и дельту. По «Продолжай» выполнить один пакет S2.
+Репозиторий Nidze0127/eldritch-horror-vue. Ветка **codex/automation-baseline**. Последний проверенный код **e569a123db01e0ddfbd015724560bb612158f6d7**. Сверить HEAD и дельту. По «Продолжай» выполнить один пакет W1.
 
 G1 проходит первый раунд напрямую и по сети. На версии 17 начался второй раунд. Состав, RNG и контрольные точки в apps/server/test/first-round-scenario.ts сохранить. Запуск через GameRoom.test.ts с фильтром `--grep "G1 first round"`. Для Reckoning проверен только один актив. Остальные ограничения описаны в [PROGRESS.md](PROGRESS.md).
 
-## S2 • сетевая совместимость • рекомендация GPT-6.3 Medium
+## W1 • граница карты • рекомендация GPT-6.3 Medium
 
-1. Прочесть AGENTS.md, S2 в ROADMAP.md и EXPANSIONS.md, сеть, клиент и сохранения в PROJECT_MAP.md и уровни docs/exec-plans/manual-development.md. Node 24, pnpm 10.28.0. Проверить установленный SDK.
-2. Серверные baseGameContent и baseManifest собраны в apps/server/src/base-profile.ts. GameRoom и snapshot.ts используют один профиль. В клиент передавать только публичные версии и упорядоченные id/version, не импортировать закрытые данные. Согласовать возможности до входа и возврата через protocol, GameRoom и useGameRoom.ts.
-3. Проверить совпадение у двух клиентов, отказ несовместимому клиенту без изменения комнаты, reconnect, G1 и L3 с браузерами. Условная колода из BaseProfile.test.ts остаётся тестовой.
+1. Прочесть AGENTS.md, W1 в ROADMAP.md и EXPANSIONS.md, PROJECT_MAP.md и уровни docs/exec-plans/manual-development.md. Node 24, pnpm 10.28.0.
+2. Найти прямые обращения к locationIds, каталогу и маршрутам в protocol, map, travel-action, board-spawn, контактах и UI. Ввести запросы по ID, отделить геометрию и динамические свойства от неизменяемой карты. Сохранить проверку известных ID и базовых маршрутов.
+3. Проверить одновременно два синтетических поля, условное ребро, смену типа места и восстановление. L3 с web, G1 и reconnect. Синтетические данные оставить в тестах.
+4. S2 использует GET /api/game-profile для единственного профиля сервера. SDK 0.18.2 при автоматическом reconnect переносит userData согласованной сессии. При новом входе передавать profile, включая возврат по resumeToken.
