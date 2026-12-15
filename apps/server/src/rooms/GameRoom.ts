@@ -1,17 +1,15 @@
+import { baseGameContent } from "../base-profile.js";
 import { saves, takeRestore } from "../saves.js";
 import { validateLocationState } from "@eldritch/engine";
 import { validateLocationContinuationState } from "@eldritch/engine";
 import { validateOtherWorldState } from "@eldritch/engine";
 import { validateResearchContinuationState, validateResearchState } from "@eldritch/engine";
-import { privateFeedTheMindRules } from "../private-feed-the-mind.js";
 import { validateExpeditionState } from "@eldritch/engine";
-import { baseGameExpeditionSetup } from "@eldritch/content";
 import { trishWorldCheckpointValid, keyEncounterCheckpointValid, keyConditionCheckpointValid, keyPatrollingCheckpointValid, keyArrestsCheckpointValid, keyInformationCheckpointValid, keyRestCheckpointValid, keyTomeCheckpointValid, keySpellCheckpointValid, keyAcquireCheckpointValid, canCastFeedTheMind, validateSpellCastingState, validateInvestigatorAbilityUsage, validateNormanAcquireRerollState } from "@eldritch/engine";
 import type { GameCommand } from "@eldritch/protocol";
 import { randomInt, randomUUID } from "node:crypto";
 import { Client, CloseCode, Room } from "colyseus";
-import { baseGameAncientOnes, baseGameMythosCards, baseGameAssets, baseGameClues, baseGameConditions, baseGameGates, baseGameInvestigators, baseGameMap, baseGameMysteries, baseGameMonsters, baseGameReferenceCards, baseGameScannedLocationEncounters, baseGameLocationEncounterRules, baseGameResearchEncounterRules, baseGameOtherWorldEncounterRules, baseGameScannedTokenEncounters } from "@eldritch/content";
-import { createDeterministicEngineContext, executeCommand, publicConditionId, type EngineContext, type GameContent, type GameState, type PrivateGameState } from "@eldritch/engine";
+import { createDeterministicEngineContext, executeCommand, publicConditionId, type EngineContext, type GameState, type PrivateGameState } from "@eldritch/engine";
 import {
   commandErrorMessageType,
   commandMessageType,
@@ -25,11 +23,9 @@ import {
   type PendingDecision,
 } from "@eldritch/protocol";
 import { ActiveTestState, GameRoomState, PendingDecisionState, PlayerState } from "./schema/GameRoomState.js";
-import { privateConditionBackEffectById } from "../private-condition-backs.js";
-import { baseGameArtifacts, baseGameSpells } from "@eldritch/content";
 import { projectPublicState, validateSpellInventory } from "@eldritch/engine";
-import { typedMonsterSpawnEffect } from "../private-monster-spawn-effects.js";
 
+export { baseGameContent };
 const RECONNECTION_SECONDS = 30;
 
 
@@ -56,60 +52,7 @@ function serverMythosContext(): EngineContext {
     },
   };
 }
-export const baseGameContent: GameContent = {
-  expeditionEncounters: baseGameExpeditionSetup,
-  privateSpellCastingRules: privateFeedTheMindRules,
-  spells: baseGameSpells.map(({ id, kind, trait, timing }) => ({ id, kind, trait, timing })),
-  artifacts: baseGameArtifacts.map(({ id, traits, engineEffects }) => ({ id, traits, engineEffects })),
-  researchEncounters: baseGameResearchEncounterRules,
-  researchEncounterSetup: baseGameScannedTokenEncounters.flatMap(card => {
-    const deck = card.deck;
-    return deck === "research_azathoth" || deck === "research_cthulhu" || deck === "research_shub_niggurath" || deck === "research_yog_sothoth"
-      ? [{ id: card.id, deck }] : [];
-  }),
-  otherWorldEncounters: baseGameOtherWorldEncounterRules,
-  otherWorldEncounterIds: baseGameScannedTokenEncounters.filter(card => card.deck === "other_world").map(card => card.id),
-  locationEncounterSetup: baseGameScannedLocationEncounters.map(({ id, deck }) => ({ id, deck })),
-  locationEncounters: baseGameScannedLocationEncounters.map(({ id, deck }) => ({ id, deck, sections: baseGameLocationEncounterRules.find(card => card.id === id)?.sections })),
-  gates: baseGameGates.map(({ id, omenSymbol, locationId }) => ({ id, omenSymbol, locationId })),
-  clues: baseGameClues.map(({ id, locationId }) => ({ id, locationId })),
-  conditions: baseGameConditions.map(({ id, kind, trait }) => ({ id, kind, trait, backEffect: privateConditionBackEffectById[id] })),
-  monsters: baseGameMonsters.map(({ id, type, count, horrorCheck, damageCheck, toughness, specialEffect, spawnEffect, reckoningEffect }) => ({
-    id, type, count, horrorCheck, damageCheck, toughness, specialEffect, reckoningEffect,
-    spawnEffect: typedMonsterSpawnEffect(id, Boolean(spawnEffect)),
-  })),
-  ancientOnes: Object.fromEntries(baseGameAncientOnes.map(ancient => [ancient.id, {
-    startingDoom: ancient.startingDoom,
-    normalCultistCombat: "normalCombat" in ancient.cultist ? { ...ancient.cultist.normalCombat, toughness: ancient.cultist.normalToughness, effectIds: ancient.cultist.normalEffectIds } : undefined,
-    mythosDeck: ancient.mythosDeck,
-    greenOmenTokens: ancient.setup.reduce((sum, effect) => sum + (effect.type === "place_eldritch_token_on_omen" ? effect.quantity : 0), 0),
-    setAsideMonsters: ancient.setup.filter(effect => effect.type === "set_aside_monster").map(({ monsterId, quantity }) => ({ monsterId, quantity })),
-    reckoningEffectIds: ancient.frontEffectIds.filter(id => id.includes("reckoning")),
-  }])),
-  mythosCards: baseGameMythosCards,
-  referenceCards: baseGameReferenceCards,
-  map: baseGameMap,
-  investigators: Object.fromEntries(baseGameInvestigators.map((investigator) => [investigator.id, {
-    startingLocationId: investigator.startingLocationId,
-    health: investigator.health,
-    sanity: investigator.sanity,
-    skills: investigator.skills,
-    startingAssetIds: investigator.startingAssetIds,
-    startingSpellIds: investigator.startingSpellIds,
-    startingClues: investigator.startingClues,
-  }])),
-  assets: baseGameAssets.map(({ id, name, value, traits, engineEffects, nonCombatEncounterSupport }) => ({ id, name, value, traits, engineEffects, nonCombatEncounterSupport })),
-  mysteryIdsByAncientOne: Object.fromEntries(
-    ["cthulhu", "shub_niggurath", "yog_sothoth", "azathoth"].map((ancientOneId) => [
-      ancientOneId,
-      baseGameMysteries.filter((mystery) => mystery.ancientOneId === ancientOneId).map((mystery) => mystery.id),
-    ]),
-  ),
-  mysteryTargetsById: Object.fromEntries(baseGameMysteries.map((mystery) => [
-    mystery.id,
-    mystery.completion.metric === "epic_monster_defeated" ? "one" : mystery.completion.target,
-  ])),
-};
+
 
 class SaveFailure extends Error {}
 

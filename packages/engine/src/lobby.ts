@@ -8,7 +8,7 @@ import { initializeExpeditionDeck, validateExpeditionSetupCatalog } from "./expe
 import type { CommandResult, GameContent, GameState } from "./index.js";
 import { initializeResearchDeck, validateResearchSetupCatalog } from "./research-setup.js";
 import {
-  buildArtifactDeck, buildGateStack, buildLocationEncounterDecks, buildMonsterPool,
+  shufflePhysicalIds, buildArtifactDeck, buildGateStack, buildLocationEncounterDecks, buildMonsterPool,
   buildMythosDeck, type ResearchEncounterDeckId,
 } from "./setup.js";
 import { createSpellInventory } from "./spells.js";
@@ -99,8 +99,8 @@ function startGame(
     if (invalidResearch) return failure("ENCOUNTER_CONTENT_MISSING", invalidResearch);
   }
   const mysteryIds = content.mysteryIdsByAncientOne[state.ancientOneId];
-  if (!mysteryIds || mysteryIds.length !== 4) {
-    return failure("MYSTERY_CONTENT_MISSING", "The selected Ancient One must have exactly four Mysteries.");
+  if (!mysteryIds?.length || new Set(mysteryIds).size !== mysteryIds.length) {
+    return failure("MYSTERY_CONTENT_MISSING", "The selected Ancient One requires a nonempty deck of distinct Mysteries.");
   }
   const assetCatalogIds = content.assets.map(({ id }) => id);
   if (new Set(assetCatalogIds).size !== assetCatalogIds.length) {
@@ -244,6 +244,11 @@ function startGame(
     if (!granted.ok) return granted;
     setupState = granted.state;
     events.push(...granted.events);
+  }
+  for (const deck of content.setupDecks ?? []) {
+    if (!deck.ancientOneId || deck.ancientOneId === state.ancientOneId) {
+      setupState.privateState.deckOrderById[`pack:${deck.id}`] = shufflePhysicalIds(deck.cardIds, context.shuffle);
+    }
   }
   return success(setupState, events);
 }

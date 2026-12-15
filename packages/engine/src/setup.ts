@@ -5,7 +5,7 @@ export type ResearchEncounterDeckId = "research_azathoth" | "research_cthulhu" |
 export type EncounterDeckId = LocationEncounterDeckId | ResearchEncounterDeckId | "other_world";
 
 /** Validate against caller-owned identities, never the provider's mutable input. */
-function shufflePhysicalIds(ids: readonly string[], shuffle: <T>(items: readonly T[]) => T[]): string[] {
+export function shufflePhysicalIds(ids: readonly string[], shuffle: <T>(items: readonly T[]) => T[]): string[] {
   const expected = new Set(ids), order = shuffle([...ids]);
   if (!Array.isArray(order) || order.length !== ids.length || new Set(order).size !== ids.length
     || !Array.from(order).every(id => expected.has(id))) throw new Error("Physical setup shuffle must conserve every supplied ID.");

@@ -335,6 +335,7 @@ export type ConditionBackEffect =
   | { type: "discard_all_clues_then_discard" };
 
 export interface GameContent {
+  setupDecks?: readonly import("./game-profile.js").SetupDeck[];
   expeditionEncounters?: readonly ExpeditionSetupCard[];
   privateSpellCastingRules?: import("./spell-casting.js").PrivateSpellCastingRules;
   spells?: readonly import("./spells.js").SpellDefinition[];
@@ -4157,3 +4158,4 @@ function executeCommandImpl(
   return success(next, events);
 }
 
+export { assembleProfile, type SetupPack } from "./game-profile.js";

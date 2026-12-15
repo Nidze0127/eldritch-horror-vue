@@ -1,3 +1,4 @@
+import { baseManifest } from "./base-profile.js";
 import { z } from "zod";
 import { assertPackManifest, validEffectPosition, type GameState } from "@eldritch/engine";
 import { baseGameMythosCards } from "@eldritch/content";
@@ -11,7 +12,7 @@ export interface Snapshot {
 // Compatibility revisions change independently of the optimistic state counter.
 const compatibility = {
   formatVersion: 1, engineVersion: "0.1.0", protocolVersion: "0.1.0",
-  packs: [{ id: "base", version: "0.1.0" }],
+  packs: baseManifest,
 };
 const envelope = z.strictObject({
   formatVersion: z.int(), engineVersion: z.string(), protocolVersion: z.string(),
