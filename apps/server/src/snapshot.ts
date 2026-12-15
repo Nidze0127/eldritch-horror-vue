@@ -2,7 +2,7 @@ import { serverProfile } from "./base-profile.js";
 import { z } from "zod";
 import { assertPackManifest, validEffectPosition, type GameState } from "@eldritch/engine";
 import { baseGameMythosCards } from "@eldritch/content";
-import { locationIds, pendingDecisionSchema } from "@eldritch/protocol";
+import { locationIdSchema, pendingDecisionSchema } from "@eldritch/protocol";
 
 export interface Snapshot {
   state: GameState;
@@ -23,7 +23,7 @@ const ids = z.array(id);
 const count = z.int().nonnegative();
 const player = z.looseObject({
   id, assetIds: ids, clues: count, skillImprovements: z.record(id, count),
-  investigatorId: id.optional(), locationId: id.optional(),
+  investigatorId: id.optional(), locationId: locationIdSchema.optional(),
   health: z.int().optional(), sanity: z.int().optional(),
   conditionIds: ids.optional(), artifactIds: ids.optional(), travelTickets: z.array(z.enum(["train", "ship"])).optional(),
   defeated: z.boolean().optional(), eliminated: z.boolean().optional(), delayed: z.boolean().optional(),
@@ -32,14 +32,18 @@ const player = z.looseObject({
 const payload = z.strictObject({
   seats: z.array(z.strictObject({ id, displayName: z.string(), isHost: z.boolean(), token: z.uuid() })).min(1).max(4),
   state: z.looseObject({
+    boardChanges: z.strictObject({
+      types: z.partialRecord(locationIdSchema, z.enum(["city", "wilderness", "sea"])).optional(),
+      enabled: ids.optional(),
+    }).optional(),
     stateVersion: count, phase: z.enum(["action", "encounter", "mythos"]),
     players: z.array(player), activePlayerId: id.optional(), leadInvestigatorId: id.optional(),
     turnNumber: count, actionsRemaining: count, performedActions: ids,
-    monsterLocationIds: ids, reserveAssetIds: ids, assetDiscardIds: ids,
+    monsterLocationIds: z.array(locationIdSchema), reserveAssetIds: ids, assetDiscardIds: ids,
     activeGateIds: ids.optional(), discardedGateIds: ids.optional(), artifactDiscardIds: ids.optional(),
-    eldritchTokenLocationIds: z.array(z.enum(locationIds)).refine(ids => new Set(ids).size === ids.length).optional(),
-    boardClues: z.array(z.looseObject({ id, locationId: id })).optional(),
-    monsters: z.array(z.looseObject({ id, monsterId: id, locationId: id, damage: count })).optional(),
+    eldritchTokenLocationIds: z.array(locationIdSchema).refine(ids => new Set(ids).size === ids.length).optional(),
+    boardClues: z.array(z.looseObject({ id, locationId: locationIdSchema })).optional(),
+    monsters: z.array(z.looseObject({ id, monsterId: id, locationId: locationIdSchema, damage: count })).optional(),
     ancientOneId: id.optional(), activeMysteryId: id.optional(),
     awakened: z.boolean().optional(), doom: z.int().optional(), omen: count.optional(),
     gameResult: z.enum(["investigators_win", "investigators_lose"]).optional(),

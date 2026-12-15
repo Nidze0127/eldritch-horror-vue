@@ -1,3 +1,4 @@
+export * from "./board.js";
 import { z } from "zod";
 
 /** Public front identity; never identifies a paired physical reverse. */
@@ -9,7 +10,7 @@ export const expeditionLocationIds = [
 ] as const;
 export type ExpeditionLocationId = (typeof expeditionLocationIds)[number];
 
-export const locationIds = [
+export const baseLocationIds = [
   "san_francisco", "arkham", "buenos_aires", "london", "rome", "istanbul",
   "shanghai", "sydney", "tokyo", "the_amazon", "the_pyramids",
   "the_heart_of_africa", "the_himalayas", "tunguska", "antarctica",
@@ -18,6 +19,8 @@ export const locationIds = [
   "space_13", "space_14", "space_15", "space_16", "space_17", "space_18",
   "space_19", "space_20", "space_21",
 ] as const;
+export const locationIds = [...baseLocationIds] as const;
+export const locationIdSchema = z.enum(locationIds);
 export const investigatorIds = [
   "akachi_onyele", "charlie_kane", "diana_stanley", "jacqueline_fine",
   "jim_culver", "leo_anderson", "lily_chen", "lola_hayes", "mark_harrigan",
@@ -141,14 +144,14 @@ export interface PendingDecisionSummary {
 
 export const gameCommandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("CAST_SPELL"), spellId: z.literal("spell_feed_the_mind") }).strict(),
-  z.object({ type: z.literal("RESOLVE_DEFEAT"), cityId: z.enum(locationIds), cause: z.enum(["health", "sanity"]), leadPlayerId: z.string().optional() }).strict(),
+  z.object({ type: z.literal("RESOLVE_DEFEAT"), cityId: locationIdSchema, cause: z.enum(["health", "sanity"]), leadPlayerId: z.string().optional() }).strict(),
   z.object({ type: z.literal("REPLACE_INVESTIGATOR"), investigatorId: z.enum(investigatorIds) }).strict(),
   z.object({ type: z.literal("OFFER_TRADE"), targetPlayerId: z.string().min(1), give: tradeBundleSchema, receive: tradeBundleSchema }).strict(),
   z.object({ type: z.literal("ANSWER_TRADE"), offerId: z.string().min(1), accept: z.boolean() }).strict(),
   z.object({ type: z.literal("SELECT_INVESTIGATOR"), investigatorId: z.enum(investigatorIds) }).strict(),
   z.object({ type: z.literal("SELECT_ANCIENT_ONE"), ancientOneId: z.enum(ancientOneIds) }).strict(),
   z.object({ type: z.literal("START_GAME") }).strict(),
-  z.object({ type: z.literal("TRAVEL"), destinationIds: z.array(z.enum(locationIds)).min(1).max(3) }).strict(),
+  z.object({ type: z.literal("TRAVEL"), destinationIds: z.array(locationIdSchema).min(1).max(3) }).strict(),
   z.object({ type: z.literal("REST") }).strict(),
   z.object({ type: z.literal("PREPARE_TRAVEL"), ticketType: z.enum(["train", "ship"]) }).strict(),
   z.object({ type: z.literal("ACQUIRE_ASSETS") }).strict(),

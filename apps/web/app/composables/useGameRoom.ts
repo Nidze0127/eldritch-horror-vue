@@ -1,3 +1,4 @@
+import type { BoardChanges } from '@eldritch/protocol'
 import { readMythosLifecycle } from '../game/mythos-lifecycle'
 import { Client, type Room } from '@colyseus/sdk'
 import { createPrivateDecisionInbox } from '../game/private-decision-inbox'
@@ -85,6 +86,7 @@ interface ClientGameState {
   usedArtifactActionIds?: string
   reserveAssetIds?: string
   assetDiscardIds?: string
+  boardChanges?: string
   boardClues?: string
   activeTest?: {
     id: string
@@ -146,6 +148,7 @@ const usedConditionActionIds = ref<string[]>([])
 const usedArtifactActionIds = ref<string[]>([])
 const reserveAssetIds = ref<string[]>([])
 const assetDiscardIds = ref<string[]>([])
+const boardChanges = ref<BoardChanges>()
 const boardClues = ref<{ id: string; locationId: string }[]>([])
 const monsters = ref<{ id: string; monsterId: string; locationId: string; damage: number }[]>([])
 const encounteredMonsterInstanceIds = ref<string[]>([])
@@ -201,6 +204,7 @@ export function useGameRoom() {
     usedArtifactActionIds.value = state.usedArtifactActionIds ? state.usedArtifactActionIds.split(',') : []
     reserveAssetIds.value = state.reserveAssetIds ? state.reserveAssetIds.split(',') : []
     assetDiscardIds.value = state.assetDiscardIds ? state.assetDiscardIds.split(',') : []
+    boardChanges.value = state.boardChanges ? JSON.parse(state.boardChanges) : undefined
     boardClues.value = JSON.parse(state.boardClues ?? '[]') as { id: string; locationId: string }[]
     monsters.value = JSON.parse(state.monsters ?? '[]') as typeof monsters.value
     encounteredMonsterInstanceIds.value = state.encounteredMonsterInstanceIds ? state.encounteredMonsterInstanceIds.split(',') : []
@@ -361,6 +365,7 @@ export function useGameRoom() {
   }
 
   return {
+    boardChanges: readonly(boardChanges),
     activeExpeditionLocationId: readonly(activeExpeditionLocationId),
     expeditionDiscardIds: readonly(expeditionDiscardIds),
     otherWorldDiscardIds: readonly(otherWorldDiscardIds),

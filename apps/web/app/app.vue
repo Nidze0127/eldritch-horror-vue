@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { currentBoard, regionalDeck, routeBetween, routesFrom, travelCost } from '@eldritch/protocol'
 import { baseGameSpellFronts } from '@eldritch/content'
-import { baseGameAncientOnes, baseGameAssets, baseGameBoardDimensions, baseGameConditions, baseGameGates, baseGameInvestigators, baseGameLocations, baseGameMap, baseGameMonsters, baseGameMythosCards, baseGameMysteries, baseGameRoutes, baseGameScannedLocationEncounters, baseGameScannedTokenEncounters, skillNames } from '@eldritch/content'
+import { baseGameAncientOnes, baseGameAssets, baseGameBoardDimensions, baseGameConditions, baseGameGates, baseGameInvestigators, baseGameLocations, baseGameMap, baseGameMonsters, baseGameMythosCards, baseGameMysteries, baseGameScannedLocationEncounters, baseGameScannedTokenEncounters, skillNames } from '@eldritch/content'
 import type { AssetCardData, ConditionCard } from '@eldritch/content'
 import { baseGameArtifacts } from '@eldritch/content'
 import type { AncientOneId, InvestigatorId, LocationId } from '@eldritch/protocol'
@@ -29,8 +30,12 @@ const trayTabs = [
 ] as const
 const game = useGameRoom()
 
-const locationById = Object.fromEntries(baseGameLocations.map((location) => [location.id, location])) as Record<LocationId, typeof baseGameLocations[number]>
-const activeExpeditionLocation = computed(() => locationById[game.activeExpeditionLocationId.value as LocationId])
+const board = computed(() => currentBoard<LocationId>(baseGameMap, game.boardChanges.value))
+const locations = computed(() => baseGameLocations.map(location => ({
+  ...location, type: board.value.locationTypes[location.id] ?? location.type,
+})))
+const locationById = computed(() => Object.fromEntries(locations.value.map((location) => [location.id, location])) as Record<LocationId, typeof baseGameLocations[number]>)
+const activeExpeditionLocation = computed(() => locationById.value[game.activeExpeditionLocationId.value as LocationId])
 const investigatorById = Object.fromEntries(baseGameInvestigators.map((investigator) => [investigator.id, investigator]))
 const assetById = Object.fromEntries(baseGameAssets.map((asset) => [asset.id, asset]))
 const conditionById = Object.fromEntries(baseGameConditions.flatMap((card) => [[card.id, card], [`condition_${card.kind}`, card]]))
@@ -57,10 +62,8 @@ const hasPallidMask = computed(() => (me.value?.artifactIds?.split(',') ?? []).i
 const canChooseEncounter = computed(() => isMyEncounter.value && (!myEncounterMonsters.value.length || hasPallidMask.value))
 const encounterDecks = computed(() => {
   const location = me.value?.locationId as LocationId | undefined
-  if (!location || !locationById[location]) return [] as { id: 'general' | 'america' | 'europe' | 'asia_australia'; label: string }[]
-  const regional: 'america' | 'europe' | 'asia_australia' | undefined = location === 'arkham' || location === 'san_francisco' || location === 'buenos_aires' ? 'america'
-    : location === 'london' || location === 'rome' || location === 'istanbul' ? 'europe'
-      : location === 'shanghai' || location === 'tokyo' || location === 'sydney' ? 'asia_australia' : undefined
+  if (!location || !locationById.value[location]) return [] as { id: 'general' | 'america' | 'europe' | 'asia_australia'; label: string }[]
+  const regional = regionalDeck(board.value, location)
   return regional ? [{ id: 'general' as const, label: 'General' }, { id: regional, label: regional === 'asia_australia' ? 'Asia / Australia' : regional[0]!.toUpperCase() + regional.slice(1) }]
     : [{ id: 'general' as const, label: 'General' }]
 })
@@ -77,27 +80,27 @@ const localConditionActions = computed(() => game.players.value.flatMap(player =
 const travelOrigin = computed(() => travelRoute.value.at(-1) ?? me.value?.locationId as LocationId | undefined)
 const travelTicketsUsed = computed(() => {
   const used = { train: 0, ship: 0 }
-  for (let index = 1; index < travelRoute.value.length; index++) {
-    const route = baseGameRoutes.find(route =>
-      (route.source === travelRoute.value[index - 1] && route.target === travelRoute.value[index])
-      || (route.target === travelRoute.value[index - 1] && route.source === travelRoute.value[index]))
-    if (route && route.type !== 'uncharted') used[route.type]++
+  let origin = me.value?.locationId as LocationId | undefined
+  for (const [index, destination] of travelRoute.value.entries()) {
+    const route = origin && routeBetween(board.value, origin, destination)
+    const cost = route && travelCost(route, index)
+    if (cost === 'train' || cost === 'ship') used[cost]++
+    origin = destination
   }
   return used
 })
 const legalDestinations = computed(() => new Set(
   !canUseNormalActions.value || game.performedActions.value.includes('travel') || travelRoute.value.length >= 3 || !travelOrigin.value
     ? []
-    : (baseGameMap.adjacentLocationIds[travelOrigin.value] ?? []).filter(destination => {
-      if (!travelRoute.value.length) return true
-      const route = baseGameRoutes.find(route =>
-        (route.source === travelOrigin.value && route.target === destination)
-        || (route.target === travelOrigin.value && route.source === destination))
-      return route?.type === 'train' ? travelTicketsUsed.value.train < (me.value?.trainTickets ?? 0)
-        : route?.type === 'ship' && travelTicketsUsed.value.ship < (me.value?.shipTickets ?? 0)
+    : (board.value.adjacentLocationIds[travelOrigin.value] ?? []).filter(destination => {
+      const route = routeBetween(board.value, travelOrigin.value!, destination)
+      const cost = route && travelCost(route, travelRoute.value.length)
+      if (cost === 'free') return true
+      return cost === 'train' ? travelTicketsUsed.value.train < (me.value?.trainTickets ?? 0)
+        : cost === 'ship' && travelTicketsUsed.value.ship < (me.value?.shipTickets ?? 0)
     })
 ))
-const inspectedLocation = computed(() => inspectedLocationId.value ? locationById[inspectedLocationId.value] : undefined)
+const inspectedLocation = computed(() => inspectedLocationId.value ? locationById.value[inspectedLocationId.value] : undefined)
 const inspectedClueCount = computed(() => game.boardClues.value.filter(clue => clue.locationId === inspectedLocationId.value).length)
 const myAssetIds = computed(() => me.value?.assetIds ? me.value.assetIds.split(',') : [])
 const ownedAssets = computed(() => myAssetIds.value.map((id) => assetById[id]).filter((asset): asset is AssetCardData => Boolean(asset)))
@@ -171,12 +174,12 @@ const privateUnexpectedBetrayalDecision = computed(() => {
 })
 const selectedReserveValue = computed(() => selectedReserveAssetIds.value.reduce((total, id) => total + (assetById[id]?.value ?? 0), 0))
 const inspectedRoutes = computed(() => inspectedLocationId.value
-  ? baseGameRoutes.filter((route) => route.source === inspectedLocationId.value || route.target === inspectedLocationId.value)
+  ? routesFrom(board.value, inspectedLocationId.value)
   : [])
 const boardViewBox = computed(() => {
   const width = baseGameBoardDimensions.width / boardZoom.value
   const height = baseGameBoardDimensions.height / boardZoom.value
-  const focus = me.value?.locationId ? locationById[me.value.locationId as LocationId] : undefined
+  const focus = me.value?.locationId ? locationById.value[me.value.locationId as LocationId] : undefined
   const centerX = focus?.x ?? baseGameBoardDimensions.width / 2
   const centerY = focus?.y ?? baseGameBoardDimensions.height / 2
   const x = Math.max(0, Math.min(baseGameBoardDimensions.width - width, centerX - width / 2))
@@ -662,8 +665,8 @@ async function copyInvite() {
           <svg class="board" :viewBox="boardViewBox" role="graphics-document" aria-labelledby="board-title">
             <title id="board-title">Interactive Eldritch Horror world map</title>
             <image href="/map/eldritch-board.webp" :width="baseGameBoardDimensions.width" :height="baseGameBoardDimensions.height" aria-hidden="true" pointer-events="none"/>
-            <line v-for="route in baseGameRoutes" :key="`${route.source}-${route.target}`" :x1="locationById[route.source].x" :y1="locationById[route.source].y" :x2="locationById[route.target].x" :y2="locationById[route.target].y" class="route" :class="[route.type, { legal: isLegalRoute(route.source, route.target) }]"/>
-            <g v-for="locationItem in baseGameLocations" :key="locationItem.id" class="location" :class="[locationItem.type, { available: legalDestinations.has(locationItem.id) && isMyTurn, inspected: inspectedLocationId === locationItem.id }]" role="button" tabindex="0" :aria-label="`${locationItem.name}, ${locationItem.type}${legalDestinations.has(locationItem.id) && isMyTurn ? ', legal destination' : ''}`" @mouseenter="inspectedLocationId = locationItem.id" @focus="inspectedLocationId = locationItem.id" @click="selectLocation(locationItem.id)" @keyup.enter="selectLocation(locationItem.id)">
+            <line v-for="route in board.routes" :key="`${route.source}-${route.target}`" :x1="locationById[route.source].x" :y1="locationById[route.source].y" :x2="locationById[route.target].x" :y2="locationById[route.target].y" class="route" :class="[route.type, { legal: isLegalRoute(route.source, route.target) }]"/>
+            <g v-for="locationItem in locations" :key="locationItem.id" class="location" :class="[locationItem.type, { available: legalDestinations.has(locationItem.id) && isMyTurn, inspected: inspectedLocationId === locationItem.id }]" role="button" tabindex="0" :aria-label="`${locationItem.name}, ${locationItem.type}${legalDestinations.has(locationItem.id) && isMyTurn ? ', legal destination' : ''}`" @mouseenter="inspectedLocationId = locationItem.id" @focus="inspectedLocationId = locationItem.id" @click="selectLocation(locationItem.id)" @keyup.enter="selectLocation(locationItem.id)">
               <title>{{ locationItem.name }} · {{ locationItem.type }} space</title>
               <circle :cx="locationItem.x" :cy="locationItem.y" :r="locationItem.name.length > 3 ? 34 : 24"/>
             </g>

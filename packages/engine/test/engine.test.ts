@@ -1293,3 +1293,20 @@ describe("createDeterministicEngineContext", () => {
     expect(tokens).toEqual(["one", "two"]);
   });
 });
+
+it("resolves conditional paths and ticket costs independently of adjacency", () => {
+  const state = startedGame();
+  const content = { ...testContent, map: { ...testContent.map, routes: [
+    { source: "san_francisco", target: "space_1", type: "ship", condition: "open", cost: "train" },
+    { source: "space_1", target: "space_4", type: "uncharted", cost: "free" },
+  ] as const } };
+  const move = () => executeCommand(state, "host", { type: "TRAVEL", destinationIds: ["space_1", "space_4"] }, content);
+  expect(move()).toMatchObject({ ok: false, error: { code: "DESTINATION_NOT_ADJACENT" } });
+  state.boardChanges = { enabled: ["open"], types: { san_francisco: "sea" } };
+  expect(move()).toMatchObject({ ok: false, error: { code: "TRAVEL_TICKET_REQUIRED" } });
+  state.players[0]!.travelTickets = ["train"];
+  expect(move()).toMatchObject({ ok: true, events: expect.arrayContaining([expect.objectContaining({ destinationId: "space_4", spentTickets: ["train"] })]) });
+  state.phase = "encounter";
+  expect(legalLocationEncounterDecks(state, "host", content)).toEqual(["general"]);
+  expect(content.map.locationTypes.san_francisco).toBe("city");
+});

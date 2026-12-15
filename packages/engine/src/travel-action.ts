@@ -1,12 +1,9 @@
-import type { GameCommand, GameEvent, LocationId, TravelTicketType } from "@eldritch/protocol";
+import { routeBetween, routesFrom, spaceKind, travelCost } from "@eldritch/protocol";
+import type { GameCommand, GameEvent, TravelTicketType } from "@eldritch/protocol";
 import { failure, success } from "./command-result.js";
-import type { CommandResult, GameContent, GameMap, GameState } from "./index.js";
+import type { CommandResult, GameContent, GameState } from "./index.js";
 
 type CompleteTravelAction = (state: GameState, actorIndex: number, action: "travel" | "prepare_travel", events: GameEvent[]) => void;
-
-function routeBetween(map: GameMap, source: LocationId, target: LocationId) {
-  return map.routes.find((route) => (route.source === source && route.target === target) || (route.source === target && route.target === source));
-}
 
 export function travel(
   state: GameState, next: GameState, actorIndex: number, command: Extract<GameCommand, { type: "TRAVEL" }>,
@@ -22,12 +19,13 @@ export function travel(
   for (const [index, destinationId] of command.destinationIds.entries()) {
     const route = routeBetween(content.map, current, destinationId);
     if (!route) return failure("DESTINATION_NOT_ADJACENT", "Every travel step must lead to an adjacent space.");
-    if (index > 0) {
-      if (route.type === "uncharted") return failure("TRAVEL_TICKET_REQUIRED", "Travel tickets cannot be spent on an uncharted path.");
-      const ticketIndex = tickets.indexOf(route.type);
-      if (ticketIndex < 0) return failure("TRAVEL_TICKET_REQUIRED", `A ${route.type} ticket is required for that additional movement.`);
+    const cost = travelCost(route, index);
+    if (cost !== "free") {
+      if (cost === "uncharted") return failure("TRAVEL_TICKET_REQUIRED", "Travel tickets cannot be spent on an uncharted path.");
+      const ticketIndex = tickets.indexOf(cost);
+      if (ticketIndex < 0) return failure("TRAVEL_TICKET_REQUIRED", `A ${cost} ticket is required for that movement.`);
       tickets.splice(ticketIndex, 1);
-      spentTickets.push(route.type);
+      spentTickets.push(cost);
     }
     current = destinationId;
   }
@@ -45,8 +43,8 @@ export function prepareTravel(
   const actor = next.players[actorIndex]!;
   const actorPlayerId = actor.id;
   if (state.performedActions.includes("prepare_travel")) return failure("ACTION_ALREADY_PERFORMED", "Prepare for Travel can be performed only once per round.");
-  if (!actor.locationId || content.map.locationTypes[actor.locationId] !== "city") return failure("CITY_REQUIRED", "Prepare for Travel requires a City space.");
-  if (!content.map.routes.some((route) => route.type === command.ticketType && (route.source === actor.locationId || route.target === actor.locationId))) {
+  if (!actor.locationId || spaceKind(content.map, actor.locationId) !== "city") return failure("CITY_REQUIRED", "Prepare for Travel requires a City space.");
+  if (!routesFrom(content.map, actor.locationId).some(route => route.type === command.ticketType)) {
     return failure("ROUTE_TYPE_REQUIRED", `This City has no connected ${command.ticketType} path.`);
   }
   if ((actor.travelTickets?.length ?? 0) >= 2) return failure("TRAVEL_TICKET_LIMIT", "An investigator cannot have more than two travel tickets.");

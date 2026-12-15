@@ -1,3 +1,4 @@
+import { currentBoard, regionalDeck, spaceKind, type BoardGraph, type BoardChanges } from "@eldritch/protocol";
 export { assertPackManifest } from "./content-packs.js";
 import { resolveLobbyCommand, targetForMystery } from "./lobby.js";
 import { createAcquisitionAction } from "./acquire-assets.js";
@@ -219,6 +220,7 @@ export interface MonsterCombatDefinition {
 }
 
 export interface GameState {
+  boardChanges?: BoardChanges;
   artifactDiscardIds?: string[];
   expeditionDiscardIds?: string[];
   otherWorldDiscardIds?: string[];
@@ -290,11 +292,7 @@ export type PublicEngineGameState = Omit<GameState, "privateState" | "pendingDec
   pendingDecision?: PendingDecision | PendingDecisionSummary;
 };
 
-export interface GameMap {
-  adjacentLocationIds: Readonly<Partial<Record<LocationId, readonly LocationId[]>>>;
-  routes: readonly { source: LocationId; target: LocationId; type: "train" | "ship" | "uncharted" }[];
-  locationTypes: Readonly<Partial<Record<LocationId, "city" | "wilderness" | "sea">>>;
-}
+export type GameMap = BoardGraph;
 
 export interface InvestigatorSetup {
   startingLocationId: LocationId;
@@ -467,6 +465,7 @@ export function projectStateForPlayer(state: GameState, viewerPlayerId?: string)
   const { privateState: _privateState, pendingLocationEncounter: _pendingLocationEncounter, pendingRest: _pendingRest, pendingDecision, ...publicState } = state;
   return {
     ...publicState,
+    ...(state.boardChanges ? { boardChanges: structuredClone(state.boardChanges) } : {}),
     ongoingMythosCardIds: [...(state.ongoingMythosCardIds ?? [])],
     mythosDiscardIds: [...(state.mythosDiscardIds ?? [])],
     otherWorldDiscardIds: [...(publicState.otherWorldDiscardIds ?? [])],
@@ -1160,7 +1159,7 @@ export function advanceMythosIcon(state: GameState, content: GameContent, contex
       if (state.omen === undefined || !Number.isInteger(state.omen) || state.omen < 0 || state.omen >= omenTrack.length
         || state.doom === undefined || !state.ancientOneId) return failure("OMEN_CONTENT_MISSING", "Omen, Doom, or Ancient One setup is missing.");
       if (!state.privateState.deckOrderById.gates) return failure("GATE_CONTENT_MISSING", "The Gate stack is not initialized.");
-      if ((state.activeGateIds ?? []).some(id => !content.gates?.some(gate => gate.id === id && content.map.locationTypes[gate.locationId]))) {
+      if ((state.activeGateIds ?? []).some(id => !content.gates?.some(gate => gate.id === id && spaceKind(content.map, gate.locationId)))) {
         return failure("GATE_CONTENT_MISSING", "An active Gate is missing from content.");
       }
       if (!state.activeGateIds?.length) return finishMythosEvent(state, structuredClone(state), [], content);
@@ -1412,7 +1411,7 @@ function resolveTornAsunder(state: GameState, content: GameContent, context?: En
   if (state.omen === undefined || !Number.isInteger(state.omen) || state.omen < 0 || state.omen >= omenTrack.length
     || state.doom === undefined || !state.ancientOneId) return failure("OMEN_CONTENT_MISSING", "Omen, Doom, or Ancient One setup is missing.");
   const activeGates = (state.activeGateIds ?? []).map(id => content.gates?.find(gate => gate.id === id));
-  if (activeGates.some(gate => !gate || !content.map.locationTypes[gate.locationId])) return failure("GATE_CONTENT_MISSING", "An active Gate is missing from content.");
+  if (activeGates.some(gate => !gate || !spaceKind(content.map, gate.locationId))) return failure("GATE_CONTENT_MISSING", "An active Gate is missing from content.");
   const healthLoss = activeGates.filter(gate => gate?.omenSymbol === omenTrack[state.omen!]).length;
   if (healthLoss === 0) {
     const advanced = advanceOmen(state, content);
@@ -1666,7 +1665,7 @@ function resolveDimensionalInstability(state: GameState, content: GameContent, c
   if (state.omen === undefined || !Number.isInteger(state.omen) || state.omen < 0 || state.omen >= omenTrack.length
     || state.doom === undefined || !state.ancientOneId) return failure("OMEN_CONTENT_MISSING", "Omen, Doom, or Ancient One setup is missing.");
   const activeGates = (state.activeGateIds ?? []).map(id => content.gates?.find(gate => gate.id === id));
-  if (activeGates.some(gate => !gate || !content.map.locationTypes[gate.locationId])) return failure("GATE_CONTENT_MISSING", "An active Gate is missing from content.");
+  if (activeGates.some(gate => !gate || !spaceKind(content.map, gate.locationId))) return failure("GATE_CONTENT_MISSING", "An active Gate is missing from content.");
   if (!state.privateState.deckOrderById.gates) return failure("GATE_CONTENT_MISSING", "The Gate stack is not initialized.");
   const matching = activeGates.filter(gate => gate!.omenSymbol === omenTrack[state.omen!]);
   const doomAdvance = matching.length;
@@ -1841,20 +1840,15 @@ function advanceActionInvestigator(state: GameState, actorIndex: number, events:
   events.push({ type: "PHASE_ADVANCED", phase: "encounter", activePlayerId: state.activePlayerId });
 }
 
-const regionalEncounterDeckByCity: Readonly<Partial<Record<LocationId, LocationEncounterDeckId>>> = {
-  arkham: "america", san_francisco: "america", buenos_aires: "america",
-  london: "europe", rome: "europe", istanbul: "europe",
-  shanghai: "asia_australia", tokyo: "asia_australia", sydney: "asia_australia",
-};
-
 /** Location deck choices; mandatory combat is not bypassed by this helper. */
 export function legalLocationEncounterDecks(state: GameState, playerId: string, content: GameContent): LocationEncounterDeckId[] {
   if (state.phase !== "encounter" || state.activePlayerId !== playerId || state.pendingDecision || state.pendingDefeat || state.activeTest) return [];
   const player = state.players.find(candidate => candidate.id === playerId);
   if (!player?.locationId || player.defeated || player.eliminated || monstersBlockEncounterSelection(state, player, content)) return [];
-  const spaceType = content.map.locationTypes[player.locationId];
+  const map = currentBoard(content.map, state.boardChanges);
+  const spaceType = spaceKind(map, player.locationId);
   if (!spaceType) return [];
-  const regional = regionalEncounterDeckByCity[player.locationId];
+  const regional = regionalDeck(map, player.locationId);
   return regional ? ["general", regional] : ["general"];
 }
 
@@ -2099,7 +2093,7 @@ function nearestSeaSpaces(state: GameState, markerId: string, content: GameConte
   const visited = new Set<LocationId>([origin]);
   let frontier: LocationId[] = [origin];
   while (frontier.length) {
-    const sea = frontier.filter(id => content.map.locationTypes[id] === "sea");
+    const sea = frontier.filter(id => spaceKind(content.map, id) === "sea");
     if (sea.length) return sea;
     frontier = frontier.flatMap(id => content.map.adjacentLocationIds[id] ?? []).filter(id => {
       if (visited.has(id)) return false;
@@ -2685,7 +2679,7 @@ function resolveResearchEncounterImpl(state: GameState, playerId: string, marker
   if (!order?.length) return failure("ENCOUNTER_DECK_MISSING", "The selected Ancient One's Research deck is unavailable.");
   const cardId = order[0]!;
   const card = content.researchEncounters?.find(card => card.id === cardId && card.deck === deck);
-  const section = content.map.locationTypes[player.locationId!];
+  const section = spaceKind(content.map, player.locationId!);
   const instruction = bindResearchInstruction(card?.sections[section ?? ""], markerId);
   if (!instruction) return failure("ENCOUNTER_UNSUPPORTED", "This Research section needs unsupported effects or possession bonuses.");
   const ambushes = encounterAmbushes(instruction);
@@ -2722,7 +2716,7 @@ function resolveLocationEncounterImpl(state: GameState, playerId: string, deck: 
   const card = content.locationEncounters?.find(candidate => candidate.id === cardId && candidate.deck === deck);
   const player = state.players.find(candidate => candidate.id === playerId)!;
   if (!card || !player.locationId) return failure("ENCOUNTER_CONTENT_MISSING", "The top encounter card or location is missing.");
-  const section = regionalEncounterDeckByCity[player.locationId] === deck ? player.locationId : content.map.locationTypes[player.locationId];
+  const section = regionalDeck(content.map, player.locationId) === deck ? player.locationId : spaceKind(content.map, player.locationId);
   const instruction = parseLocationEncounterInstruction(card.sections?.[section ?? ""]);
   if (!instruction || !supportsEncounterAssets(state, player, content, instruction, true)) {
     return failure("ENCOUNTER_UNSUPPORTED", "This encounter needs effects or possession bonuses that are not executable yet.");
@@ -2838,7 +2832,7 @@ function validateArtifactTestAssets(state: GameState, player: EnginePlayer, cont
       const asset = content.assets.find(card => card.id === id);
       return !asset?.nonCombatEncounterSupport || asset.nonCombatEncounterSupport === "unsupported";
     })) return failure("ARTIFACT_EFFECT_UNSUPPORTED", "Carried possessions have unsupported Artifact test effects.");
-  const auraSources = player.locationId && content.map.locationTypes[player.locationId] === "city"
+  const auraSources = player.locationId && spaceKind(content.map, player.locationId) === "city"
     ? state.players.filter(holder => !holder.defeated && !holder.eliminated && holder.locationId === player.locationId)
       .flatMap(holder => holder.assetIds.filter(id => content.assets.find(card => card.id === id)?.engineEffects.some(effect => effect.type === "city_test_aura")))
     : [];
@@ -2943,6 +2937,8 @@ const restAction = createRestAction({ completeAction, beginSkillTest, supportedA
 const lightningAdapters = { damage: damageInvestigator, complete: completeArtifactAction, possessionsSupported: boardCombatAssetsSupported };
 const spellAdapters = { beginTest: beginSkillTest, damage: damageInvestigator, completeAction };
 export function executeCommand(state: GameState, actorPlayerId: string, command: GameCommand, content: GameContent, context?: EngineContext): CommandResult {
+  const map = currentBoard(content.map, state.boardChanges);
+  if (map !== content.map) content = { ...content, map };
   if ((state.privateState.lightningAction || state.pendingDecision?.continuation === "lightning_damage_prevention")
     && (command.type !== "RESOLVE_DECISION" || !state.privateState.lightningAction || state.pendingDecision?.continuation !== "lightning_damage_prevention")) return failure("ARTIFACT_UNAVAILABLE", "Finish the original Lightning Gun action first.");
   if (!trishWorldCheckpointValid(state, content)) return failure("ENCOUNTER_CONTENT_MISSING", "The original Trish encounter source changed.");
@@ -3553,7 +3549,7 @@ function executeCommandImpl(
       }
       const gateId = selections[0]!;
       const gate = content.gates?.find(candidate => candidate.id === gateId);
-      if (!state.activeGateIds?.includes(gateId) || !gate || !content.map.locationTypes[gate.locationId]) {
+      if (!state.activeGateIds?.includes(gateId) || !gate || !spaceKind(content.map, gate.locationId)) {
         return failure("GATE_CONTENT_MISSING", "The chosen Gate is no longer active or is missing from content.");
       }
       if (!next.privateState.deckOrderById.gates) return failure("GATE_CONTENT_MISSING", "The Gate stack is not initialized.");
@@ -3987,7 +3983,7 @@ function executeCommandImpl(
         if (selected !== "once" && selected !== "twice") return failure("INVALID_DECISION_SELECTION", "Choose the number of improvements.");
         node.effects[0].amount = selected === "twice" ? 2 : 1;
       } else if (node.kind === "effects" && node.effects[0]?.kind === "spawn_clues" && node.effects[0].target === "chosen_space") {
-        if (!Object.hasOwn(content.map.locationTypes, selected) || !content.map.locationTypes[selected as LocationId]) return failure("INVALID_DECISION_SELECTION", "Choose a board space.");
+        if (!Object.hasOwn(content.map.locationTypes, selected) || !spaceKind(content.map, selected as LocationId)) return failure("INVALID_DECISION_SELECTION", "Choose a board space.");
         const effect = node.effects.shift()!;
         if (effect.kind !== "spawn_clues") return failure("ENCOUNTER_CONTENT_MISSING", "The Clue placement instruction is missing.");
         for (let count = 0; count < effect.amount; count++) {

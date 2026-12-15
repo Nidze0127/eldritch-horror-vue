@@ -1,3 +1,4 @@
+import { decodeSnapshot, encodeSnapshot } from "../src/snapshot.js";
 import { baseClientProfile } from "@eldritch/protocol";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
@@ -60,6 +61,7 @@ it("restores v0 without rewriting, commits v1 and resumes only the owner's choic
       await store.restore(async restoreKey => room.onCreate({ restoreKey }));
       assert.equal(room.roomId, "room");
       assert.equal(room.state.eldritchTokenLocationIds, restart === 0 ? "" : "space_2");
+      assert.deepEqual(room.state.boardChanges ? JSON.parse(room.state.boardChanges) : undefined, original.state.boardChanges);
       for (const seat of original.seats) {
         const messages: unknown[] = [];
         const client = { sessionId: seat.id, send: (type: string, data: unknown) => {
@@ -74,6 +76,7 @@ it("restores v0 without rewriting, commits v1 and resumes only the owner's choic
         assert.equal(read(), legacy);
         original.state.stateVersion++;
         original.state.eldritchTokenLocationIds = ["space_2"];
+        original.state.boardChanges = { types: { london: "sea" } };
         db.exec("BEGIN IMMEDIATE");
         assert.throws(() => store.save("room", original), /locked/);
         db.exec("ROLLBACK");
@@ -136,4 +139,13 @@ it("isolates incompatible or corrupt rows before create and logs only safe reaso
     store.close();
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+it("round-trips board changes and rejects unregistered saved spaces", () => {
+  const room: Snapshot = JSON.parse(legacy);
+  room.state.boardChanges = { types: { london: "sea" }, enabled: ["bridge"] };
+  const json = encodeSnapshot(room);
+  const restore = (data: string) => decodeSnapshot(data, room.state.stateVersion);
+  assert.deepEqual(restore(json).state.boardChanges, room.state.boardChanges);
+  assert.throws(() => restore(json.replace('"london":"sea"', '"unknown":"sea"')), /Invalid snapshot/);
 });

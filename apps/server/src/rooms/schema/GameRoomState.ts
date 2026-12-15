@@ -108,5 +108,6 @@ export const GameRoomState = schema({
   activeTest: t.ref(ActiveTestState).optional(),
   players: t.map(PlayerState),
   eldritchTokenLocationIds: t.string().default(""),
+  boardChanges: t.string().default(""),
 });
 export type GameRoomState = SchemaType<typeof GameRoomState>;

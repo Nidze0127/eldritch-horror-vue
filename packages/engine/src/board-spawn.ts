@@ -1,3 +1,4 @@
+import { spaceKind } from "@eldritch/protocol";
 import type { GameEvent, LocationId } from "@eldritch/protocol";
 import { failure, success } from "./command-result.js";
 import type { EngineContext } from "./engine-context.js";
@@ -6,7 +7,7 @@ import { gainCondition, type CommandResult, type GameContent, type GameState } f
 export function spawnMonsterFromCup(state: GameState, spawnLocationId: LocationId, content: GameContent, context: EngineContext): CommandResult {
   if (state.gameResult) return failure("GAME_ENDED", "The game has ended.");
   if (state.phase === "lobby") return failure("WRONG_PHASE", "Monsters cannot spawn before setup.");
-  if (!content.map.locationTypes[spawnLocationId]) return failure("MONSTER_CONTENT_MISSING", "The spawn space is not on the map.");
+  if (!spaceKind(content.map, spawnLocationId)) return failure("MONSTER_CONTENT_MISSING", "The spawn space is not on the map.");
   const cup = state.privateState.tokenPoolById.monsters;
   if (!cup?.length) return failure("MONSTER_UNAVAILABLE", "No normal Monster token remains in the cup.");
   const { token: monsterId, remaining } = context.drawToken(cup);
@@ -14,7 +15,7 @@ export function spawnMonsterFromCup(state: GameState, spawnLocationId: LocationI
   if (!definition) return failure("MONSTER_CONTENT_MISSING", "The drawn Monster is missing from the normal catalog.");
   if (definition.spawnEffect?.type === "unsupported") return failure("MONSTER_EFFECT_UNSUPPORTED", "The drawn Monster requires an unimplemented spawn effect.");
   const locationId = definition.spawnEffect?.type === "move_to" ? definition.spawnEffect.locationId : spawnLocationId;
-  if (!content.map.locationTypes[locationId]) return failure("MONSTER_CONTENT_MISSING", "The Monster's spawn destination is not on the map.");
+  if (!spaceKind(content.map, locationId)) return failure("MONSTER_CONTENT_MISSING", "The Monster's spawn destination is not on the map.");
   const monsterInstanceId = context.createId();
   if (state.monsters?.some(monster => monster.id === monsterInstanceId)) return failure("MONSTER_CONTENT_MISSING", "The generated Monster instance ID is already in use.");
   let next = structuredClone(state);
@@ -51,7 +52,7 @@ export function openGateFromStack(state: GameState, content: GameContent, contex
   const gateId = next.privateState.deckOrderById.gates[0];
   if (!gateId) return failure("GATE_UNAVAILABLE", "No Gate remains in the stack.");
   const gate = content.gates?.find(candidate => candidate.id === gateId);
-  if (!gate || !content.map.locationTypes[gate.locationId] || state.activeGateIds?.includes(gateId)) {
+  if (!gate || !spaceKind(content.map, gate.locationId) || state.activeGateIds?.includes(gateId)) {
     return failure("GATE_CONTENT_MISSING", "The next Gate is missing, misplaced, or already active.");
   }
   next.privateState.deckOrderById.gates.shift();

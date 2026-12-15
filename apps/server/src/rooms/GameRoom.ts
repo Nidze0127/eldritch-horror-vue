@@ -256,6 +256,7 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
       usedArtifactActionIds: this.state.usedArtifactActionIds ? this.state.usedArtifactActionIds.split(",") : [],
       usedAssetRerollIds: this.state.usedAssetRerollIds ? this.state.usedAssetRerollIds.split(",") : [],
       usedAssetDieModifierIds: this.state.usedAssetDieModifierIds ? this.state.usedAssetDieModifierIds.split(",") : [],
+      ...(this.state.boardChanges ? { boardChanges: JSON.parse(this.state.boardChanges) } : {}),
       monsterLocationIds: [...new Set(monsters.map(monster => monster.locationId))],
       monsters,
       encounteredMonsterInstanceIds: this.state.encounteredMonsterInstanceIds ? this.state.encounteredMonsterInstanceIds.split(",") : [],
@@ -415,6 +416,7 @@ export class GameRoom extends Room<{ state: GameRoomState }> {
     this.state.activeGateIds = (engineState.activeGateIds ?? []).join(",");
     this.state.discardedGateIds = (engineState.discardedGateIds ?? []).join(",");
     this.state.eldritchTokenLocationIds = (engineState.eldritchTokenLocationIds ?? []).join(",");
+    this.state.boardChanges = engineState.boardChanges ? JSON.stringify(engineState.boardChanges) : "";
     this.state.boardClues = JSON.stringify(engineState.boardClues ?? []);
     this.state.reserveAssetIds = engineState.reserveAssetIds.join(",");
     this.state.assetDiscardIds = engineState.assetDiscardIds.join(",");

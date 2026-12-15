@@ -1,4 +1,4 @@
-import { locationIds, type LocationId } from "@eldritch/protocol";
+import { composeBoard, baseLocationIds, type LocationId } from "@eldritch/protocol";
 import { z } from "zod";
 
 export const routeTypes = ["train", "ship", "uncharted"] as const;
@@ -102,24 +102,17 @@ export const baseGameRoutes: readonly MapRoute[] = [
 
 export const baseGameMap = {
   startingLocationId: "san_francisco" as LocationId,
-  routes: baseGameRoutes,
-  locationTypes: Object.fromEntries(baseGameLocations.map((location) => [location.id, location.type])),
-  adjacentLocationIds: Object.fromEntries(locationIds.map((id) => [
-    id,
-    baseGameRoutes
-      .filter((route) => route.source === id || route.target === id)
-      .map((route) => route.source === id ? route.target : route.source),
-  ])),
+  ...composeBoard([{ boardId: "base", locations: baseGameLocations }], baseGameRoutes),
 };
 
 const locationSchema = z.object({
-  id: z.enum(locationIds), name: z.string().min(1), type: z.enum(["city", "wilderness", "sea"]),
+  id: z.enum(baseLocationIds), name: z.string().min(1), type: z.enum(["city", "wilderness", "sea"]),
   x: z.number().min(0).max(baseGameBoardDimensions.width),
   y: z.number().min(0).max(baseGameBoardDimensions.height),
   positionSource: z.enum(["prototype-layout", "registered-scan"]),
   geographic: z.object({ longitude: z.number().min(-180).max(180), latitude: z.number().min(-90).max(90) }).optional(),
 });
-const routeSchema = z.object({ source: z.enum(locationIds), target: z.enum(locationIds), type: z.enum(routeTypes) });
+const routeSchema = z.object({ source: z.enum(baseLocationIds), target: z.enum(baseLocationIds), type: z.enum(routeTypes) });
 
 export function validateMapContent(locations: readonly MapLocation[], routes: readonly MapRoute[]): void {
   const parsedLocations = z.array(locationSchema).parse(locations);

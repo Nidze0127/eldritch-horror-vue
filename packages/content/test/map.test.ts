@@ -1,3 +1,4 @@
+import { composeBoard, currentBoard, locationIdSchema, routeBetween, spaceKind } from "@eldritch/protocol";
 import { describe, expect, it } from "vitest";
 import { baseGameBoardDimensions, baseGameLocations, baseGameRoutes, validateMapContent } from "../src/index.js";
 
@@ -28,4 +29,29 @@ describe("base game map content", () => {
   it("rejects duplicate routes", () => {
     expect(() => validateMapContent(baseGameLocations, [...baseGameRoutes, baseGameRoutes[0]!])).toThrow(/Duplicate route/);
   });
+});
+
+it("combines two extra boards without expanding the base network registry", () => {
+  const catalogue = composeBoard([
+    { boardId: "base", locations: baseGameLocations },
+    { boardId: "a", locations: [{ id: "a1", type: "sea" }, { id: "a2", type: "city" }] },
+    { boardId: "b", locations: [{ id: "b1", type: "city" }] },
+  ], [
+    ...baseGameRoutes,
+    { source: "london", target: "a1", type: "ship" },
+    { source: "a1", target: "a2", type: "uncharted", cost: "free" },
+    { source: "a2", target: "b1", type: "train", condition: "bridge" },
+  ]);
+  const closed = currentBoard(catalogue);
+  expect(closed.routes).toHaveLength(72);
+  expect(closed.adjacentLocationIds.a2).toEqual(["a1"]);
+  expect(routeBetween(closed, "b1", "a2")).toBeUndefined();
+  const changes = { enabled: ["bridge"], types: { a2: "sea" } };
+  const restored = currentBoard(catalogue, JSON.parse(JSON.stringify(changes)));
+  expect(restored.adjacentLocationIds.a2).toEqual(["a1", "b1"]);
+  expect(routeBetween(restored, "b1", "a2")?.type).toBe("train");
+  expect(spaceKind(restored, "a2")).toBe("sea");
+  expect(spaceKind(closed, "a2")).toBe("city");
+  expect(catalogue.boardIds.b1).toBe("b");
+  expect(locationIdSchema.safeParse("b1").success).toBe(false);
 });
